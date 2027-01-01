@@ -343,8 +343,24 @@ describe('N2 core entry points source contracts', () => {
     expect(read('components/book/StartSheet.vue')).toContain('data-testid="start.submit"')
     expect(read('components/book/ProgressSheet.vue')).toContain('testid="progress"')
     expect(read('components/book/ProgressSheet.vue')).toContain('data-testid="progress.finish"')
-    expect(read('components/book/FinishSheet.vue')).toContain('testid="finish"')
-    expect(read('components/book/FinishSheet.vue')).toContain('data-testid="finish.submit"')
+    const finish = read('components/book/FinishSheet.vue')
+    expect(finish).toContain('testid="finish"')
+    expect(finish).toContain('<UiSlideCommit')
+    expect(finish).toContain('testid="finish.submit"')
+    expect(finish).toContain(':on-confirm="confirmFinish"')
+    const slide = squash(finish)
+    for (const binding of [
+      '<UiSlideCommit block :height="52" :radius="26" :hold-ms="doneHoldMs"',
+      ':label="t(\'finish.slide\')"',
+      ':done-label="t(\'finish.done\')"',
+      ':error-label="t(\'finish.failed\')"',
+      ':working-label="t(\'finish.busy\')"',
+      ':on-confirm="confirmFinish" testid="finish.submit"',
+    ]) {
+      expect(slide).toContain(squash(binding))
+    }
+    expect(finish).not.toContain('UiSparkBurst')
+    expect(finish).not.toContain('UiButton')
     for (const owner of ['LazyBookAddSheet', 'LazyBookManualSheet', 'LazyBookStartSheet', 'LazyBookFinishSheet', 'LazyBookProgressSheet']) {
       expect(tabs, owner).toContain(`<${owner}`)
     }

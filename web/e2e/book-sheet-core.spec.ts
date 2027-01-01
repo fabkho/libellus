@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
-import { atLayer, endFromBook, recordedApple, signedInAsOwner, untilStill } from './support'
+import { atLayer, endFromBook, recordedApple, signedInAsOwner, slideToFinish, untilStill } from './support'
 
 /**
  * N2 core: the Book entry points moved to the owner-gated Book sheet (N1). The core loop starts in Search and keeps Search mounted with its query, results and list DOM while the Book sheet, Add, Start, Progress, Finish and nested Options sit above it; Back closes Book back to the same results, and Escape closes only the top layer (child sheet, then Book, then Search). Offline the Library row and Search's own result still open the Book sheet, and the same top-layer Escape order holds.
@@ -81,7 +81,7 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   await atLayer(page, 2)
 
   await endFromBook(page, 'finish')
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
   await atLayer(page, 2)

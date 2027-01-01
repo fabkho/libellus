@@ -3698,8 +3698,18 @@
           "de"
         ]
       },
+      "finish.done": {
+        "7804f7a79a9eee32": [
+          "de"
+        ]
+      },
       "finish.endedOn": {
         "ca7a1817035e85f1": [
+          "de"
+        ]
+      },
+      "finish.failed": {
+        "95d85ad90fad1ec2": [
           "de"
         ]
       },
@@ -3720,6 +3730,11 @@
       },
       "finish.reviewPlaceholder": {
         "b7b99940e9a5dac4": [
+          "de"
+        ]
+      },
+      "finish.slide": {
+        "585741e9feaab43b": [
           "de"
         ]
       },
@@ -10750,6 +10765,11 @@
       },
       "uiText.composerRail.spoilerLabel": {
         "77e96e9b4b6b5941": [
+          "de"
+        ]
+      },
+      "uiText.dismiss": {
+        "48845bff334a50a5": [
           "de"
         ]
       },

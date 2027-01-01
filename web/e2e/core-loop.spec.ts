@@ -3,7 +3,7 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { isoDay } from '../app/utils/dates'
 import { sql } from '../tests/support/stack'
 import { test } from './fixtures'
-import { endFromBook, recordedApple, settledBox, signedIn } from './support'
+import { endFromBook, recordedApple, settledBox, signedIn, slideToFinish } from './support'
 
 /**
  * The smoke flow of the whole loop BetterReads promises (#16), start to end in one session: sign in →
@@ -52,7 +52,7 @@ test('sign in, search, add, start, finish with a rating and a review: counted on
   await page.mouse.click(box.x + 3 * 56 + 22, box.y + box.height / 4)
   await expect(rating).toHaveAttribute('aria-valuenow', '4')
   await page.getByTestId('finish.review').fill('A house of tides and statues.')
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
   await expect(page.getByTestId('book.rating')).toContainText('4')
