@@ -17,6 +17,15 @@ type MotionEvent = {
   entry: string | null
   transform?: string
   opacity?: string
+  endTransform?: string
+  endOpacity?: string
+}
+
+type MotionMarker = {
+  attribute: 'data-entry-intro' | 'data-entry-motion'
+  value: string
+  entry: string | null
+  inert: boolean
 }
 
 const SHOT_DIR = process.env.COLLECTIONS_LIST_MOTION_SHOTS
@@ -26,38 +35,71 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: join(SHOT_DIR, name) })
 }
 
-/** Records animations and transitions that start inside the Collection's row list. */
+/**
+ * Records the row list's motion without relying on animation/transition events arriving before
+ * a slow frame paints: a MutationObserver snapshots the resolved CSSAnimation/CSSTransition
+ * objects (timing and keyframes) the moment a row gains an intro or enter/leave marker. Linux
+ * WebKit can starve frames for seconds, so `animationstart`/`transitionrun` may never fire
+ * before a leaving row is removed, while `getAnimations()` already reports the applied motion.
+ */
 async function watchListMotion(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { __listMotion?: { events: MotionEvent[] } }
+    const w = window as unknown as { __listMotion?: { events: MotionEvent[]; markers: MotionMarker[] } }
     if (w.__listMotion) return
-    const state = { events: [] as MotionEvent[] }
+    const state = { events: [] as MotionEvent[], markers: [] as MotionMarker[] }
     w.__listMotion = state
     const root = () => document.querySelector('[data-testid="collection.entries"]')
+    const entryOf = (el: Element | null) => el?.closest('[data-entry]')?.getAttribute('data-entry') ?? null
+    const timeOf = (value: number | string | undefined) => (typeof value === 'number' && Number.isFinite(value) ? `${value}ms` : undefined)
     const describe = (target: EventTarget | null) => {
       const el = target instanceof HTMLElement ? target : null
       if (!el || !root()?.contains(el)) return null
-      return { el, entry: el.closest('[data-entry]')?.getAttribute('data-entry') ?? null }
+      return { el, entry: entryOf(el) }
     }
-    document.addEventListener(
-      'animationstart',
-      (event) => {
-        const info = describe(event.target)
-        if (!info) return
-        const style = getComputedStyle(info.el)
+    const capture = (el: Element) => {
+      if (!root()?.contains(el)) return
+      for (const animation of el.getAnimations({ subtree: true })) {
+        const effect = animation.effect as KeyframeEffect | null
+        if (!effect?.getKeyframes || !effect.getTiming) continue
+        const target = effect.target instanceof Element ? effect.target : el
+        const css = animation as Animation & { animationName?: string; transitionProperty?: string }
+        const type = css.animationName ? 'animation' : 'transition'
+        const name = type === 'animation' ? css.animationName ?? '' : css.transitionProperty ?? ''
+        if (!name) continue
+        const frames = effect.getKeyframes()
+        const first = frames[0]
+        const last = frames[frames.length - 1]
+        const timing = effect.getTiming()
         state.events.push({
-          type: 'animation',
-          name: (event as AnimationEvent).animationName,
-          delay: style.animationDelay,
-          duration: style.animationDuration,
-          target: info.el.className,
-          entry: info.entry,
-          transform: style.transform,
-          opacity: style.opacity,
+          type,
+          name,
+          delay: timeOf(timing.delay),
+          duration: timeOf(timing.duration),
+          target: `${target.tagName}.${target.className}`,
+          entry: entryOf(target),
+          transform: typeof first?.transform === 'string' ? first.transform : undefined,
+          opacity: typeof first?.opacity === 'string' ? first.opacity : undefined,
+          endTransform: typeof last?.transform === 'string' ? last.transform : undefined,
+          endOpacity: typeof last?.opacity === 'string' ? last.opacity : undefined,
         })
-      },
-      true,
-    )
+      }
+    }
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type !== 'attributes' || mutation.attributeName === null) continue
+        const target = mutation.target
+        if (!(target instanceof Element)) continue
+        const attribute = mutation.attributeName as MotionMarker['attribute']
+        if (!target.hasAttribute(attribute)) continue
+        state.markers.push({
+          attribute,
+          value: target.getAttribute(attribute) ?? '',
+          entry: entryOf(target),
+          inert: target.hasAttribute('inert'),
+        })
+        capture(target)
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-entry-intro', 'data-entry-motion'] })
     document.addEventListener(
       'transitionrun',
       (event) => {
@@ -82,10 +124,20 @@ async function motionEvents(page: Page): Promise<MotionEvent[]> {
   })
 }
 
+async function motionMarkers(page: Page): Promise<MotionMarker[]> {
+  return page.evaluate(() => {
+    const w = window as unknown as { __listMotion?: { markers: MotionMarker[] } }
+    return w.__listMotion?.markers ?? []
+  })
+}
+
 async function clearMotionEvents(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as { __listMotion?: { events: MotionEvent[] } }
-    if (w.__listMotion) w.__listMotion.events.length = 0
+    const w = window as unknown as { __listMotion?: { events: MotionEvent[]; markers: MotionMarker[] } }
+    if (w.__listMotion) {
+      w.__listMotion.events.length = 0
+      w.__listMotion.markers.length = 0
+    }
   })
 }
 
@@ -344,13 +396,16 @@ test.describe('Collection list motion', () => {
     await expect(page.getByTestId('collection.entry')).toHaveCount(titles.length)
     await untilStill(page)
     const removed = await motionEvents(page)
+    const removedMarkers = await motionMarkers(page)
     const removedId = await page.evaluate(() => {
       const ids = [...document.querySelectorAll<HTMLElement>('[data-testid="collection.entries"] > li')].map((li) => li.getAttribute('data-entry'))
       return ids
     })
     expect(removedId).toHaveLength(titles.length)
-    expect(removed.some((event) => event.type === 'animation' && isEntryOut(event.name))).toBe(true)
-    expect(removed.some((event) => event.type === 'transition' && event.name === 'height')).toBe(true)
+    expect(removedMarkers.some((marker) => marker.attribute === 'data-entry-motion' && marker.value === 'leave' && marker.entry === extraEntry.id && marker.inert)).toBe(true)
+    expect(removed.some((event) => event.type === 'animation' && isEntryOut(event.name) && event.entry === extraEntry.id)).toBe(true)
+    expect(removed.some((event) => event.type === 'transition' && event.name === 'height' && event.entry === extraEntry.id)).toBe(true)
+    expect(removed.some((event) => event.type === 'animation' && isEntryOut(event.name) && event.endTransform && event.endTransform !== 'none')).toBe(true)
     await page.getByTestId('picker.cancel').click()
     await expect(page.getByTestId('picker')).toBeHidden()
     await page.getByTestId('book.sheet.close').click()
@@ -382,6 +437,7 @@ test.describe('Collection list Reduce Motion', () => {
 
   test('rows are at rest at once and add/remove carry no travel, stagger or leftover markers', async ({ page }) => {
     test.setTimeout(120_000)
+    await recordedApple(page)
     await watchListMotion(page)
     const member = await signedIn(page)
     const titles = ['Short', 'A Longer Title That Wraps', 'Tiny']

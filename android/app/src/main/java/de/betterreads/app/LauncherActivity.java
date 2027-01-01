@@ -79,9 +79,36 @@ public class LauncherActivity
         return !mHeld;
     }
 
+    /**
+     * "Open with BetterReads" (docs/ANDROID.md): a file manager, Files or the download notification
+     * hands an EPUB over as a VIEW of its content:// URI. The site takes files in only through its
+     * share target (public/sw-share.js, /share), so the view becomes the share intent this library
+     * already handles: same trust check and URI grant to Chrome, same "Add 1 ebook?" tap in the app.
+     */
+    private static boolean isEbookView(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return false;
+        if (!"content".equals(intent.getData().getScheme())) return false;
+        String type = intent.getType();
+        return type == null || "application/epub+zip".equals(type);
+    }
+
+    private Intent asShare(Intent view) {
+        Intent share = new Intent(Intent.ACTION_SEND);
+        // Explicit: the library restarts a launcher into its own task (restartInNewTask) by starting this
+        // intent again; implicit, that would open Android's share chooser instead of the app itself.
+        share.setClass(this, LauncherActivity.class);
+        share.setType("application/epub+zip");
+        share.putExtra(Intent.EXTRA_STREAM, view.getData());
+        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return share;
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         mCreatedAt = SystemClock.uptimeMillis();
+        // Before super: the library's LauncherActivity reads getIntent() once in its onCreate.
+        Intent intent = getIntent();
+        if (isEbookView(intent)) setIntent(asShare(intent));
         super.onCreate(state);
         if (!mHeld || isFinishing()) return;
 

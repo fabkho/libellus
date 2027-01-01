@@ -18,6 +18,20 @@ export type SharedCache = {
 
 type Listed = { index: number; name: string; type: string; size: number; lastModified: number }
 
+/** What the share confirmation says about one waiting file: an EPUB's match against the Library, read before the tap. */
+export type SharedMatch =
+  | { kind: 'linked'; title: string }
+  | { kind: 'copy'; title: string }
+  | { kind: 'ambiguous'; count: number }
+  | { kind: 'none' }
+  | { kind: 'unreadable' }
+
+/** The preview of a waiting share, by the file's `index` in `PendingShare.files`. */
+export type SharedPreview = Record<number, SharedMatch>
+
+/** A waiting shared file with its index in the share's list. */
+export type SharedFile = { index: number; file: File }
+
 /** What waits under one id: the names and sizes the confirmation shows. */
 export type PendingShare = {
   id: string
@@ -64,16 +78,21 @@ export async function pendingShare(cache: SharedCache, id: string, now = Date.no
   return { id, skipped: meta.skipped, files: meta.files.map(({ index, name, size }) => ({ index, name, size })) }
 }
 
-/** The files of a confirmed share, as `File`s. Files the cache lost are left out; the share stays until `discardShared`. */
-export async function readShared(cache: SharedCache, id: string, now = Date.now()): Promise<File[]> {
+/** The files of a share with their index, as `File`s. Files the cache lost are left out; the share stays until `discardShared`. */
+export async function readSharedFiles(cache: SharedCache, id: string, now = Date.now()): Promise<SharedFile[]> {
   const meta = await metaOf(cache, id, now)
   if (!meta) return []
-  const files: File[] = []
+  const files: SharedFile[] = []
   for (const item of meta.files) {
     const response = await cache.match(`/__shared/${id}/${item.index}`)
-    if (response) files.push(new File([await response.blob()], item.name, { type: item.type || 'application/epub+zip', lastModified: item.lastModified }))
+    if (response) files.push({ index: item.index, file: new File([await response.blob()], item.name, { type: item.type || 'application/epub+zip', lastModified: item.lastModified }) })
   }
   return files
+}
+
+/** The files of a confirmed share, as `File`s. Files the cache lost are left out; the share stays until `discardShared`. */
+export async function readShared(cache: SharedCache, id: string, now = Date.now()): Promise<File[]> {
+  return (await readSharedFiles(cache, id, now)).map(({ file }) => file)
 }
 
 /**
