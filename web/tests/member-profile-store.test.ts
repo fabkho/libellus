@@ -608,6 +608,7 @@ describe('her reading log (member_reading_log)', () => {
     endPage: 24,
     endPercent: null,
     total: 300,
+    finished: false,
   })
   const settle = async () => {
     for (let i = 0; i < 10; i += 1) await Promise.resolve()

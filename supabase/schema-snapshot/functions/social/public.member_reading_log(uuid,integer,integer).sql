@@ -33,26 +33,59 @@ begin
                'startPercent', r.start_percent,
                'endPage', r.end_page,
                'endPercent', r.end_percent,
-               'total', r.total)
+               'total', r.total,
+               'finished', r.finished)
              order by r.day desc, r.session_id desc)
       from (
-        select d.day, d.session_id, d.start_page, d.start_percent, d.end_page, d.end_percent,
-               b as book, coalesce(e.page_count_override, b.page_count) as total
-          from public.reading_progress_days d
-          join public.reading_sessions s on s.id = d.session_id
-          join public.library_entries e on e.id = s.entry_id
-          join public.books b on b.id = e.book_id
-         where e.member_id = p_member and not e.hidden
-           and d.day >= current_date - (v_days - 1)
-           and d.day <= current_date
-           and ((s.outcome is null and v_s.show_reading)
-                or (s.outcome = 'finished' and v_s.show_finished)
-                or (s.outcome = 'abandoned' and v_s.show_abandoned))
-         order by d.day desc, d.session_id desc
-         limit v_limit
+        (select d.day, d.session_id, d.start_page, d.start_percent, d.end_page, d.end_percent,
+                b as book, coalesce(e.page_count_override, b.page_count) as total,
+                coalesce(s.outcome = 'finished', false) as finished
+           from public.reading_progress_days d
+           join public.reading_sessions s on s.id = d.session_id
+           join public.library_entries e on e.id = s.entry_id
+           join public.books b on b.id = e.book_id
+          where e.member_id = p_member and not e.hidden
+            and d.day >= current_date - (v_days - 1)
+            and d.day <= current_date
+            and ((s.outcome is null and v_s.show_reading)
+                 or (s.outcome = 'finished' and v_s.show_finished)
+                 or (s.outcome = 'abandoned' and v_s.show_abandoned)))
+        union all
+        (select f.day, f.session_id, f.end_page as start_page, f.end_percent as start_percent,
+                f.end_page, f.end_percent, f.book, f.total, true as finished
+           from (
+             select s.ended_on as day, s.id as session_id,
+                    case when s.progress_page is not null then s.progress_page
+                         when s.progress_percent is not null then null
+                         else l.end_page end as end_page,
+                    case when s.progress_percent is not null then s.progress_percent
+                         when s.progress_page is not null then null
+                         else l.end_percent end as end_percent,
+                    b as book, coalesce(e.page_count_override, b.page_count) as total
+               from public.reading_sessions s
+               join public.library_entries e on e.id = s.entry_id
+               join public.books b on b.id = e.book_id
+               left join lateral (
+                 select d.end_page, d.end_percent
+                   from public.reading_progress_days d
+                  where d.session_id = s.id
+                  order by d.day desc
+                  limit 1
+               ) l on true
+              where s.outcome = 'finished' and v_s.show_finished
+                and s.ended_on is not null
+                and e.member_id = p_member and not e.hidden
+                and s.ended_on >= current_date - (v_days - 1)
+                and s.ended_on <= current_date
+                and not exists (
+                  select 1 from public.reading_progress_days d
+                   where d.session_id = s.id and d.day = s.ended_on)
+           ) f)
+        order by day desc, session_id desc
+        limit v_limit
       ) r
   ), '[]'::jsonb);
 end;
 $function$
 ;
-comment on function public.member_reading_log(p_member uuid, p_days integer, p_limit integer) is 'Friends social: recent progress days of a visible member with show_progress on, honoring hidden entries and per-read-state switches; null when not allowed.';
+comment on function public.member_reading_log(p_member uuid, p_days integer, p_limit integer) is 'Friends social: recent progress days and finished-read finish-day events of a visible member with show_progress on, honoring hidden entries and per-read-state switches; rows carry finished and never ids, outcomes, reasons, reviews or timestamps; null when not allowed.';

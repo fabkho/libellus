@@ -59,6 +59,7 @@ const row = (day: string, over: Partial<MemberReadingLogRow> = {}, id = 'b1'): M
   endPage: 24,
   endPercent: null,
   total: 300,
+  finished: false,
   ...over,
 })
 
@@ -147,6 +148,22 @@ describe('the Days strip rows: amounts, end positions and units', () => {
     expect(memberLogAmountKey(lossPercent)).toBe('book.progress.lossPercent')
   })
 
+  it('keeps a finished finish-event row with no movement, marks it finished, and never invents an end', () => {
+    const view = memberLogView([
+      row('2026-12-31', { startPage: 135, endPage: 135, total: 300, finished: true }, 'done'),
+      row('2026-12-31', { startPage: 10, endPage: 24, total: 300, finished: true }, 'moved'),
+      row('2026-12-31', { startPage: null, startPercent: null, endPage: null, endPercent: null, total: 300, finished: true }, 'bare'),
+      row('2026-12-31', { startPage: 50, endPage: 50, total: 300 }, 'quiet'),
+    ], '2026-12-31')
+    expect(view.entries.map((entry) => [entry.book.id, entry.amount, entry.end, entry.finished])).toEqual([
+      ['done', 0, 135, true],
+      ['moved', 14, 24, true],
+      ['bare', 0, null, true],
+    ])
+    expect(view.busyDays).toBe(1)
+    expect(view.hasActivity).toBe(true)
+  })
+
   it('never mixes units per book, drops a row that moved nothing, and handles a missing end', () => {
     const rows = [
       row('2026-12-31', { startPage: 10, endPage: 34, total: 300 }, 'pages'),
@@ -178,7 +195,7 @@ describe('MemberReadingDays source contract', () => {
   })
 
   it('draws the week shelf, leaf, rows, amounts and ends under the member.log test ids', () => {
-    for (const id of ['member.log', 'member.logDay', 'member.logLeaf', 'member.logHeading', 'member.logBook', 'member.logAmount', 'member.logEnd']) {
+    for (const id of ['member.log', 'member.logDay', 'member.logLeaf', 'member.logHeading', 'member.logBook', 'member.logAmount', 'member.logEnd', 'member.logOutcome']) {
       expect(source, id).toContain(`data-testid="${id}"`)
     }
     expect(templateCode).toMatch(/aria-controls="leafId"|:aria-controls="leafId"/)
@@ -200,9 +217,11 @@ describe('MemberReadingDays source contract', () => {
   })
 
   it('renders the intended copy keys and no Show all / editing controls', () => {
-    for (const key of ['member.logDays', 'member.logDay', 'member.logNoReading', 'member.logQuiet', 'member.logCount']) {
+    for (const key of ['member.logDays', 'member.logDay', 'member.logNoReading', 'member.logQuiet', 'member.logCount', 'status.finished']) {
       expect(code).toContain(key)
     }
+    expect(templateCode).toContain('v-if="entry.finished"')
+    expect(templateCode).toContain('v-if="entry.amountText"')
     expect(code).toContain("book.progress.dayLong")
     expect(code).toContain("common.today")
     expect(code).toContain("common.yesterday")

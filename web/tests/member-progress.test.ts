@@ -44,6 +44,7 @@ const row = (day: string, over: Partial<MemberReadingLogRow> = {}, id = 'b1'): M
   endPage: 24,
   endPercent: null,
   total: 300,
+  finished: false,
   ...over,
 })
 
@@ -204,6 +205,38 @@ describe('her reading log: rows, amounts and fallbacks', () => {
     })
     expect(memberLogEntryOf(row('2026-12-31', { startPage: 50, endPage: 50, total: 300 }))).toBeNull()
     expect(memberLogEntryOf(row('2026-12-31', { startPage: 10, endPage: 20, total: null }))).toBeNull()
+  })
+
+  it('keeps a finished day with no movement and its end, and hides an absent end', () => {
+    const finishEvent = memberLogEntryOf(row('2026-12-31', { startPage: 135, endPage: 135, total: 300, finished: true }, 'done'))
+    expect(finishEvent).toMatchObject({ amount: 0, size: 0, back: false, end: 135, unit: 'page', finished: true })
+    const trimMovement = memberLogEntryOf(row('2026-12-30', { startPage: 10, endPage: 24, total: 300, finished: true }, 'done'))
+    expect(trimMovement).toMatchObject({ amount: 14, size: 14, end: 24, finished: true })
+    const noEnd = memberLogEntryOf({
+      day: '2026-12-29',
+      book: book('done'),
+      startPage: null,
+      startPercent: null,
+      endPage: null,
+      endPercent: null,
+      total: 300,
+      finished: true,
+    })
+    expect(noEnd).toMatchObject({ amount: 0, size: 0, end: null, finished: true })
+    expect(memberLogEntryOf(row('2026-12-28', { startPage: 50, endPage: 50, total: 300, finished: false }, 'quiet'))).toBeNull()
+  })
+
+  it('counts a day that only has a finished book as activity and selects it', () => {
+    const today = '2026-12-31'
+    const onlyFinished = [
+      row('2026-12-31', { startPage: 135, endPage: 135, total: 300, finished: true }, 'done'),
+      row('2026-12-30', { startPage: null, startPercent: null, endPage: null, endPercent: null, total: null, finished: true }, 'unknown'),
+    ]
+    const view = memberLogView(onlyFinished, today)
+    expect(view.hasActivity).toBe(true)
+    expect(view.busyDays).toBe(2)
+    expect(view.selected).toBe(today)
+    expect(view.entries.map((entry) => [entry.book.id, entry.finished, entry.end])).toEqual([['done', true, 135]])
   })
 
   it('names the copy keys for amount and end', () => {

@@ -64,7 +64,7 @@ const entries = computed(() =>
     const end = memberLogEndOf(entry)
     return {
       ...shownEntry(entry),
-      amountText: t(memberLogAmountKey(entry), { count: n(entry.size) }),
+      amountText: entry.size === 0 ? null : t(memberLogAmountKey(entry), { count: n(entry.size) }),
       endText: end ? t(end.key, { [end.field]: n(end.value) }) : null,
     }
   }),
@@ -228,16 +228,24 @@ function focusDay(index: number) {
             :colors="entry.book.coverColors"
             size="sm"
           />
-          <span class="name book-title truncate text-ink">{{ entry.book.title }}</span>
+          <span class="name book-title text-ink">
+            <span class="title truncate">{{ entry.book.title }}</span>
+            <span
+              v-if="entry.finished"
+              class="finished-label"
+              data-testid="member.logOutcome"
+            >{{ t('status.finished') }}</span>
+          </span>
           <span class="delta figures ml-auto shrink-0 text-right text-footnote">
             <span
+              v-if="entry.amountText"
               data-testid="member.logAmount"
               :class="entry.back ? 'text-ink-faint' : 'text-accent-ink'"
             >{{ entry.amountText }}</span>
             <span
               v-if="entry.endText"
               data-testid="member.logEnd"
-              class="end mt-xxs block text-meta text-ink-faint"
+              :class="['end block text-meta text-ink-faint', entry.amountText && 'mt-xxs']"
             >{{ entry.endText }}</span>
           </span>
         </FriendsMemberBookLink>
@@ -381,9 +389,26 @@ function focusDay(index: number) {
 }
 
 .name {
+  flex: 1 1 auto;
+  min-width: 0;
   padding-top: calc(var(--spacing-xs) - var(--stroke-rule));
   font-size: 1.125rem;
   line-height: var(--text-subhead--line-height);
+}
+
+.title {
+  display: block;
+  min-width: 0;
+}
+
+.finished-label {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 17px;
+  color: var(--color-ink-muted);
 }
 
 .delta {

@@ -5,11 +5,12 @@
 -- rows of the last N days (default 7, clamped 1..30), hidden entries out, each read filtered by its
 -- state switch (open=show_reading, finished=show_finished, abandoned=show_abandoned). Rows are
 -- newest day first, capped (default 60, max 100), and carry only day, book, the day's start/end
--- page or percent and the effective total; never session ids, outcomes or timestamps. Assertions
--- ask about rows this test made.
+-- page or percent, the effective total and the `finished` flag (true for finished sessions);
+-- never session ids, outcomes or timestamps. Finish-day events without a progress day are covered
+-- in social_reading_log_finished_test.sql. Assertions ask about rows this test made.
 
 begin;
-select plan(63);
+select plan(66);
 
 create schema if not exists tests;
 
@@ -198,7 +199,13 @@ select is(tests.log_row((select body from base), 'Kindred', current_date - 2) ->
   'an abandoned read''s progress day is included');
 
 select is(tests.key_names(tests.log_row((select body from base), 'Dune', current_date)),
-  array['book','day','endPage','endPercent','startPage','startPercent','total'], 'a row has exactly the contract keys');
+  array['book','day','endPage','endPercent','finished','startPage','startPercent','total'], 'a row has exactly the contract keys');
+select is(tests.log_row((select body from base), 'Dune', current_date) -> 'finished', 'false'::jsonb,
+  'an open read''s progress day is not finished');
+select is(tests.log_row((select body from base), 'Emma', current_date - 1) -> 'finished', 'true'::jsonb,
+  'a finished read''s progress day carries finished: true');
+select is(tests.log_row((select body from base), 'Kindred', current_date - 2) -> 'finished', 'false'::jsonb,
+  'an abandoned read''s progress day carries finished: false');
 select ok((tests.log_row((select body from base), 'Dune', current_date) -> 'book') ? 'title',
   'the book object is the social book JSON');
 select ok(position('sessionId' in (select body::text from base)) = 0

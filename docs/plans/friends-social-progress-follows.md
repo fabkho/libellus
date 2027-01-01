@@ -104,7 +104,7 @@
 - **Read-only:** no Add day, no editing, no row buttons except Book links (`FriendsMemberBookLink`; manual/unverified opens nothing); the only state change is selecting a day. No Regal/3D; no extra request per day (system uses the one 7-day `member_reading_log` answer).
 - States: no rows in window or `show_progress` off → section absent; load error/refused → quiet hidden (no error banner), loading → quiet placeholder/absent until profile answer so no jump.
 
-**Data:** last 7 days (`p_days = 7`) from one `member_reading_log` RPC answer, capped 60 rows (max 100); rows grouped by the friend's recorded calendar day; newest first ordering; follow `show_progress` + per-read state switch + hidden entries. Cover thumbnails use the social book JSON smaller cover asset in the existing row/thumb sizes (no new cover proxy).
+**Data:** last 7 days (`p_days = 7`) from one `member_reading_log` RPC answer, capped 60 rows (max 100); rows grouped by the friend's recorded calendar day; newest first ordering; follow `show_progress` + per-read state switch + hidden entries; finished reads also appear on their finish day (`ended_on`, marked `finished`) even without a progress row that day. Cover thumbnails use the social book JSON smaller cover asset in the existing row/thumb sizes (no new cover proxy).
 
 **Implementation:** `web/app/components/friends/MemberReadingDays.vue` (or `MemberReadingLog.vue` with the Days strip + leaf), plus pure grouping/selection helpers in `data/memberProgress.ts`/`utils/memberProgress.ts`; reuse `FriendsMemberCover`/miniature cover primitives and `FriendsMemberBookLink`; wire in `pages/friends/[member]/index.vue`; store loads log after profile when allowed. Match the mock's spacing, typography, dark tokens, motion/reduced-motion and 320/360/390 px behavior; `data-testid`s under `member.log` (`member.log`, `member.logDay`, `member.logLeaf`, `member.logBook`, `member.logAmount`, `member.logEnd`); keyboard arrow/tab behavior, 44 pt targets, `aria-controls`/selected state; one `h2` “Reading this week”.
 
@@ -316,10 +316,12 @@ create or replace function public.member_reading_log(
     "book": { /* private.social_book_json(b), incl. manual */ },
     "startPage": 100, "startPercent": null,
     "endPage": 124,   "endPercent": null,
-    "total": 300       // coalesce(e.page_count_override, b.page_count), null when none
+    "total": 300,      // coalesce(e.page_count_override, b.page_count), null when none
+    "finished": true   // session outcome is 'finished' (false for open/DNF rows)
   }
   ```
-  All keys always present. Do **not** return `session_id`, `entry_id`, `outcome` (the row is already filtered by its switch), `progress_updated_at` or hidden fields. Manual Books are allowed to appear as activity (they are the friend's own edition; the client opens nothing for them via `FriendsMemberBookLink`, matching the rest of the friend page). A book whose catalogue check failed is still represented by `social_book_json` as today; no new risk.
+  All keys always present. Do **not** return `session_id`, `entry_id`, the `outcome` string (the row is already filtered by its switch), `progress_updated_at` or hidden fields. Manual Books are allowed to appear as activity (they are the friend's own edition; the client opens nothing for them via `FriendsMemberBookLink`, matching the rest of the friend page). A book whose catalogue check failed is still represented by `social_book_json` as today; no new risk.
+  **Finished reads on their finish day (migration `20270101110000_member_reading_log_finished.sql`):** finishing writes no `reading_progress_days` row, so a finished session (`outcome = 'finished'`, `ended_on` in the same inclusive window) whose `ended_on` has no progress-day row contributes a zero-movement finish-event row on `ended_on` (`startPage = endPage` / `startPercent = endPercent`), using its stored final progress (`progress_page`/`progress_percent`, one kind) else its latest progress day's end, else no end at all. Existing progress days of finished sessions remain, marked `finished: true`; DNF finish days are out of scope. Finish rows count toward `v_limit` and share the order `day desc, session_id desc`; a finished read's progress days stay gated by `show_finished`.
 - A refused/failed log request must not break the profile; the client hides the section. The RPC itself is read-only and bounded.
 
 ### 4.6 Schema snapshot & grants
