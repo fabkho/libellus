@@ -1,28 +1,19 @@
 <script setup lang="ts">
-// The Library's filters and sort (issue #169), under the segments: a Filter pill (lit, with how many set) and Sort
-// pill, the result count (polite status), then set filters as removable chips with Clear. One row high always so
-// nothing moves; chips exist only while a filter is set, also from the first frame when remembered (stores/libraryView.ts).
+// The Library's active filters under the tabs row: removable chips and Clear, plus the Filter and
+// Sort sheets (their round buttons live in that row, pages/library.vue). With no filter set this
+// renders no flow content, so there is no gap above the list.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
-import { activeFilters, isDefaultSort, sortFor, type ActiveFilter, type GenreLookup, type ListView } from '~/data/libraryView'
+import { activeFilters, type ActiveFilter, type GenreLookup, type ListView } from '~/data/libraryView'
 import { useLibraryViewStore } from '~/stores/libraryView'
 
-const props = defineProps<{ status: EntryStatus; view: ListView; entries: readonly LibraryEntry[]; shown: number; genres: GenreLookup | null }>()
+const props = defineProps<{ status: EntryStatus; view: ListView; entries: readonly LibraryEntry[]; genres: GenreLookup | null }>()
+const filterOpen = defineModel<boolean>('filterOpen', { required: true })
+const sortOpen = defineModel<boolean>('sortOpen', { required: true })
 
 const { t, n } = useI18n()
 const views = useLibraryViewStore()
 
-const filterOpen = ref(false)
-const sortOpen = ref(false)
-
 const chips = computed(() => activeFilters(props.status, props.view, { genres: props.genres !== null }))
-const sort = computed(() => sortFor(props.status, props.view.sort))
-const sortName = computed(() => t(`library.view.sortKey.${sort.value.key === 'dateRead' && props.status === 'reading' ? 'dateStarted' : sort.value.key}`))
-const sortChanged = computed(() => !isDefaultSort(props.status, props.view.sort))
-
-const total = computed(() => props.entries.length)
-const count = computed(() =>
-  chips.value.length ? t('library.view.countOf', { shown: n(props.shown), total: n(total.value) }) : t('library.view.count', { count: n(total.value) }, total.value),
-)
 
 /** The words of a chip, which is also what removes it says. */
 function chipLabel({ facet, value }: ActiveFilter): string {
@@ -48,92 +39,60 @@ function chipLabel({ facet, value }: ActiveFilter): string {
 
 <template>
   <div
-    class="pt-md"
-    role="group"
-    :aria-label="t('library.view.label')"
-    data-testid="library.view"
+    v-if="chips.length"
+    class="flex items-center gap-sm pt-md"
+    data-testid="library.view.chips"
   >
-    <div class="flex h-(--size-button-sm) items-center gap-sm">
-      <UiPill
-        :pressed="chips.length > 0"
-        :count="chips.length || undefined"
-        data-testid="library.view.filter"
-        @click="filterOpen = true"
-      >
-        {{ t('library.view.filter') }}
-      </UiPill>
-      <UiPill
-        :pressed="sortChanged"
-        data-testid="library.view.sort"
-        @click="sortOpen = true"
-      >
-        {{ t('library.view.sortBy', { sort: sortName }) }}
-      </UiPill>
-      <p
-        class="figures ml-auto min-w-0 truncate text-caption text-ink-faint"
-        role="status"
-        data-testid="library.view.count"
-      >
-        {{ count }}
-      </p>
-    </div>
-
-    <div
-      v-if="chips.length"
-      class="mt-sm flex items-center gap-sm"
-      data-testid="library.view.chips"
+    <ul
+      class="chips flex min-w-0 flex-1 gap-sm overflow-x-auto"
+      :aria-label="t('library.view.chipsLabel')"
     >
-      <ul
-        class="chips flex min-w-0 flex-1 gap-sm overflow-x-auto"
-        :aria-label="t('library.view.chipsLabel')"
-      >
-        <li
-          v-for="chip in chips"
-          :key="`${chip.facet}:${chip.value}`"
-          class="shrink-0"
-        >
-          <button
-            type="button"
-            class="chip relative inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill bg-fill px-md text-caption text-ink"
-            :aria-label="t('library.view.removeChip', { name: chipLabel(chip) })"
-            data-testid="library.view.chip"
-            @click="views.remove(status, chip)"
-          >
-            {{ chipLabel(chip) }}
-            <UiIcon
-              name="close"
-              :size="11"
-              class="text-ink-faint"
-            />
-          </button>
-        </li>
-      </ul>
-      <UiButton
-        tone="plain"
-        size="sm"
+      <li
+        v-for="chip in chips"
+        :key="`${chip.facet}:${chip.value}`"
         class="shrink-0"
-        data-testid="library.view.clear"
-        @click="views.clear(status)"
       >
-        {{ t('library.view.clear') }}
-      </UiButton>
-    </div>
-
-    <LibraryFilterSheet
-      v-model:open="filterOpen"
-      :status="status"
-      :entries="entries"
-      :view="view"
-      :genres="genres"
-      @apply="views.set(status, $event)"
-    />
-    <LibrarySortSheet
-      v-model:open="sortOpen"
-      :status="status"
-      :sort="view.sort"
-      @choose="views.setSort(status, $event)"
-    />
+        <button
+          type="button"
+          class="chip relative inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill bg-fill px-md text-caption text-ink"
+          :aria-label="t('library.view.removeChip', { name: chipLabel(chip) })"
+          data-testid="library.view.chip"
+          @click="views.remove(status, chip)"
+        >
+          {{ chipLabel(chip) }}
+          <UiIcon
+            name="close"
+            :size="11"
+            class="text-ink-faint"
+          />
+        </button>
+      </li>
+    </ul>
+    <UiButton
+      tone="plain"
+      size="sm"
+      class="shrink-0"
+      data-testid="library.view.clear"
+      @click="views.clear(status)"
+    >
+      {{ t('library.view.clear') }}
+    </UiButton>
   </div>
+
+  <LibraryFilterSheet
+    v-model:open="filterOpen"
+    :status="status"
+    :entries="entries"
+    :view="view"
+    :genres="genres"
+    @apply="views.set(status, $event)"
+  />
+  <LibrarySortSheet
+    v-model:open="sortOpen"
+    :status="status"
+    :sort="view.sort"
+    @choose="views.setSort(status, $event)"
+  />
 </template>
 
 <style scoped>

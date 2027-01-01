@@ -31,7 +31,7 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
     <BookLink
       :to="`/book/${entry.book.id}`"
       origin="standard"
-      class="row flex items-center gap-inset py-sm"
+      class="entry-book flex items-center gap-inset py-sm"
       data-testid="library.entry"
       @press="books.prefetch(entry.book.id)"
     >
@@ -129,35 +129,8 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
   filter: grayscale(0.6);
 }
 
-/* Pressed (and, with a mouse, hovered): a fill a little wider than the row,
-   so the cover does not sit on its edge. Drawn behind the row's content. */
-.row {
-  position: relative;
-  isolation: isolate;
-}
-
-.row::after {
-  position: absolute;
-  inset: 0 calc(-1 * var(--spacing-sm));
-  z-index: -1;
-  content: '';
-  border-radius: var(--radius-md);
-}
-
-.row:active::after {
-  background: var(--color-fill-strong);
-}
-
-@media (hover: hover) {
-  .row:hover:not(:active)::after {
-    background: var(--color-fill);
-  }
-}
-
-.row + .row {
-  border-top: var(--stroke-hairline) solid var(--color-hairline);
-}
-
+/* Hover and press fill come from the shared entry-surface rules (assets/css/entry-motion.css);
+   the row's hairline belongs to the list item (pages/library.vue) so the room motion keeps it in place. */
 .dot {
   width: var(--spacing-xxs);
   height: var(--spacing-xxs);

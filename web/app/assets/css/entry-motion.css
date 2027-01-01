@@ -1,0 +1,72 @@
+/*
+ * Entry-list motion shared by a Collection's rows (components/collections/EntryList.vue)
+ * and the Library's lists (pages/library.vue): docs/MOTION.md, "Collection rows".
+ * A row is li > .track > .surface; the surface carries the opening stagger, the
+ * enter/leave surface animation and the press scale, while UiListMotion gives the
+ * row its room. The composable is composables/useEntryListMotion.ts.
+ */
+
+@keyframes entry-in {
+  from {
+    opacity: var(--entry-opacity, 0);
+    transform: translateY(var(--spacing-sm)) scale(0.98);
+  }
+}
+
+@keyframes entry-out {
+  to {
+    transform: translateY(var(--spacing-xs)) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-entry-intro] {
+    animation: entry-in var(--duration-standard) var(--ease-standard) var(--entry-delay) backwards;
+  }
+
+  [data-entry-motion='enter'] > .track > .surface {
+    animation: entry-in var(--duration-standard) var(--ease-standard) backwards;
+    --entry-opacity: 1;
+  }
+
+  [data-entry-motion='leave'] > .track > .surface {
+    animation: entry-out var(--duration-exit) var(--ease-exit) forwards;
+  }
+
+  .entry-row:not(.lifted, .making-room, .still) .entry-surface {
+    transition: scale var(--duration-instant) var(--ease-standard);
+  }
+
+  .entry-row:not(.lifted, .making-room, .still) .entry-surface:has(.entry-book:active) {
+    scale: 0.99;
+  }
+}
+
+@media (hover: hover) {
+  .entry-row:not(.lifted, .making-room, .still) .entry-surface--fill:has(.entry-book:hover) {
+    background-color: var(--color-fill);
+  }
+}
+
+.entry-row:not(.lifted, .making-room, .still) .entry-surface--fill:has(.entry-book:active) {
+  background-color: var(--color-fill-strong);
+}
+
+/*
+ * A list mounted into an already-connected page (the Library's lists arrive after the store
+ * loads) sees UiListMotion's enter hook on the rows that were there from the start. During the
+ * opening they stay at their full box — the surface carries the stagger, no room closes from zero.
+ */
+[data-entry-opening] li {
+  height: auto !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none !important;
+}
