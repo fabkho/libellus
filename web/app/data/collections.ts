@@ -13,6 +13,7 @@ import {
 import { isNoAnswer } from './network.ts'
 import { allPages } from './paging.ts'
 import type { QueuedAction } from './queuedWrites.ts'
+import { clearCollectionCovers } from './collectionCover.ts'
 
 /**
  * Collections (issue #1, Library actions → Collections; issue #14): a member's own shelves, listed by last edited, each holding Library entries in her order, the data-layer contract a native client reimplements. Every change is one RPC; the rules (a name per member, deleting a Collection never deletes an entry, adding a Book not in the Library puts it on Want to read first, who may read what) live in the database.
@@ -30,6 +31,8 @@ export type CollectionSummary = {
   count: number
   /** The Books of its first entries, in its order, at most `MOSAIC_SIZE`. */
   covers: Book[]
+  /** Her custom cover path in the private `collection-covers` bucket; null/undefined: the mosaic. */
+  coverPath?: string | null
 }
 
 /** One Collection with every entry on it, in the member's order. */
@@ -50,6 +53,13 @@ export type Collection = {
    * database keeps (gaps after removes are fine), what Undo restores to. Missing on an old device copy.
    */
   positions?: Record<string, number>
+  /** Her custom cover path; null/undefined: the Books mosaic. */
+  coverPath?: string | null
+}
+
+/** A Collection's or summary's cover path; an old device copy without the field is the mosaic (null). */
+export function coverPathOf(value: { coverPath?: string | null } | null | undefined): string | null {
+  return typeof value?.coverPath === 'string' && value.coverPath ? value.coverPath : null
 }
 
 /**
@@ -138,12 +148,13 @@ export function isValidName(name: string): boolean {
   return normalised.length > 0 && normalised.length <= NAME_MAX
 }
 
-type CollectionRow = { id: string; name: string; position: number; created_at: string; updated_at: string }
+type CollectionRow = { id: string; name: string; position: number; created_at: string; updated_at: string; cover_path?: string | null }
 type SummaryRow = CollectionRow & {
+  cover_path?: string | null
   count: { count: number }[]
   firsts: { position: number; entry: { book: BookRow } }[]
 }
-type DetailRow = CollectionRow & { entries: { position: number; added_at: string; entry: EntryRow }[] }
+type DetailRow = CollectionRow & { cover_path?: string | null; entries: { position: number; added_at: string; entry: EntryRow }[] }
 
 // An entry as the Library reads it: its Book and its latest session.
 const ENTRY = ENTRY_COLUMNS
@@ -198,7 +209,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
     return { data: known, error: null }
   }
   function summaryOf(row: CollectionRow, count = 0, covers: Book[] = []): CollectionSummary {
-    return { id: row.id, name: row.name, position: row.position, createdAt: row.created_at, updatedAt: row.updated_at, count, covers }
+    return { id: row.id, name: row.name, position: row.position, createdAt: row.created_at, updatedAt: row.updated_at, count, covers, coverPath: row.cover_path ?? null }
   }
 
   return {
@@ -206,7 +217,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
       const { data, error } = await client
         .from('collections')
         .select(
-          'id, name, position, created_at, updated_at, count:collection_entries(count), ' +
+          'id, name, position, created_at, updated_at, cover_path, count:collection_entries(count), ' +
             'firsts:collection_entries(position, entry:library_entries!inner(book:books!inner(*)))',
         )
         .order('updated_at', { ascending: false })
@@ -232,7 +243,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
       const pages = await allPages<DetailRow['entries'][number]>(async (from, to) => {
         const { data, error } = await client
           .from('collections')
-          .select(`id, name, position, created_at, updated_at, entries:collection_entries(position, added_at, entry:library_entries!inner(${ENTRY}))`)
+          .select(`id, name, position, created_at, updated_at, cover_path, entries:collection_entries(position, added_at, entry:library_entries!inner(${ENTRY}))`)
           .eq('id', id)
           .order('position', { referencedTable: 'entries' })
           .range(from, to, { referencedTable: 'entries' })
@@ -255,6 +266,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
           position: found.position,
           createdAt: found.created_at,
           updatedAt: found.updated_at,
+          coverPath: found.cover_path ?? null,
           entries: pages.data.map((item) => entryFromRow(item.entry)),
           addedAt: Object.fromEntries(pages.data.map((item) => [item.entry.id, item.added_at])),
           positions: Object.fromEntries(pages.data.map((item) => [item.entry.id, item.position])),
@@ -306,6 +318,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
         return late.error ? late : { data: true, error: null }
       }
       if (error) return { data: null, error: mapCollectionError(error) }
+      await clearCollectionCovers(client, id)
       return { data: true, error: null }
     },
 

@@ -2,6 +2,7 @@
 // Notifications settings (docs/plans/push-notifications.md §6.1): this device's state and enable action, per-category
 // switches (all on after an explicit opt-in, each and the master switch off-able), and the daily goal reminder's
 // time and quiet hours. Permission asks only on the member's tap; gated by NUXT_PUBLIC_NOTIFICATIONS.
+import type { Directive } from 'vue'
 import { deviceTimezone, validatePrefsPatch } from '~/data/notifications'
 import { notificationsAllowed } from '~/utils/notificationsFlag'
 
@@ -72,6 +73,22 @@ const loadErrorKey = computed(() => store.loadError ? `notifications.error.${sto
 const deviceProblemKey = computed(() => store.deviceProblem ? `notifications.device.problem.${store.deviceProblem}` : null)
 const deviceNoteKey = computed(() => `notifications.device.note.${device.value}`)
 const deviceStateKey = computed(() => `notifications.device.state.${device.value}`)
+const deviceToggleTestId = computed(() => device.value === 'on' ? 'notifications.device.disable' : 'notifications.device.enable')
+
+// UiBellToggle renders the button inside its own root, so the state's test id is put on that button itself.
+function tagBellButton(el: Element, value: string) {
+  el.querySelector('button')?.setAttribute('data-testid', value)
+}
+const vBellTestId: Directive<HTMLElement, string> = {
+  mounted: (el, { value }) => tagBellButton(el, value),
+  updated: (el, { value }) => tagBellButton(el, value),
+}
+
+function onDeviceChange(next: boolean) {
+  if (store.deviceBusy || !online.value || next === (device.value === 'on')) return
+  if (next) void store.enableDevice()
+  else void store.disableDevice()
+}
 </script>
 
 <template>
@@ -138,35 +155,22 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
         >
           {{ store.said ? t(`notifications.device.said.${store.said}`) : '' }}
         </p>
-        <UiButton
-          v-if="device === 'off'"
-          block
-          tone="secondary"
-          class="device-action"
-          :offline="!online"
-          :disabled="store.deviceBusy || !online"
-          data-testid="notifications.device.enable"
-          @click="store.enableDevice()"
+        <div
+          v-if="device === 'off' || device === 'on'"
+          class="device-toggle"
         >
-          <UiIcon
-            name="bell"
-            :size="18"
-            class="shrink-0"
+          <UiBellToggle
+            v-bell-test-id="deviceToggleTestId"
+            :pressed="device === 'on'"
+            :off-label="t('notifications.device.enable')"
+            :on-label="t('notifications.device.enabled')"
+            :label="t('notifications.device.label')"
+            :badge="false"
+            size="md"
+            :disabled="store.deviceBusy || !online"
+            @change="onDeviceChange"
           />
-          <span class="device-action__label">{{ t('notifications.device.enable') }}</span>
-        </UiButton>
-        <UiButton
-          v-else-if="device === 'on'"
-          block
-          tone="secondary"
-          class="device-action"
-          :offline="!online"
-          :disabled="store.deviceBusy || !online"
-          data-testid="notifications.device.disable"
-          @click="store.disableDevice()"
-        >
-          <span class="device-action__label">{{ t('notifications.device.disable') }}</span>
-        </UiButton>
+        </div>
         <p
           v-if="deviceProblemKey"
           class="px-xs text-center text-caption text-error"
@@ -350,20 +354,10 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
 </template>
 
 <style scoped>
-/*
- * Long localized copy and 200% text wrap inside the pill; shared UiButton stays unchanged for other screens.
- * Doubled class beats UiButton's own scoped `.ui-button { white-space: nowrap }` regardless of stylesheet order.
- */
-.device-action.device-action {
-  height: auto;
+<style scoped>
+.device-toggle {
+  display: flex;
+  justify-content: center;
   min-width: 0;
-  min-height: var(--size-button);
-  padding-block: var(--spacing-sm);
-  white-space: normal;
-  text-align: center;
-}
-.device-action__label {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 </style>

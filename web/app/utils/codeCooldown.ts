@@ -1,4 +1,4 @@
-import type { DeviceStorage } from '../data/localData'
+import type { DeviceStorage } from '../data/localData.ts'
 
 /**
  * The hosted auth lets one email code go out per user per `smtp_max_frequency`

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { mapCollectionError, type CollectionErrorCode } from './collections'
 import { mapLibraryError, type LibraryErrorCode } from './library'
 import { LOCAL_DATABASE, openLocalDatabase } from './localData'
+import { clearCollectionCovers } from './collectionCover'
 import { COLLECTION_ACTIONS, isLocalId, uuid, type QueuedAction, type QueuedWrite } from './queuedWrites'
 
 /**
@@ -333,7 +334,12 @@ export function createSender(client: SupabaseClient): Send {
             p_args: item.args,
           })
     const { data, error, status } = answer
-    if (!error) return { kind: 'taken', result: (data ?? {}) as Record<string, unknown> }
+    if (!error) {
+      if (item.action === 'delete_collection' && typeof item.args.p_collection === 'string') {
+        await clearCollectionCovers(client, item.args.p_collection, item.memberId)
+      }
+      return { kind: 'taken', result: (data ?? {}) as Record<string, unknown> }
+    }
     if (!status) return { kind: 'unreachable' }
     const code = COLLECTION_ACTIONS.has(item.action) ? mapCollectionError(error) : mapLibraryError(error)
     // A rule the database named (`entry_not_found` is raised as P0002, which PostgREST answers with a 500; the

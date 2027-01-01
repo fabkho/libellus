@@ -15,10 +15,10 @@ importers:
     dependencies:
       '@fabkho/chat':
         specifier: github:fabkho/chat#v0.1.0
-        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))
+        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))
       '@fabkho/ui':
-        specifier: github:fabkho/ui#v0.18.0
-        version: https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3(7cafc3182e0237aee0666935fb4e88e3)
+        specifier: github:fabkho/ui#v0.19.0
+        version: https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)
       '@fontsource/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -552,9 +552,9 @@ packages:
       nuxt: ^4.5.2
       vue: ^3.5.43
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3':
-    resolution: {gitHosted: true, integrity: sha512-rrV2o8dVTkD7QuWHgZfJkvprjrgmbsNP27k36dn3au+gx0/5JYA4TEVLgvCNxU0+FO1cLMpmFjIyjQ4TJfrvsA==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3}
-    version: 0.18.0
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f':
+    resolution: {gitHosted: true, integrity: sha512-CUY4cC/WVDAQRTpAmsxfpfrwEEd6UD5k45h7MbkDA07wYbHXqFPByoXbiNiTxqSDjsuhhnc4Vj0iu0k+6YxFcQ==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f}
+    version: 0.19.0
     peerDependencies:
       nuxt: ^4.5.2
       vue: ^3.5.43
@@ -572,6 +572,14 @@ packages:
   '@html-validate/stylish@6.2.0':
     resolution: {integrity: sha512-KBuDUKbUGGQ2BE5Ld2dYB5vrs7OHga5mm5igrafdK8qySPWV0fhsV8uKfsBb6TYSMtzPrM8/7+EaZ6i15R78bQ==}
     engines: {node: ^22.16.0 || >= 24.0.0}
+
+  '@hugeicons/core-free-icons@4.5.2':
+    resolution: {integrity: sha512-0c7HkO43UsyVca3NNXELOdH0NA0RMe8Wflvp/RZYImwXOHbtk3+CQK0jkOAsjnicxI91fzaYDf1I7CxJxrKfLg==}
+
+  '@hugeicons/vue@1.0.9':
+    resolution: {integrity: sha512-D/fFaBgMEinyLpugTXXPMrtbVWxAjwCSKmAusxSGIg1Cc/JTgewTV+UdqJuRm3PBIm6QOOKfobgLQxDQAe5V8g==}
+    peerDependencies:
+      vue: ^2.6.0 || ^3.0.0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2363,6 +2371,9 @@ packages:
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
+  '@types/web-bluetooth@0.0.22':
+    resolution: {integrity: sha512-4O7kU0Ut0irZvFyk3EvgDrzFYBQI80Puhkb65I7eV6WTZX4iOo5zoDrEfjDBRB7x5Stz31csoHO4hAjSiRTALw==}
+
   '@typescript-eslint/eslint-plugin@8.79.0':
     resolution: {integrity: sha512-2O31tb2mQsq50qNgGxE46m1lMtnhDVqjSaf/t68LEbBaoE7Mroc9t41NP2C5O01clGxhDSWgF9ieKQrG/Jzq0g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -2807,6 +2818,22 @@ packages:
 
   '@vue/shared@3.5.48':
     resolution: {integrity: sha512-ikUHOOKXU+tw2kbPWqEh++rIOXac/ruO7RCEn+iQV0QrtwZUTdBrfmx+i54QyNXLMx5FKxtXcX8jJolwA1WVgw==}
+
+  '@vueuse/core@15.1.0':
+    resolution: {integrity: sha512-OuZ5ecLw/sikX0HFjlJM/p/PkfL0567Ntfov9G0jYlw92QqZpPVikZOoB1Mpe4unZ+7E/QQ+uFpEgAjj2FYRbw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      vue: ^3.5.0
+
+  '@vueuse/metadata@15.1.0':
+    resolution: {integrity: sha512-yHKFelRTdQdp7vdjXXEw68Wh9v8OgyxWm1v1aHbGM6Z4qbqHhB6QgB8MTNB76pZYh22wPeALCdr8qjShlxPBHA==}
+    engines: {node: '>=22'}
+
+  '@vueuse/shared@15.1.0':
+    resolution: {integrity: sha512-JAbQLO+vOULt8MPR4oRbvstBuztTTMIX4LOfCGeBvp9JSgj5OppZDing3gKDrmlyUQvYYFSPIX4dxkfJgdsxWQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      vue: ^3.5.0
 
   abbrev@3.0.1:
     resolution: {integrity: sha512-AO2ac6pjRB3SJmGJo+v5/aK6Omggp6fsLrs6wN9bd35ulu4cCwaAU9+7ZhXjeqHVkaHThLuzH0nZr0YpCDhygg==}
@@ -3484,6 +3511,20 @@ packages:
   fraction.js@5.3.4:
     resolution: {integrity: sha512-1X1NTtiJphryn/uLQz3whtY6jK3fTqoE3ohKs0tT+Ujr1W59oopxmoEh7Lu5p6vBaPbgoM0bzveAW4Qi5RyWDQ==}
 
+  framer-motion@15.0.4:
+    resolution: {integrity: sha512-jWAu43qqeiIbLh0YRaDYcxr7mLtMb5qRiSOO6ugS4glDviqewonuEekWcvcGNPgp4kJcO9we28LA2aTsrETSFA==}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      remix: ^3.1.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      remix:
+        optional: true
+
   fresh@2.0.0:
     resolution: {integrity: sha512-Rx/WycZ60HOaqLKAi6cHRKKI7zxWbJ31MhntmtwMoaTeF7XFH9hhBp8vITaMidfljRQ6eYWCKkaTK+ykVJHP2A==}
     engines: {node: '>= 0.8'}
@@ -3566,6 +3607,9 @@ packages:
   hasown@2.0.4:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
+
+  hey-listen@1.0.8:
+    resolution: {integrity: sha512-COpmrF2NOg4TBWUJ5UVyaCU2A88wEMkUPK4hNqyCkqHbxT92BbvfjoSozkAIIm6XhicGlJHhFdullInrdhwU8Q==}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -4008,6 +4052,18 @@ packages:
   modern-tar@0.8.7:
     resolution: {integrity: sha512-q17gyzLiCw2wf/Rcl5c3EA5ynB2hOHb5+qMpbaILOQBaTiBx9bumfXC5sMk0wQrVoLtlBhW77dJTnLArlczsGg==}
     engines: {node: '>=18.0.0'}
+
+  motion-dom@15.0.4:
+    resolution: {integrity: sha512-X4ujvtQveCD7lxEyiYFHubbv1WNZ+2Pwx6Hw9f5ldkd4rCE73Leute/BpryruTXjYJJRWlBYhDD9If+jziFlZg==}
+
+  motion-utils@15.0.4:
+    resolution: {integrity: sha512-7yOerg8Y64CwhdN1Fke7QwLL2FUPDVWrLZuUKzMIqXet/+5fkV7fBi4w7mwpV1F9AwsMgc3cOfjrGncTV9D6vA==}
+
+  motion-v@2.15.0:
+    resolution: {integrity: sha512-2wrFVH4eYI+0jLBT3wi9kExYNGiH+qTz6Gdl4HLCPa95dmQcFOPnUvPrAEM23Gr5Tg++ce83LLcZpPY9OJunYA==}
+    peerDependencies:
+      '@vueuse/core': '>=10.0.0'
+      vue: '>=3.0.0'
 
   mrmime@2.0.1:
     resolution: {integrity: sha512-Y3wQdFg2Va6etvQ5I82yUhGdsKrcYox6p7FfL1LbK2J4V01F9TGlepTIhnK24t7koZibmg82KGglhA1XK5IsLQ==}
@@ -5721,16 +5777,20 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.1
 
-  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))':
+  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))':
     dependencies:
-      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3(7cafc3182e0237aee0666935fb4e88e3)
+      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)
       nuxt: 4.7.1(b8c39a88d42f1032ad0520e6c6d37778)
       vue: 3.5.48(typescript@7.1.2)
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0eea5ec39a6bd202f3ff6c65007991036d8952b3(7cafc3182e0237aee0666935fb4e88e3)':
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)':
     dependencies:
+      '@hugeicons/core-free-icons': 4.5.2
+      '@hugeicons/vue': 1.0.9(vue@3.5.48(typescript@7.1.2))
       '@iconify-json/lucide': 1.2.168
       '@nuxt/icon': 2.6.5(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1(supports-color@10.2.2))(oxc-parser@0.159.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(oxc-parser@0.159.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.70.0)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.48(typescript@7.1.2))
+      '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
+      motion-v: 2.15.0(@vueuse/core@15.1.0(vue@3.5.48(typescript@7.1.2)))(vue@3.5.48(typescript@7.1.2))
       nuxt: 4.7.1(b8c39a88d42f1032ad0520e6c6d37778)
       thumbhash: 0.1.1
       vue: 3.5.48(typescript@7.1.2)
@@ -5745,6 +5805,9 @@ snapshots:
       - nitro
       - nitropack
       - oxc-parser
+      - react
+      - react-dom
+      - remix
       - rolldown
       - unplugin
       - vite
@@ -5756,6 +5819,12 @@ snapshots:
   '@fontsource/newsreader@5.3.1': {}
 
   '@html-validate/stylish@6.2.0': {}
+
+  '@hugeicons/core-free-icons@4.5.2': {}
+
+  '@hugeicons/vue@1.0.9(vue@3.5.48(typescript@7.1.2))':
+    dependencies:
+      vue: 3.5.48(typescript@7.1.2)
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -7645,6 +7714,8 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
+  '@types/web-bluetooth@0.0.22': {}
+
   '@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.2
@@ -8205,6 +8276,19 @@ snapshots:
   '@vue/shared@3.5.47': {}
 
   '@vue/shared@3.5.48': {}
+
+  '@vueuse/core@15.1.0(vue@3.5.48(typescript@7.1.2))':
+    dependencies:
+      '@types/web-bluetooth': 0.0.22
+      '@vueuse/metadata': 15.1.0
+      '@vueuse/shared': 15.1.0(vue@3.5.48(typescript@7.1.2))
+      vue: 3.5.48(typescript@7.1.2)
+
+  '@vueuse/metadata@15.1.0': {}
+
+  '@vueuse/shared@15.1.0(vue@3.5.48(typescript@7.1.2))':
+    dependencies:
+      vue: 3.5.48(typescript@7.1.2)
 
   abbrev@3.0.1: {}
 
@@ -8839,6 +8923,11 @@ snapshots:
 
   fraction.js@5.3.4: {}
 
+  framer-motion@15.0.4:
+    dependencies:
+      motion-dom: 15.0.4
+      motion-utils: 15.0.4
+
   fresh@2.0.0: {}
 
   fsevents@2.3.3:
@@ -8920,6 +9009,8 @@ snapshots:
   hasown@2.0.4:
     dependencies:
       function-bind: 1.1.2
+
+  hey-listen@1.0.8: {}
 
   hookable@5.5.3: {}
 
@@ -9329,6 +9420,25 @@ snapshots:
   mocked-exports@0.1.1: {}
 
   modern-tar@0.8.7: {}
+
+  motion-dom@15.0.4:
+    dependencies:
+      motion-utils: 15.0.4
+
+  motion-utils@15.0.4: {}
+
+  motion-v@2.15.0(@vueuse/core@15.1.0(vue@3.5.48(typescript@7.1.2)))(vue@3.5.48(typescript@7.1.2)):
+    dependencies:
+      '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
+      framer-motion: 15.0.4
+      hey-listen: 1.0.8
+      motion-dom: 15.0.4
+      motion-utils: 15.0.4
+      vue: 3.5.48(typescript@7.1.2)
+    transitivePeerDependencies:
+      - react
+      - react-dom
+      - remix
 
   mrmime@2.0.1: {}
 

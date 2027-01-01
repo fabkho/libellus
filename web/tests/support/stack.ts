@@ -139,20 +139,21 @@ export async function sweepRun() {
 }
 
 /**
- * The profile photos (#156) of the members a sweep is about to delete. Storage
- * files only go through the Storage API (a row deleted in SQL would leave the
- * file behind), so they are removed with the service-role key first.
+ * The profile photos (#156) and Collection covers of the members a sweep is about to delete.
+ * Storage files only go through the Storage API (a row deleted in SQL would leave the file behind),
+ * so they are removed with the service-role key first.
  */
 async function removePhotosOf(where: string, params: unknown[]) {
-  const files = await sql<{ name: string }>(
-    `select o.name from storage.objects o
-       join auth.users u on (storage.foldername(o.name))[1] = u.id::text
-      where o.bucket_id = 'avatars' and ${where}`,
-    params,
-  )
-  if (!files.length) return
   const admin = createClient(stack.url, serviceRoleKey(), { auth: { persistSession: false, autoRefreshToken: false } })
-  await admin.storage.from('avatars').remove(files.map((f) => f.name))
+  for (const bucket of ['avatars', 'collection-covers']) {
+    const files = await sql<{ name: string }>(
+      `select o.name from storage.objects o
+         join auth.users u on (storage.foldername(o.name))[1] = u.id::text
+        where o.bucket_id = '${bucket}' and ${where}`,
+      params,
+    )
+    if (files.length) await admin.storage.from(bucket).remove(files.map((f) => f.name))
+  }
 }
 
 /** What a crashed run left behind, once it is a day old (no run still going is). */
