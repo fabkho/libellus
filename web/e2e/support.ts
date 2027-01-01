@@ -405,6 +405,13 @@ export async function endFromBook(page: Page, how: 'finish' | 'abandon') {
   await untilStill(page)
 }
 
+/** Confirms the open Finish sheet with the slide's keyboard commit (End); flows not about the drag itself use it. */
+export async function slideToFinish(page: Page) {
+  const handle = page.getByTestId('finish.submit.handle')
+  await handle.focus()
+  await page.keyboard.press('End')
+}
+
 /** A finger (here a mouse) pressed on the stars and dragged to `quarters`. */
 export async function dragRating(page: Page, control: Locator, quarters: number) {
   const box = await settledBox(control)
@@ -502,10 +509,10 @@ export async function expectAccessible(page: Page, where: string) {
 }
 
 async function scan(page: Page, where: string) {
-  // Lists fade in over `standard` once they have room; axe reads colours as drawn. Endless animations (caret, loading shimmer) never finish and are not waited for.
-  // Wait until none is left, not just the first lot: under Reduce Motion a transition declaring properties takes 1 ms, and a switched theme's colours cascade through Regal panels a level per frame.
+  // Lists fade in over `standard` once they have room; axe reads colours as drawn. Animations that never finish
+  // (endless, or paused like the slide's idle spinner) are not waited for; under Reduce Motion finite ones take 1 ms.
   await page.evaluate(async () => {
-    const running = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
+    const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
     for (let round = 0; round < 100 && running().length; round++) {
       await Promise.all(running().map((a) => a.finished.catch(() => { /* no-op */ })))
       await new Promise(requestAnimationFrame)

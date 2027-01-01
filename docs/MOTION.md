@@ -712,12 +712,14 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Tally mark.** A finish adds a mark to Home's tally: it fades in at full lamp with its glow and
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.
-- **Finish spark.** When a Finish lands, `UiSparkBurst` (`components/ui/SparkBurst.vue`) bursts twelve
-  lamp sparks (`--color-accent`, short strokes with a soft glow) from the point tapped (button centre for
-  keyboard), over the falling sheet (`components/book/FinishSheet.vue`): twice `standard` on the `standard`
-  curve, drawn on a viewport canvas whose
-  clock starts on the first painted frame and removed when it fades; decoration only (never a tap target,
-  not announced), and a refused finish gets no spark. Reduce Motion: nothing; the sheet simply closes.
+- **Finish slide commit.** Finishing is a slide-to-confirm pill (`UiSlideCommit`,
+  `components/book/FinishSheet.vue`): the handle drags along the track with velocity, squash and a
+  landing dip and commits at the end (keyboard End commits, arrows step 10 %, Home/Escape resets);
+  while the write is in flight it stays in its spinner for at least 300 ms. Success unfurls the pill
+  in `--color-success` with `finish.done` and holds it 600 ms as the sheet falls away over `sheetExit`;
+  a refusal shakes the track, shows `finish.failed` in `--color-error` and springs the handle home,
+  ready to retry. Reduce Motion: states flip at once with no spring, dip or shake, and the spinner
+  breathes instead of spinning. The sheet closes over it, with no separate spark burst.
 - **Want to read, added in a row.** A row that offers a work (Home's *Next in your series*, its sheet,
   the author page, the series sheet) has a pill, + Want to read; when the Add sheet is confirmed her status
   takes its place. The two share one grid cell, so the row keeps its height: the pill fades away over

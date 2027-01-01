@@ -12,6 +12,7 @@ export const UI_TEXT_KEYS = {
   cancel: 'common.cancel',
   close: 'common.close',
   sheet: 'common.sheet',
+  dismiss: 'uiText.dismiss',
   offline: 'common.offline',
   etAl: 'common.etAl',
   // UiClampText's button: lower case, as the app's own ClampText says it under a review (`review.more`).

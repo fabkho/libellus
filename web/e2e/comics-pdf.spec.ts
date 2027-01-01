@@ -10,7 +10,7 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { test } from './fixtures'
 import { keepShell } from './offlineShell'
 import { openReader, shelve, withEbook } from './readerSupport'
-import { goto, recordedApple, signedIn, untilStill } from './support'
+import { goto, recordedApple, signedIn, slideToFinish, untilStill } from './support'
 
 const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
   if (value == null) throw new Error(what)
@@ -300,7 +300,7 @@ test('links a PDF, reads it, resumes the exact place offline, syncs ordinary pro
   await expect(page.getByTestId('progress.sheetTitle')).toBeVisible()
   await page.getByTestId('progress.finish').click()
   await expect(page.getByTestId('finish')).toBeVisible()
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
   await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.outcome ?? null).toBe('finished')
@@ -412,7 +412,7 @@ test('the one-page path opens, has no next page, and still finishes explicitly',
   await page.getByTestId('book.updateProgress').click()
   await page.getByTestId('progress.finish').click()
   await expect(page.getByTestId('finish')).toBeVisible()
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
   await expect.poll(async () => (await recordShell(member.email, 'PDF One Page'))[0]?.outcome ?? null).toBe('finished')
