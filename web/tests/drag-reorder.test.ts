@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { clampDy, offsetsFor, targetFor, type DragRow } from '../app/composables/useDragReorder'
+import { clampDy, offsetsFor, placementFor, targetFor, type DragRow } from '../app/composables/useDragReorder'
 
 /**
- * The three pure functions of the Collection's drag (`composables/useDragReorder.ts`): where a lifted
- * row will land, how far it may travel, and where every row sits while it passes. Plain data in Node —
- * no DOM, no component, no store. The gesture's own wiring (the hold, the window's pointers, the
- * auto-scroll) is checked by hand in the browser; these are the numbers behind it.
+ * The pure functions of the Collection's drag (`composables/useDragReorder.ts`): where a lifted row
+ * lands, how far it may travel, where every row sits, and how fresh rects place it while the page
+ * scrolls or reflows. Plain data in Node, no DOM, component or store. The gesture's own wiring is
+ * checked in the browser (`e2e/collections-drag.spec.ts`).
  */
 
 /** Four rows of the same height, one under the other, in page coordinates: tops 0, 72, 144, 216. */
@@ -139,5 +139,144 @@ describe('a drag taken away from her', () => {
     expect(cancel(ROWS, 0)).toEqual([0, 0, 0, 0])
     expect(cancel(ROWS, 3)).toEqual([0, 0, 0, 0])
     expect(cancel(UNEVEN, 1)).toEqual([0, 0, 0])
+  })
+})
+
+const rowsOf = (heights: readonly number[]): DragRow[] => {
+  let top = 0
+  return heights.map((height) => {
+    const row = { top, height }
+    top += height
+    return row
+  })
+}
+
+const centreAfter = (rows: readonly DragRow[], index: number, dy: number): number => {
+  const row = rows[index]
+  if (!row) throw new Error(`missing row ${index}`)
+  return row.top + dy + row.height / 2
+}
+
+describe('the ends of the list are reachable', () => {
+  it('reaches the last place at the down clamp, equal and uneven heights', () => {
+    // Equal rows: the first row clamps its bottom to the last row's bottom.
+    const max = clampDy(ROWS, 0, 4000)
+    expect(max).toBe(216)
+    expect(targetFor(ROWS, 0, centreAfter(ROWS, 0, max))).toBe(3)
+    // A row in the middle also reaches the end at its own clamp.
+    const middle = clampDy(ROWS, 1, 4000)
+    expect(middle).toBe(144)
+    expect(targetFor(ROWS, 1, centreAfter(ROWS, 1, middle))).toBe(3)
+
+    // Dragged shorter than the last row: its centre passes the last row's.
+    const shortMax = clampDy(UNEVEN, 0, 4000)
+    expect(shortMax).toBe(160)
+    expect(targetFor(UNEVEN, 0, centreAfter(UNEVEN, 0, shortMax))).toBe(2)
+    // Dragged taller than the last row: its bottom clamps level with the last row's.
+    const tallMax = clampDy(UNEVEN, 1, 4000)
+    expect(tallMax).toBe(60)
+    expect(targetFor(UNEVEN, 1, centreAfter(UNEVEN, 1, tallMax))).toBe(2)
+  })
+
+  it('reaches the first place at the up clamp, equal and uneven heights', () => {
+    const min = clampDy(ROWS, 3, -4000)
+    expect(min).toBe(-216)
+    expect(targetFor(ROWS, 3, centreAfter(ROWS, 3, min))).toBe(0)
+    // Taller dragged rows and their neighbours still reach zero.
+    const tallUp = clampDy(UNEVEN, 1, -4000)
+    expect(tallUp).toBe(-50)
+    expect(targetFor(UNEVEN, 1, centreAfter(UNEVEN, 1, tallUp))).toBe(0)
+    const lastUp = clampDy(UNEVEN, 2, -4000)
+    expect(lastUp).toBe(-150)
+    expect(targetFor(UNEVEN, 2, centreAfter(UNEVEN, 2, lastUp))).toBe(0)
+  })
+
+  it('works for one, two and many rows', () => {
+    const one = rowsOf([72])
+    expect(placementFor(one, 0, 20, 500)).toEqual({ dy: 0, target: 0 })
+    expect(targetFor(one, 0, 36)).toBe(0)
+
+    const two = rowsOf([72, 72])
+    expect(targetFor(two, 0, 36 + clampDy(two, 0, 4000))).toBe(1)
+    expect(targetFor(two, 0, 36)).toBe(0)
+    expect(targetFor(two, 1, 108 + clampDy(two, 1, -4000))).toBe(0)
+
+    const many = rowsOf(Array.from({ length: 12 }, () => 72))
+    expect(targetFor(many, 0, 36 + clampDy(many, 0, 4000))).toBe(11)
+    expect(targetFor(many, 6, 6 * 72 + 36 + clampDy(many, 6, 4000))).toBe(11)
+    expect(targetFor(many, 11, 11 * 72 + 36 + clampDy(many, 11, -4000))).toBe(0)
+  })
+
+  it('is direction-aware at an exact centre equality', () => {
+    // Moving down counts the row whose centre it meets; moving up waits to pass it.
+    expect(targetFor(ROWS, 0, 108)).toBe(1)
+    expect(targetFor(ROWS, 0, 180)).toBe(2)
+    expect(targetFor(ROWS, 3, 180)).toBe(2)
+    expect(targetFor(ROWS, 3, 108)).toBe(1)
+    expect(targetFor(ROWS, 2, 108)).toBe(1)
+    expect(targetFor(ROWS, 1, 180)).toBe(2)
+  })
+})
+
+describe('placing the row from fresh rects', () => {
+  it('follows a long auto-scroll down to the last place and back up to the first', () => {
+    const many = rowsOf(Array.from({ length: 12 }, () => 72))
+    expect(placementFor(many, 0, 30, 30)).toEqual({ dy: 0, target: 0 })
+    // The finger stays still while the page scrolls 8 px a frame: pointer page Y grows by the scroll.
+    let placement = placementFor(many, 0, 30, 30)
+    for (let scrolled = 8; scrolled <= 800; scrolled += 8) {
+      placement = placementFor(many, 0, 30, 30 + scrolled)
+    }
+    expect(placement).toEqual({ dy: 792, target: 11 })
+    // Dragging the same row back up past the top clamps at the first place.
+    const up = placementFor(many, 11, 30, 11 * 72 + 30 - 1000)
+    expect(up).toEqual({ dy: -792, target: 0 })
+  })
+
+  it('places middle to last and last to middle from the same pointer rules', () => {
+    expect(placementFor(ROWS, 1, 36, 252)).toEqual({ dy: 144, target: 3 })
+    expect(placementFor(ROWS, 3, 36, 180)).toEqual({ dy: -72, target: 2 })
+  })
+
+  it('re-clamps and re-targets after a layout shift under the same pointer', () => {
+    const initial = rowsOf([72, 72, 72, 72])
+    // The list moves up 40 px after its rects were measured at the lift.
+    const shifted: DragRow[] = [
+      { top: -40, height: 72 },
+      { top: 32, height: 72 },
+      { top: 104, height: 72 },
+      { top: 176, height: 72 },
+    ]
+    // From the stale rects the row is short of the last centre (252) and would drop at place 2.
+    expect(placementFor(initial, 0, 36, 250)).toEqual({ dy: 214, target: 2 })
+    // Re-read at the drop: clamped to the new bottom, which is the last place.
+    expect(placementFor(shifted, 0, 36, 250)).toEqual({ dy: 216, target: 3 })
+  })
+
+  it('uses the height measured again when a row grows mid-drag', () => {
+    const before = rowsOf([72, 72, 72, 72])
+    const grown = rowsOf([72, 110, 72, 72])
+    // At the same pointer position the taller middle row pushes the last place lower.
+    expect(placementFor(before, 0, 30, 250).target).toBe(3)
+    expect(placementFor(grown, 0, 30, 250)).toEqual({ dy: 220, target: 2 })
+  })
+
+  it('has an answer when the lifted row is gone', () => {
+    expect(placementFor(ROWS, 9, 10, 500)).toEqual({ dy: 0, target: 9 })
+  })
+})
+
+describe('offsets to the ends and back', () => {
+  it('moves every passed row for first to last and last to first', () => {
+    expect(offsetsFor(ROWS, 0, 3, 216)).toEqual([216, -72, -72, -72])
+    expect(offsetsFor(ROWS, 3, 0, -216)).toEqual([72, 72, 72, -216])
+    expect(offsetsFor(ROWS, 1, 3, 144)).toEqual([0, 144, -72, -72])
+  })
+
+  it('uses the lifted row’s own height on uneven rows', () => {
+    expect(offsetsFor(UNEVEN, 0, 2, 160)).toEqual([160, -50, -50])
+    expect(offsetsFor(UNEVEN, 1, 2, 60)).toEqual([0, 60, -100])
+    expect(offsetsFor(UNEVEN, 2, 1, -60)).toEqual([0, 60, -60])
+    expect(offsetsFor(UNEVEN, 2, 0, -150)).toEqual([60, 60, -150])
   })
 })
