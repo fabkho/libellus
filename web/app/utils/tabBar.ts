@@ -42,3 +42,14 @@ export function barOnScreen({
   if (immersive) return { away: true, still: true }
   return { away: scrolledAway, still: searchOpen || morphing }
 }
+/**
+ * Uniform visual scale of the floating tab bar while the Book sheet is open:
+ * 16 % tighter width and height (26 px icons at 21.84, tabs 60.48 × 52.08, above 44 px).
+ */
+export const TAB_BAR_MINIMIZED_SCALE = 0.84
+
+/** The bar's own scale: shrunk over the open Book sheet, full size otherwise. */
+export function tabBarScale(minimized: boolean): number {
+  return minimized ? TAB_BAR_MINIMIZED_SCALE : 1
+}
+
