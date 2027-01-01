@@ -4,37 +4,48 @@ Planning only. Reviewed against `a9661c2d` (main after 1.85.1); collections code
 
 ---
 
-## Recommended plan at a glance
+## Owner decisions (2027-01-01) — plan at a glance
 
-Six requested improvements, all repo-native (no Vue Bits copy-in, no `motion-v` dependency), in three release trains:
+This section records the owner's answers and supersedes the earlier option lists in sections 4–6 where they differ.
 
-1. **Release 1 — quick fixes (A+B):**
-   - **Drag last position (req 4):** direction-aware `targetFor` comparator so the last place is reachable for equal/uneven rows; pure unit matrix + mouse/touch Playwright (last/first/middle, offline, Reduce Motion); include auto-scroll stale-rect re-read in this lane.
-   - **Sort control (req 5):** round icon-only Sort button in the top bar beside `+` (`Sort · plus · more`), opens the existing sort sheet, active indicator plus the `sortedHint` line; add a `sort` icon to `@fabkho/ui` (local SVG only if the UI bump is not practical).
-   - **Empty-state padding (req 6):** add `px-screen` to both pushed empty states; keep shared `UiSearchPrompt` inner padding unchanged (decide after seeing the preview); align `.new` box height with the mosaic box.
-2. **Release 2 — swipe remove + list motion (C):**
-   - Repo-native `useSwipeRow` in `EntryList.vue`; left swipe reveals a Remove action rail, and a full swipe removes immediately; one open row; does not fight hold-drag, grip or page scroll.
-   - **5 s Undo restoring the exact position** via a new additive `restore_collection_entry` RPC (with snapshot + pgTAP), offline queue/rollback, focus/live-region handling, 320–390 px and Reduce Motion checks.
-   - **Accessible removal:** focusable keyboard action toggle + the existing tap-only Book-page Collections picker; no visible per-row overflow button in the first cut (revisit if a mock shows room).
-   - **List motion:** wrap the list in `UiListMotion` for add/remove/undo room-open/close + fade only; no sort transition, no extra stagger; drag/swipe transforms stay layered independently.
-3. **Release 3 — collection covers (D1 then D2):**
-   - **D1 choose a Book from the Collection as cover:** additive columns/RPC/trigger, effective cover resolved everywhere a Collection face appears (custom → chosen Book → mosaic); removing that Book falls back to mosaic; changing a cover counts as an edit (`updated_at` bumps); ambient uses the chosen Book's colour when present.
-   - **D2 custom upload:** private `collection-covers` Supabase Storage bucket, client-side 2:3 crop (~512 px wide, WebP/JPEG, EXIF stripped), IndexedDB cache, offline fallback to Book/mosaic; allowed on an empty Collection; account deletion clears the member's cover folder client-first (no hard DB refusal in the first cut to avoid rollback blocking deletion); document that cover bytes are not in the nightly backup and restore falls back to mosaic. If D2 grows beyond capacity, split it into Release 4.
+**Release shape:** one release with all six improvements. Implementation can still land as separate conflict-free PRs/lanes, but they merge to `main` before a single release is cut.
 
-**Decisions to confirm (recommended defaults):**
+1. **Collection cover (req 1) — uploaded image only, mosaic remains default.**
+   - Keep the current four-book mosaic as the default; no Book-picker cover mode.
+   - Add an optional custom uploaded image as the Collection's cover; when none is set (or the image cannot load), show the mosaic exactly as today.
+   - Reuse the profile-photo flow (`components/profile/Photo.vue`, `data/avatar.ts`, crop/zoom controls, canvas encode, error states, private bucket upload/cleanup) as much as makes sense, adapted to a 2:3 portrait collection cover instead of a circle.
+   - Store in private object storage: the recommended bucket is Supabase Storage `collection-covers` — the same S3-compatible object storage and client/RLS/cleanup pattern already used for profile photos (`avatars`). Not AWS S3 and not the public catalogue R2 `libellus-covers` cache (which is served through `/c/`); confirm only if owner specifically wants R2/AWS instead.
+   - Crop client-side to 2:3 portrait (~512 px wide, WebP with JPEG fallback, no EXIF/GPS), cache the small result in IndexedDB for offline display, fall back to mosaic while uncached/offline. No server resize.
+   - Custom cover may be set on an empty Collection (lists show the cover; the page keeps its empty state). Changing/removing a cover counts as an edit and moves the Collection to the top (`updated_at` bumps). Replacing/removing/deleting clears old files through the Storage API; account deletion clears the member's cover folder client-first (no hard DB refusal in the first cut). Cover bytes are not in the nightly backup; after restore, paths remain but images fall back to mosaic.
+   - Additive migration only: `collections.cover_path` + constraints/trigger/RPC (`set_collection_cover`) + `restore_collection_entry` (below); snapshot + pgTAP + docs (OPERATIONS backup note, covers, parity). Keep the existing ambient/colour behaviour; no cover-book colour lookup.
 
-| # | Decision | Recommended default |
-|---|---|---|
-| 1 | Cover scope and book source | Both Book picker + custom upload; Book must currently be on the Collection; removal → mosaic; custom cover allowed on empty Collection |
-| 2 | Cover semantics/storage/cleanup | Cover change bumps `updated_at`; private `collection-covers` bucket, client-side 2:3 ~512 px, no server resize; backup gap accepted; client-first delete, no DB refusal first cut |
-| 3 | Swipe removal | Reveal-tap + full swipe; 5 s Undo with exact position via atomic `restore_collection_entry` RPC; touch, pen and mouse; allowed in sorted views |
-| 4 | Accessible removal | Focusable keyboard toggle + existing Book-page picker; no visible per-row overflow button first |
-| 5 | Sort control | Top-bar round icon beside `+`, order `Sort · plus · more`; active accent/filled state + `sortedHint`; add `sort` icon to `@fabkho/ui` |
-| 6 | Empty state | `px-screen` on both; keep `UiSearchPrompt` `px-md` for now; fix `.new` box height with the cover work |
-| 7 | List motion scope | `UiListMotion` enter/leave/undo only; no sort move animation; no extra entrance stagger |
-| 8 | Batching & drag drift | Release 1 A+B, Release 2 C, Release 3 D1+D2; fix auto-scroll stale-rect drift in the drag lane |
+2. **Swipe-to-remove (req 2) — Vue Bits SwipeRow behaviour, repo-native implementation.**
+   - Match the interaction and feel of `https://vue-bits.dev/c/micro/swipe-row`: pointer swipe on the row body (touch, pen and mouse), 10 px hysteresis and axis lock so vertical scroll wins, velocity/flick + projected settle, rubber-band resistance, ~80 px left action rail, full swipe commits primary **Remove** at ~60% width, short swipe reveals the rail for tap-to-remove; one open row at a time; grip and hold-to-lift drag keep working and cancel swipe; swipe disabled while a row is lifted.
+   - Model the implementation on the SwipeRow source but implement with the repo's own pointer/WAAPI/CSS tokens; do not add `motion-v` or Hugeicons dependencies. Reduced Motion skips spring/settle animation; following the finger stays 1:1.
+   - Keyboard/focusable action toggle (hidden until focus, `aria-expanded`/`aria-controls`, rail `inert`/`aria-hidden` when closed, Enter/Space/Delete/Escape handling, polite live region) plus the existing tap-only Book-page Collections picker as the non-swipe alternative. No visible per-row overflow button in the first cut.
+   - Swipe removal is allowed while a sort view is active. Removal uses existing `remove_from_collection`; offline queued removal and refused/failed rollback keep the row/error honest.
+   - **Undo:** a floating toast/pill above the tab bar, reusing the `components/ebooks/LinkNote.vue` pattern (`bottom: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-sm) - var(--viewport-pan, 0px))`, raised pill, polite `role="status"`, fade/slide in and out): “Removed {title} from {name}” + **Undo** button for 5 s. Undo restores the book to its exact prior position through a new atomic `restore_collection_entry` RPC (additive migration + snapshot + pgTAP), serialized with the removal in the offline queue; focus and live-region announcements handled.
+   - Row list uses `UiListMotion` for add/remove/undo room-open/close + fade; see item 3 for the AnimatedList-inspired entrance feel. The drag transform stays on `<li>`, swipe transform on the inner track, and leave height/padding/opacity on the outer row, so they compose without fighting.
 
-Details, edge cases, files and risks follow in sections 1–6.
+3. **List presentation/animation (req 3) — Vue Bits AnimatedList feel, adapted to real Collection rows.**
+   - Borrow the AnimatedList look/motion from `https://vue-bits.dev/c/components/animated-list` — soft item entrance/exit with scale/opacity/translate, gentle stagger on first paint, room opening/closing for add/remove/undo and subtle press/glow feedback — implemented with the repo's motion tokens and `UiListMotion`/CSS.
+   - Do not replace the Collection with AnimatedList's self-contained scrollable selection listbox: no wheel interception, no custom page scroll, no listbox/selection semantics, no Hugeicons/motion dependencies. Keep real `<ol>`/`<li>` rows, links, drag handles, swipe transforms and existing list semantics; drag and swipe remain first-class.
+   - No move animation for sort changes (sort swaps stay instant/still); Reduce Motion skips travel/stagger/spring while state changes instantly; animate only visible rows; avoid per-frame Vue renders.
+
+4. **Drag last-position bug (req 4) + auto-scroll drift:** direction-aware `targetFor` comparator so the last position is reachable for equal and uneven rows; pure unit matrix + mouse/touch Playwright (first/middle/last, 1/2/many rows, uneven heights, offline, Reduce Motion). Fix the known `useDragReorder` auto-scroll stale-rect drift in the same drag lane (re-read rects on auto-scroll/layout changes and cover with a long-list regression).
+
+5. **Sort control (req 5):** move sort out of the page header into the top bar as a round icon-only button immediately beside `+` — trailing order **Sort · + · More**. Keep the existing sort sheet and `sortedHint`; when a sort view is active show an accent/filled active state on the round button. Add the `sort` icon to `@fabkho/ui` (with an active/pressed prop if needed); accessible label carries the current action/state, not icon alone.
+
+6. **Empty-state padding (req 6):** add `px-screen` to both pushed Collection empty states (`/collections` and `/collections/[id]`); keep shared `UiSearchPrompt` inner padding at `px-md` for now (changing it also changes Home/Library); align the `.new` dashed box height mismatch with the mosaic box as part of the cover work. Audit other pushed empty states separately, not silently.
+
+**Implementation lanes (all merge before the one release):**
+- **Lane A — drag + auto-scroll fix** (`useDragReorder.ts`, tests, new e2e).
+- **Lane B — sort button + empty-state padding** (`collections/[id].vue`, `collections/index.vue`, UI `sort` icon/pressed state, i18n, docs, tests); coordinate with A on `[id].vue`.
+- **Lane C — swipe remove, Undo toast, restore RPC, list motion** (`EntryList.vue`, new swipe row/composable, collections store, i18n, `LinkNote`-style toast, migration for `restore_collection_entry`, snapshot/pgTAP, `UiListMotion`/AnimatedList-feel entry motion, docs/MOTION, tests); branch after A to avoid `EntryList`/drag conflicts.
+- **Lane D — custom collection cover** (`collections.cover_path`, `set_collection_cover` RPC + bucket/RLS migration, shared crop/encode helper adapted from profile photo, IndexedDB cover cache, effective cover in Mosaic/LibraryLink/PickerSheet, cover sheet/upload UI, docs/covers + OPERATIONS backup note, tests); no Book-picker path. D's migration and C's restore migration must be ordered/disjoint (separate migration files; snapshot regenerated).
+
+Still to confirm only: storage target — recommended private **Supabase Storage `collection-covers`** (S3-compatible, same as profile photos) vs AWS S3/R2; everything else above is the agreed direction.
+
 
 ## 1. Existing issue / PR / doc findings
 
