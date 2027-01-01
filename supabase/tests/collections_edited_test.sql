@@ -7,9 +7,10 @@
 -- bumps it. Inside one transaction `now()` does not move, so each case first
 -- sets the Collection's `updated_at` far back, as the owner, then acts as the
 -- member and asks whether it moved.
+-- A custom cover set or cleared is an edit of the Collection's own row too.
 
 begin;
-select plan(13);
+select plan(18);
 
 create schema if not exists tests;
 
@@ -104,6 +105,24 @@ select tests.age(:'shelf_id');
 select public.remove_from_library(:'piranesi_id');
 select is(tests.edited(:'shelf_id'), now(), 'a Book removed from the Library, and so off the Collection, is an edit');
 
+-- -------------------------------------------------------------------- cover
+
+select :'ida_id' || '/' || :'shelf_id' || '/' || repeat('d5', 16) || '.webp' as cover_path \gset
+reset role;
+insert into storage.objects (bucket_id, name, owner_id)
+values ('collection-covers', :'cover_path', :'ida_id');
+select tests.act_as(:'ida_id');
+
+select tests.age(:'shelf_id');
+select lives_ok(format($$ select public.set_collection_cover(%L, %L) $$, :'shelf_id', :'cover_path'),
+  'she sets a custom cover');
+select is(tests.edited(:'shelf_id'), now(), 'setting a custom cover is an edit');
+
+select tests.age(:'shelf_id');
+select lives_ok(format($$ select public.set_collection_cover(%L, null) $$, :'shelf_id'),
+  'she clears her custom cover');
+select is(tests.edited(:'shelf_id'), now(), 'clearing a custom cover is an edit');
+
 -- -------------------------------------------------------------- the backfill
 
 -- The migration's backfill: the latest time a Book was put on it, else when it was made. Run the
@@ -131,6 +150,14 @@ select is(
   (select array_agg(name order by updated_at desc, name) from public.collections where member_id = :'ida_id'),
   array['Shelf three', 'Other'],
   'sorted by updated_at, latest first, the edited one leads');
+
+select tests.age(:'shelf_id');
+select tests.age(:'other_id');
+select public.set_collection_cover(:'shelf_id', :'cover_path');
+select is(
+  (select array_agg(name order by updated_at desc, name) from public.collections where member_id = :'ida_id'),
+  array['Shelf three', 'Other'],
+  'sorted by updated_at, latest first, a cover change leads too');
 
 select * from finish();
 rollback;

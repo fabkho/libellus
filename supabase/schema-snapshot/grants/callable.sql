@@ -452,6 +452,7 @@ public.report_buddy_message(uuid,text,text)  anon=no  authenticated=yes  securit
 public.report_note(uuid,text,text)  anon=no  authenticated=yes  security_definer=yes
 public.reset_entry_genres(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.reset_entry_series(uuid)  anon=no  authenticated=yes  security_definer=yes
+public.restore_collection_entry(uuid,uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.retry_import_job(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.save_push_subscription(text,text,text,text)  anon=no  authenticated=yes  security_definer=yes
 public.save_push_timezone(text)  anon=no  authenticated=yes  security_definer=yes
@@ -466,6 +467,7 @@ public.set_book_chapter_count(uuid,integer)  anon=no  authenticated=yes  securit
 public.set_book_chapters(uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.set_buddy_hand(uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.set_buddy_sections(uuid,jsonb,text,integer)  anon=no  authenticated=yes  security_definer=yes
+public.set_collection_cover(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.set_entry_format(uuid,book_format)  anon=no  authenticated=yes  security_definer=yes
 public.set_entry_genres(uuid,text[])  anon=no  authenticated=yes  security_definer=yes
 public.set_entry_hidden(uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
