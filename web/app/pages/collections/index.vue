@@ -115,7 +115,7 @@ function back() {
       screen="collections"
       :title="t('collections.emptyTitle')"
       :text="t('collections.empty')"
-      class="pt-lg"
+      class="px-screen pt-lg"
     >
       <UiButton
         block
