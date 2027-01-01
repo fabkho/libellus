@@ -28,6 +28,14 @@ patch('AndroidManifest.xml', [
   ['<data android:mimeType=".epub" />', '<!-- no ".epub" here: an extension is not a MIME type -->'],
 ])
 
+// androidbrowserhelper 2.8.0, not Bubblewrap 1.27's 2.7.4: the splash handover (17602+) needs it
+// (docs/ANDROID.md, "Building"); keep it after every Bubblewrap update.
+const gradle = new URL('../app/build.gradle', import.meta.url)
+let gradleText = readFileSync(gradle, 'utf8')
+if (gradleText.includes('androidbrowserhelper:2.7.4')) {
+  writeFileSync(gradle, gradleText.replace('androidbrowserhelper:2.7.4', 'androidbrowserhelper:2.8.0'))
+}
+
 // The adaptive icon: Bubblewrap draws the maskable PNG shrunk onto white and has no monochrome layer.
 writeFileSync(new URL('res/mipmap-anydpi-v26/ic_launcher.xml', app), `<?xml version="1.0" encoding="utf-8"?>
 <!-- The adaptive icon (design/icons/app/README.md): the flat night room, the mark on nothing inside

@@ -33,7 +33,7 @@ def twaManifest = [
     navigationDividerColor: '#F4F0E9', // The navbar divider color.
     navigationDividerColorDark: '#0E0C0A', // The dark navbar divider color.
     backgroundColor: '#0E0C0A', // The color used for the splash screen background.
-    enableNotifications: true, // Chrome notification delegation (docs/ANDROID.md); still Chrome's Web Push.
+    enableNotifications: true, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
     // - short_name: Shorter string used if |name| is too long.
@@ -57,8 +57,8 @@ android {
         applicationId "de.betterreads.app"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 17901
-        versionName "1.79.1"
+        versionCode 18400
+        versionName "1.84.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
