@@ -13,14 +13,15 @@ import {
 } from '~/data/ebooks/ebooks'
 import { memberDir, memoryFiles, opfsAvailable, opfsFiles, type EbookFiles } from '~/data/ebooks/files'
 import { firstEbookLinked, hasOpenableEbook } from '~/data/reader/prefetch'
-import { discardShared, pendingShare, readShared, type PendingShare } from '~/data/ebooks/shared'
+import { discardShared, pendingShare, readShared, readSharedFiles, type PendingShare, type SharedPreview } from '~/data/ebooks/shared'
 import {
   readEbooksComicSnapshot,
   readEbooksSnapshot,
   saveEbooksComicSnapshot,
   saveEbooksSnapshot,
 } from '~/data/ebooks/snapshot'
-import { clearlyAnotherBook, fileAuthors, fileTitle, findQuery } from '~/data/ebooks/match'
+import { clearlyAnotherBook, fileAuthors, fileTitle, findQuery, matchEbook } from '~/data/ebooks/match'
+import type { EpubMetadata } from '~/data/ebooks/epub'
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry, LibraryErrorCode } from '~/data/library'
 import { workKey } from '~/data/merge'
@@ -233,7 +234,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     return entry && current && current.id !== record.id ? { entry, current } : null
   }
 
-  let repository: { memberId: string; ebooks: Ebooks } | null = null
+  let repository: { memberId: string; ebooks: Ebooks; preview: (file: Blob) => Promise<EpubMetadata> } | null = null
   async function repo(): Promise<Ebooks | null> {
     const memberId = session.member?.id
     if (!supported || !memberId) return null
@@ -243,11 +244,16 @@ export const useEbooksStore = defineStore('ebooks', () => {
     if (repository?.memberId === memberId) return repository.ebooks
     const dir = memberDir(memberId)
     const files = useOpfs ? opfsFiles() : memoryFiles()
-    const ingest = useOpfs
-      ? workerIngest(dir)
+    const worker = useOpfs ? ebookWorker(dir) : null
+    const ingest = worker
+      ? worker.ingest
       : (file: Blob) => import('~/data/ebooks/ingest').then(({ ingestEbook }) => ingestEbook(file, { dir, files }))
+    const preview = worker
+      ? worker.preview
+      : (file: Blob) => import('~/data/ebooks/ingest').then(({ readEbookMetadata }) => readEbookMetadata(file))
     repository = {
       memberId,
+      preview,
       ebooks: createEbooks({
         memberId,
         records: typeof indexedDB === 'undefined' ? memoryEbookRecords() : indexedDbEbookRecords(indexedDB),
@@ -676,6 +682,37 @@ export const useEbooksStore = defineStore('ebooks', () => {
     if (!cache) return null
     await discardShared(cache, { keep: id })
     return await pendingShare(cache, id)
+  }
+
+  /**
+   * What the confirmation says under each file of the share `id`, before the tap: the Book it
+   * fits (matchEbook: ISBN or title and author), a Book that already has an ebook, the number of
+   * candidates, none, or unreadable. Reads metadata only (the worker); writes no copy and no
+   * record — only the tap on Add takes the files in.
+   */
+  async function previewShared(id: string): Promise<SharedPreview | null> {
+    const cache = await sharedCache().catch(() => null)
+    if (!cache) return null
+    const files = await readSharedFiles(cache, id)
+    if (!files.length) return null
+    const all = await entries()
+    const ebooks = await repo()
+    const current = repository
+    if (!ebooks || !current || current.memberId !== session.member?.id) return null
+    if (!loaded.value) await load().catch(() => undefined)
+    const linkedBooks = new Set(records.value.flatMap((record) => (record.state === 'linked' && record.bookId ? [record.bookId] : [])))
+    const out: SharedPreview = {}
+    for (const { index, file } of files) {
+      try {
+        const match = matchEbook(await current.preview(file), all)
+        if (match.kind === 'linked') out[index] = { kind: linkedBooks.has(match.entry.book.id) ? 'copy' : 'linked', title: match.entry.book.title }
+        else if (match.kind === 'ambiguous') out[index] = { kind: 'ambiguous', count: match.candidates.length }
+        else out[index] = { kind: 'none' }
+      } catch {
+        out[index] = { kind: 'unreadable' }
+      }
+    }
+    return out
   }
 
   /**
@@ -1432,6 +1469,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     linkFor,
     addFiles,
     pendingShared,
+    previewShared,
     takeShared,
     dropShared,
     addForBook,

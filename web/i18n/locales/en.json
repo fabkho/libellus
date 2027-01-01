@@ -474,7 +474,10 @@
     "confirmText": "Only add files you chose to share. They stay on this device.",
     "skipped": "{count} shared file is not an EPUB, or too large, and is left out. | {count} shared files are not EPUBs, or too large, and are left out.",
     "add": "Add",
-    "notNow": "Not now"
+    "notNow": "Not now",
+    "matchLinked": "Links to {title}",
+    "matchCopy": "{title} already has an ebook",
+    "matchUnreadable": "Can’t read this file as an EPUB"
   },
   "tabs": {
     "home": "Home",

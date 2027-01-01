@@ -1,4 +1,4 @@
-import { readEpub } from './epub'
+import { readEpub, type EpubMetadata } from './epub'
 import { EPUB_READER_VERSION, fileIdOf, FINGERPRINT_BYTES, sha256Hex, type EbookFiles, type Ingested } from './files'
 
 /**
@@ -24,4 +24,20 @@ export async function ingestEbook(file: Blob, { dir, files }: { dir: string; fil
     if ((await files.size(coverPath)) !== cover.length) await files.write(coverPath, cover)
   }
   return { id, hash, size: bytes.length, path, coverPath, metadata, reader: EPUB_READER_VERSION, wrote }
+}
+
+/** Reads an EPUB's metadata only, with no copy written: the share confirmation's match preview. */
+export async function readEbookMetadata(file: Blob): Promise<EpubMetadata> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const contents = readEpub(bytes, { cover: false })
+  return {
+    title: contents.title,
+    authors: contents.authors,
+    language: contents.language,
+    publisher: contents.publisher,
+    isbns: contents.isbns,
+    identifiers: contents.identifiers,
+    coverPath: contents.coverPath,
+    coverType: contents.coverType,
+  }
 }
