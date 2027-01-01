@@ -323,7 +323,7 @@ insert into ids values ('manual', (public.add_manual_book('Manual Spoiler', arra
 select is((select review_spoilers from public.reading_sessions where id = tests.session_of((select id from ids where name = 'manual'))), true,
           'and add_manual_book');
 select is(has_function_privilege('anon', 'public.finish_reading(uuid, date, integer, text, boolean)', 'execute'), false, 'the new finish_reading is closed to anon');
-select is(has_function_privilege('authenticated', 'public.add_to_library(jsonb, public.entry_status, date, date, integer, text, boolean)', 'execute'), true,
+select is(has_function_privilege('authenticated', 'public.add_to_library(jsonb, public.entry_status, date, date, integer, text, boolean, integer)', 'execute'), true,
           'and open to members, add_to_library too');
 
 -- ---------------------------------------------------------------------- 1.2 likes
