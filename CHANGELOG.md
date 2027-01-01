@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.84.0](https://github.com/fabkho/libellus/compare/v1.83.2...v1.84.0) (2027-01-01)
+
+
+### Features
+
+* **push:** Web Push notifications, preferences, goals and scheduler ([#887](https://github.com/fabkho/libellus/issues/887)) ([ec2079b](https://github.com/fabkho/libellus/commit/ec2079b54e0f35a9c9e62fa1504d197d4b1e8832))
+
 ## [1.83.2](https://github.com/fabkho/libellus/compare/v1.83.1...v1.83.2) (2027-01-01)
 
 
