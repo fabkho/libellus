@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The book page's Collections: the Book's Collections as chips (each opens its Collection), then "Add to collection",
-// which opens the picker. A long name is cut with an ellipsis (full name is its title). Shown for every Book, also
-// one not in the Library yet (putting it on a Collection adds it to Want to read). Owns its sheet.
+// The Book's Collections: on the page, the Collections as chips (each opens its Collection), then "Add to collection";
+// in the Book sheet, one whole-row button with the Collections' names as its summary, opening the picker. Shown for every
+// Book, also one not in the Library yet (putting it on a Collection adds it to Want to read). Owns its sheet.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useCollectionsStore } from '~/stores/collections'
 
-const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null; bookKey: string }>()
+const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null; bookKey: string; frame?: 'page' | 'sheet' }>()
 
 const { t } = useI18n()
 const collections = useCollectionsStore()
@@ -37,61 +37,30 @@ watch(
     class="collections-card relative px-ml pt-xl"
     data-testid="book.collections"
   >
-    <span
-      class="collections-icon"
-      aria-hidden="true"
-    ><UiIcon
-      name="library"
-      :size="22"
-    /></span>
-    <div class="collections-copy">
-      <h2 class="collections-title eyebrow mb-ms">
-        {{ t('collections.title') }}
-      </h2>
-      <p class="collections-summary">
-        {{ summaryLine }}
-      </p>
-    </div>
-    <div
-      v-if="chips.length"
-      class="collections-chips flex flex-wrap gap-sm"
-    >
-      <NuxtLink
-        v-for="collection in chips"
-        :key="collection.id"
-        :to="`/collections/${collection.id}`"
-        :title="collection.name"
-        class="collection-chip chip inline-flex h-(--size-button-sm) max-w-full min-w-0 items-center rounded-pill bg-fill px-ms text-caption text-ink edge"
-        data-testid="book.collection"
-      >
-        <span class="truncate whitespace-nowrap">{{ collection.name }}</span>
-      </NuxtLink>
-    </div>
     <button
+      v-if="frame === 'sheet'"
       type="button"
-      class="collections-add collection-chip chip inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption text-ink-muted edge disabled:opacity-50"
+      class="collections-row min-h-(--size-touch) w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong disabled:opacity-50"
       :disabled="pickOffline"
-      :aria-label="addLabel"
+      aria-haspopup="dialog"
       data-testid="book.addToCollection"
       @click="collections.openPicker(book, entry, bookKey)"
     >
-      <template v-if="!pickOffline">
-        <UiIcon
-          class="add-icon"
-          name="plus"
-          :size="14"
-          bold
-        />
-        <span class="add-label">{{ t('collections.addTo') }}</span>
-      </template>
-      <template v-else>
-        <UiIcon
-          class="add-icon"
-          name="offline"
-          :size="14"
-        />
-        <span class="add-label">{{ t('common.offline') }}</span>
-      </template>
+      <span
+        class="collections-icon"
+        aria-hidden="true"
+      ><UiIcon
+        name="library"
+        :size="22"
+      /></span>
+      <span class="collections-copy">
+        <span class="collections-title eyebrow">
+          {{ t('collections.title') }}
+        </span>
+        <span class="collections-summary">
+          {{ summaryLine }}
+        </span>
+      </span>
       <UiIcon
         class="add-chevron"
         name="chevron"
@@ -100,6 +69,71 @@ watch(
         aria-hidden="true"
       />
     </button>
+    <template v-else>
+      <span
+        class="collections-icon"
+        aria-hidden="true"
+      ><UiIcon
+        name="library"
+        :size="22"
+      /></span>
+      <div class="collections-copy">
+        <h2 class="collections-title eyebrow mb-ms">
+          {{ t('collections.title') }}
+        </h2>
+        <p class="collections-summary">
+          {{ summaryLine }}
+        </p>
+      </div>
+      <div
+        v-if="chips.length"
+        class="collections-chips flex flex-wrap gap-sm"
+      >
+        <NuxtLink
+          v-for="collection in chips"
+          :key="collection.id"
+          :to="`/collections/${collection.id}`"
+          :title="collection.name"
+          class="collection-chip chip inline-flex h-(--size-button-sm) max-w-full min-w-0 items-center rounded-pill bg-fill px-ms text-caption text-ink edge"
+          data-testid="book.collection"
+        >
+          <span class="truncate whitespace-nowrap">{{ collection.name }}</span>
+        </NuxtLink>
+      </div>
+      <button
+        type="button"
+        class="collections-add collection-chip chip inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption text-ink-muted edge disabled:opacity-50"
+        :disabled="pickOffline"
+        :aria-label="addLabel"
+        data-testid="book.addToCollection"
+        @click="collections.openPicker(book, entry, bookKey)"
+      >
+        <template v-if="!pickOffline">
+          <UiIcon
+            class="add-icon"
+            name="plus"
+            :size="14"
+            bold
+          />
+          <span class="add-label">{{ t('collections.addTo') }}</span>
+        </template>
+        <template v-else>
+          <UiIcon
+            class="add-icon"
+            name="offline"
+            :size="14"
+          />
+          <span class="add-label">{{ t('common.offline') }}</span>
+        </template>
+        <UiIcon
+          class="add-chevron"
+          name="chevron"
+          :size="15"
+          bold
+          aria-hidden="true"
+        />
+      </button>
+    </template>
     <CollectionsPickerSheet />
   </section>
 </template>
@@ -118,8 +152,7 @@ watch(
   transform: translateY(-50%);
 }
 
-/* Page frame: eyebrow then the inline chips (the sheet frame below turns the same pieces into
-   the mock's Collections row: icon, smaller title and summary, trigger + chevron right, chips below). */
+/* Page frame: eyebrow then the inline chips. */
 .collections-card {
   display: flex;
   flex-wrap: wrap;
@@ -141,15 +174,27 @@ watch(
   margin-bottom: calc(var(--spacing-ms) - var(--spacing-sm));
 }
 
-/* Sheet frame: the mock Collections row. DetailSheet owns the card's outer margin, fill, radius
-   and shadow; the card owns its internal padding (it is not added there). */
+/* Sheet frame: DetailSheet owns the card's outer margin, fill, radius and shadow; the card is
+   one whole-row button (icon, title and summary, chevron), no separate chip links. */
 .book-sheet-surface .collections-card {
+  display: block;
+  padding: 0;
+}
+.book-sheet-surface .collections-card .collections-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--spacing-ms);
-  row-gap: var(--spacing-sm);
-  padding: var(--spacing-inset) var(--spacing-sheet-card);
+  min-height: calc(var(--size-row) + var(--spacing-lg));
+  padding: var(--spacing-inset) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.book-sheet-surface .collections-card .collections-row:disabled {
+  cursor: default;
 }
 .book-sheet-surface .collections-card .collections-icon {
   display: flex;
@@ -167,6 +212,7 @@ watch(
   min-width: 0;
 }
 .book-sheet-surface .collections-card .collections-title {
+  display: block;
   margin-bottom: 0;
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -184,38 +230,10 @@ watch(
   color: var(--color-ink-muted);
   overflow-wrap: anywhere;
 }
-.book-sheet-surface .collections-card .collections-chips {
-  display: flex;
-  grid-column: 2 / 4;
-  grid-row: 2;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
-  min-width: 0;
-}
-.book-sheet-surface .collections-card .collections-add {
-  display: flex;
+.book-sheet-surface .collections-card .add-chevron {
+  display: inline-flex;
   grid-column: 3;
   grid-row: 1;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-touch);
-  height: var(--size-touch);
-  min-width: 0;
-  padding: 0;
-  gap: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: none;
   color: var(--color-ink-faint);
-}
-.book-sheet-surface .collections-card .collections-add::after {
-  display: none;
-}
-.book-sheet-surface .collections-card .collections-add .add-icon,
-.book-sheet-surface .collections-card .collections-add .add-label {
-  display: none;
-}
-.book-sheet-surface .collections-card .collections-add .add-chevron {
-  display: inline-flex;
 }
 </style>

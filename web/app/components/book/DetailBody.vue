@@ -568,6 +568,7 @@ onBeforeUnmount(() => {
           :book="book"
           :entry="entry"
           :book-key="key"
+          :frame="frame"
         />
       </template>
     </BookDetailActivity>
