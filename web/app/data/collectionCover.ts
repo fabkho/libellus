@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { imageHash, stripMetadata } from './imageRules'
-import { LOCAL_DATABASE, openLocalDatabase } from './localData'
+import { imageHash, stripMetadata } from './imageRules.ts'
+import { LOCAL_DATABASE, openLocalDatabase } from './localData.ts'
 
 /**
  * A Collection's custom cover (M1 contract): a 2:3 portrait made on the device,
@@ -448,10 +448,14 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 export function indexedDbCollectionCoverCache(factory: IDBFactory, name = LOCAL_DATABASE): CollectionCoverCache {
   let opened: Promise<IDBDatabase> | null = null
   function open(): Promise<IDBDatabase> {
-    opened ??= openLocalDatabase(factory, { name, onClose: () => (opened = null) }).catch((error) => {
-      opened = null
-      throw error
-    })
+    if (!opened) {
+      const pending = openLocalDatabase(factory, { name, onClose: () => (opened = null) }).catch((error: unknown) => {
+        opened = null
+        throw error
+      })
+      opened = pending
+      return pending
+    }
     return opened
   }
   return {

@@ -1,4 +1,4 @@
-import { CODE_SENT_KEY } from '../utils/codeCooldown'
+import { CODE_SENT_KEY } from '../utils/codeCooldown.ts'
 
 /** The slice of the Storage interface the app needs; `window.localStorage` fits. */
 export type KeyValueStorage = {
