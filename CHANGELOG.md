@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.85.1](https://github.com/fabkho/libellus/compare/v1.85.0...v1.85.1) (2027-01-01)
+
+
+### Fixes
+
+* **book-sheet:** validate close origin before morphing ([#914](https://github.com/fabkho/libellus/issues/914)) ([92e2a26](https://github.com/fabkho/libellus/commit/92e2a260fb5f7e02d511c1d5d9e336b2dc01de5f))
+
 ## [1.85.0](https://github.com/fabkho/libellus/compare/v1.84.0...v1.85.0) (2027-01-01)
 
 
