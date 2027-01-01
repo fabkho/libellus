@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One Collection (D's collection): its Books in her order under the first cover's light, numbered like a reading list with a grip to drag or arrow-key move. A round + in the top bar opens Book search aimed at this Collection; rename and delete sit behind the more button. A sort pill shows title/author/year/date-added order as a view only (no grips, saved order untouched, remembered on device). Pushed screen in the tab layout.
+// One Collection (D's collection): its Books in her order under the first cover's light, numbered like a reading list with a grip to drag or arrow-key move. A round + in the top bar opens Book search aimed at this Collection; rename and delete sit behind the more button. A round sort button in the top bar (before +) shows title/author/year/date-added order as a view only (no grips, saved order untouched, remembered on device). Pushed screen in the tab layout.
 import { isSavedOrder, sortCollectionEntries } from '~/data/collectionSort'
 import { useCollectionsStore } from '~/stores/collections'
 import { useSearchStore } from '~/stores/search'
@@ -111,6 +111,14 @@ async function confirmDelete() {
         #trailing
       >
         <UiRoundButton
+          v-if="entries.length > 1"
+          icon="sort"
+          :label="t('collection.sortBy', { sort: sortName })"
+          :pressed="sorted"
+          data-testid="collection.sort"
+          @click="sortOpen = true"
+        />
+        <UiRoundButton
           icon="plus"
           :label="t('collection.add')"
           data-testid="collection.add"
@@ -142,18 +150,6 @@ async function confirmDelete() {
             · {{ t('collection.order') }}
           </template>
         </p>
-        <div
-          v-if="entries.length > 1"
-          class="mt-ms flex min-h-(--size-button-sm) items-center gap-sm"
-        >
-          <UiPill
-            :pressed="sorted"
-            data-testid="collection.sort"
-            @click="sortOpen = true"
-          >
-            {{ t('collection.sortBy', { sort: sortName }) }}
-          </UiPill>
-        </div>
         <p
           v-if="sorted && entries.length > 1"
           class="mt-xs text-caption text-ink-muted"
@@ -185,7 +181,7 @@ async function confirmDelete() {
         screen="collection"
         :title="t('collection.emptyTitle')"
         :text="t('collection.empty')"
-        class="relative pt-lg"
+        class="relative px-screen pt-lg"
       >
         <UiSearchPrompt
           testid="collection.search"

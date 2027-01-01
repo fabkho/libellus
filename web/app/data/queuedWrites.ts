@@ -29,6 +29,7 @@ export const QUEUED_ACTIONS = [
   'set_entry_hidden',
   'add_to_collection',
   'remove_from_collection',
+  'restore_collection_entry',
   'reorder_collection',
   'rename_collection',
   'delete_collection',
@@ -42,6 +43,7 @@ export type QueuedAction = (typeof QUEUED_ACTIONS)[number]
 export const COLLECTION_ACTIONS: ReadonlySet<QueuedAction> = new Set([
   'add_to_collection',
   'remove_from_collection',
+  'restore_collection_entry',
   'reorder_collection',
   'rename_collection',
   'delete_collection',
