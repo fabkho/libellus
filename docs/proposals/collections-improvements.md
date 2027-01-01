@@ -815,28 +815,38 @@ the generated snapshot and pgTAP additions; every i18n change adds both en/de st
 
 ---
 
-## 6. Owner decisions needed before the final plan
+## 6. Owner decisions — plain-language questions
 
-1. **Cover scope:** both book-picker and custom upload (recommended), or book-picker only first? If both, is
-   the chosen cover from a Book currently on the Collection only, or any Book in the Library? If that Book
-   leaves the Collection, auto-fallback to mosaic? Can a custom cover be set on an empty Collection?
-2. **Cover semantics & storage:** should changing a cover bump `collections.updated_at` (moves it to top of
-   Collections list)? Accept a private Supabase Storage `collection-covers` bucket with client-side 2:3 crop/
-   encode, no server resize, not in nightly backup (restore → mosaic fallback)? Accept the account-deletion
-   cleanup approach (client removes folder; DB refusal vs cleanup-only)?
-3. **Swipe removal:** reveal-tap only or also full-swipe-to-remove (recommended: both)? 5 s Undo with exact
-   position restore (may add atomic `restore_collection_entry` RPC or reuse add+reorder)? Swipe on touch/pen
-   only or mouse too? Allow swipe while a sort view is active?
-4. **Accessible removal alternative:** is the existing Book-page Collections picker (tap-only) enough as the
-   WCAG single-pointer alternative plus a focusable row action toggle, or should each row get a visible
-   overflow/menu button (uses ~44 px width at 320 px)?
-5. **Sort control:** top-bar round icon-only button beside `+` (recommended) vs same row as title? Which
-   trailing order (`sort · plus · more` vs `plus · sort · more`)? Active visual (lamp/accent dot vs filled
-   glass)? Okay to add a `sort` icon / active prop to `@fabkho/ui`, or prefer a local app button/SVG?
-6. **Empty state:** apply `px-screen` to both pushed empty states (recommended) — and additionally increase
-   shared `UiSearchPrompt` inner padding (`px-md` → `px-lg`), which would also change Home/Library? (Check
-   after outer fix first.) Any owner preference for the `.new` dashed box height mismatch noted above?
-7. **List motion scope:** enter/leave/undo motion with `UiListMotion` (no AnimatedList dependency) and no sort
-   transition; does owner want additional press/initial-stagger polish?
-8. **Release batching:** releases A+B → C → D1(+D2) as proposed, or hold all six for one release? Is the
-   auto-scroll stale-rect drift in `useDragReorder` to be fixed in the same drag lane or deferred?
+Recommended answer in brackets after each.
+
+1. **What can a Collection's cover be?** Should we offer both picking a book from the Collection and uploading your own picture, or start with books only? If it is a book, must it be one currently in that Collection, or any book in your Library? If that book later leaves the Collection, should the cover go back to the mosaic automatically? Can a custom cover be set on an empty Collection?
+   *Recommended: both book and upload; book must be on the Collection; removal falls back to mosaic; custom cover allowed on an empty Collection.*
+
+2. **Should changing a cover move the Collection to the top of the list?** Choosing or uploading a cover counts as editing the Collection, so it would move to the top like a rename. Is that what you want, or should the order stay as it is?
+   *Recommended: yes, count it as an edit.*
+
+3. **Are you happy with how custom covers are stored?** Private storage (only you can see them), cropped to a 2:3 portrait on the phone at about 512 px wide, no server resize, not included in the nightly backup (if restored from backup they show the mosaic instead), and removed by the app when you replace/remove/delete the Collection. For account deletion the app clears your cover files; should the database also refuse deletion until files are gone (safer cleanup, but could block deletion if the app is rolled back)?
+   *Recommended: accept the storage/backup/cleanup approach; app clears files, no database refusal for now.*
+
+4. **How should swipe-to-remove work?** Swiping left shows a red **Remove** button you tap, or a long enough swipe removes the book immediately? Should it also work with a mouse on desktop? Should it work while a sort view is active?
+   *Recommended: both reveal-and-tap and full swipe; yes to mouse; yes in sorted views.*
+
+5. **How should Undo behave after removing a book?** A 5-second Undo that puts the book back in exactly the same position (needs a small new database function for reliability), or just add it back at the end? Keep 5 seconds?
+   *Recommended: 5 seconds, exact position restored, with the new function.*
+
+6. **How should people who cannot swipe remove a book?** Keep the existing tap-only path (open the book → Collections) plus a keyboard-accessible action on the row, or add a visible menu button to every row? A visible button takes about 44 px and gets tight on 320 px screens.
+   *Recommended: keyboard action + existing book-page path; no visible per-row button for now.*
+
+7. **Where should the Sort button live and look like?** In the top bar as a round icon button beside **+** (suggested order: **Sort · + · More**) or on the title row? When a sort is active, show it with an accent/filled circle plus the existing “Sorted for now…” line? Is it OK to add the sort icon to the shared `@fabkho/ui` kit?
+   *Recommended: top-bar round icon beside +, order Sort · + · More; accent active state + hint text; add the icon to `@fabkho/ui`.*
+
+8. **What should the empty Collection pages look like?** Add the same side padding as the rest of the app to both empty Collection pages? Leave the shared search prompt padding as it is for now (changing it also affects Home and Library)? Fix the “New collection” dashed box height mismatch together with the cover work?
+   *Recommended: padding on both; leave shared prompt padding for now; fix the dashed box height with cover work.*
+
+9. **How much list animation do you want?** Animate only when books are added, removed or restored by Undo; do not animate rows moving when the sort changes; no extra entrance stagger or press effects?
+   *Recommended: exactly that.*
+
+10. **How should this be released?** Three releases — quick fixes (drag, sort, padding), then swipe + animation, then covers (book cover first, upload second) — or all in one release? Should the drag auto-scroll positioning drift fix ship in the drag lane?
+    *Recommended: three releases; fix drag drift in the drag lane.*
+
+Also accept the eight default recommendations in the “Recommended plan at a glance” table if you prefer to decide everything in one go.
