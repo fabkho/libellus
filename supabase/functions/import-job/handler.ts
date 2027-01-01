@@ -16,7 +16,7 @@ import type { ChunkResult } from './runner.ts'
 
 export type HandlerDeps = {
   /** Whether the bearer token is the function's own secret or the service-role key. */
-  authorize: (token: string) => Promise<boolean>
+authorize: (token: string | null, request: Request) => Promise<boolean>
   /** One chunk (runner.ts `runChunk`, wired). */
   run: () => Promise<ChunkResult>
   /** Sends one job's push (push.ts `createNotify`, wired); absent while the function has no VAPID key: the job's push stays unclaimed. */
@@ -33,8 +33,8 @@ export function createHandler(deps: HandlerDeps): (request: Request) => Promise<
   const log = deps.log ?? ((message: string) => console.error(message))
   return async (request) => {
     if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
-    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
-    if (!token || !(await deps.authorize(token))) return json(401, { error: 'unauthorized' })
+    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || null
+    if (!(await deps.authorize(token, request))) return json(401, { error: 'unauthorized' })
     let body: unknown = null
     try {
       body = await request.json()

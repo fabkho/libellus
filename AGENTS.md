@@ -27,7 +27,7 @@ Phone preview of the real app: `docs/DEVELOPMENT.md`, "Phone preview of the real
 - **Migrations are the source of truth; `supabase/schema-snapshot/` is generated current definition.** After a migration run `pnpm schema:snapshot` from `web/` (local stack up and migrated) and commit the result; CI fails a stale snapshot. Never edit snapshot files by hand.
 - Rule changes come with a migration and pgTAP tests (`CONTRIBUTING.md`), never a dashboard change. `release.yml` runs the same read-only query against production after migrations and warns on drift.
 - **Never edit or delete an applied migration**; a wrong migration is corrected by the next one. `ci.yml` fails a PR that does anything but add a file under `supabase/migrations/`.
-- **Supabase CLI is v3** pinned 3.5.0 (`.github/workflows`; `supabase --version` must match or snapshot diverges). DB commands target local stack unless `--remote` names linked project; remote writes need `--yes`; never write linked project without asking. After editing `supabase/config.toml`, run `supabase config validate`.
+- **Supabase CLI is v3** pinned 3.8.0 (`.github/workflows`; `supabase --version` must match or snapshot diverges). DB commands target local stack unless `--remote` names linked project; remote writes need `--yes`; never write linked project without asking. After editing `supabase/config.toml`, run `supabase config validate`.
 - Production logs/read-only SQL: `supabase logs --remote --since 24h --output-format json`, `--sql` over `logs` table (`log_attributes['request_id']='<sb-request-id>'`); docs/OPERATIONS.md, "Reading production logs".
 
 ## Android signing

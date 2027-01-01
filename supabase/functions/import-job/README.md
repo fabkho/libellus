@@ -224,8 +224,7 @@ supabase functions deploy import-job                                  # the same
 
 and the app's build gets the **public** key (`NUXT_PUBLIC_VAPID_PUBLIC_KEY=<public>`, Cloudflare Pages' build variables, docs/SETUP.md; the same pair serves the general `push` function): without
 it the import page does not offer the button. The import's `function_url` and `import_job_token` (Deploy, below) are what the push
-kick uses too: nothing else to set. The sender's check by hand, for a job that ended: `curl -X POST <function_url> -H "Authorization:
-Bearer <service-role key>" -d '{"action":"notify","job":"<uuid>"}'` (it claims the job's push, so it sends once).
+kick uses too: nothing else to set. The sender's check by hand, for a job that ended: `curl -X POST <function_url> -H "apikey: <the secret key>" -H "Authorization: Bearer <the secret key>" -d '{"action":"notify","job":"<uuid>"}'` (the secret key on `apikey`; the legacy service-role JWT also works as the Bearer token) (it claims the job's push, so it sends once).
 
 ## Deploy
 

@@ -62,7 +62,7 @@ Needs this repository, Docker, Node 24, pnpm and the [Supabase CLI](https://supa
 git clone https://github.com/fabkho/libellus && cd libellus
 supabase start                 # Postgres, Auth, Studio and a mail catcher on ports 55320–55329
 cd web
-cp .env.example .env           # paste the anon key `supabase start` printed
+cp .env.example .env           # paste the publishable key `supabase start` printed
 pnpm install
 pnpm dev                       # http://localhost:3020, best in a phone-sized viewport
 ```

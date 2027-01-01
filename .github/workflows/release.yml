@@ -144,7 +144,7 @@ jobs:
       # here (no terminal, so the CLI cannot ask). Both are in the calls below; `link` still takes
       # `--project-ref` in v3, unchanged. `SUPABASE_ENV` keeps a `.env.<env>` file out of the config
       # (v3: flags and env beat config.toml; the CLI's default env is `development`).
-      SUPABASE_CLI: 3.5.0 # pinned like ci.yml
+      SUPABASE_CLI: 3.8.0 # pinned like ci.yml
       SUPABASE_ENV: production
       EVENT: ${{ github.event_name }}
       INPUT_TAG: ${{ inputs.tag }}

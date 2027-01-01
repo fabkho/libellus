@@ -40,3 +40,15 @@ Deno.test('sameSecret compares the secrets, whatever their length', async () => 
   assertEquals(await sameSecret('', 'abc'), false)
   assertEquals(await sameSecret('', ''), true)
 })
+
+const askingHeaders = (headers: Record<string, string>) => new Request('http://localhost/catalogue-check', { method: 'POST', headers })
+
+Deno.test('the service key is accepted on apikey with no Authorization or a gateway-minted JWT', async () => {
+  const authorize = createAuthorize([SERVICE, 'legacy-service-key-' + 'k'.repeat(20)], TOKEN)
+  assertEquals(await authorize(askingHeaders({ apikey: SERVICE })), true)
+  assertEquals(await authorize(askingHeaders({ apikey: 'legacy-service-key-' + 'k'.repeat(20) })), true)
+  assertEquals(await authorize(askingHeaders({ apikey: SERVICE, authorization: 'Bearer eyJhbGciOiJFUzI1NiJ9.minted' })), true)
+  assertEquals(await authorize(askingHeaders({ apikey: TOKEN })), false)
+  assertEquals(await authorize(askingHeaders({ apikey: SERVICE.slice(0, -1) })), false)
+  assertEquals(await authorize(askingHeaders({ apikey: SERVICE, authorization: `Bearer ${TOKEN}` })), true)
+})

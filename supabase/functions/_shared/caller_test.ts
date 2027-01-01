@@ -61,3 +61,27 @@ Deno.test('presentsServiceKey: only the exact key, on either header', async () =
   assert(!(await presentsServiceKey(request({ apikey: SERVICE_KEY.slice(0, -1) }), SERVICE_KEY)))
   assert(!(await presentsServiceKey(request({}), SERVICE_KEY)))
 })
+
+Deno.test('the service role accepts either configured key, on apikey or as the bearer token', async () => {
+  const keys = ['sb_secret_new', 'legacy-service']
+  const asked: string[] = []
+  const both = (request: Request) =>
+    createCallerCheck({
+      serviceKey: keys,
+      member: (token) => {
+        asked.push(token)
+        return Promise.resolve(token === MEMBER_TOKEN ? 'member-1' : null)
+      },
+    })(request)
+  assertEquals(await both(request({ apikey: 'sb_secret_new' })), { member: null })
+  assertEquals(await both(request({ apikey: 'legacy-service' })), { member: null })
+  assertEquals(await both(request({ apikey: 'sb_secret_new', authorization: `Bearer ${MINTED}` })), { member: null })
+  assertEquals(await both(request({ authorization: `Bearer ${'legacy-service'}` })), { member: null })
+  assertEquals(await both(request({ apikey: 'sb_secret_new', authorization: `Bearer ${MEMBER_TOKEN}` })), { member: null })
+  assertEquals(await both(request({ apikey: 'sb_publishable_x', authorization: `Bearer ${MEMBER_TOKEN}` })), { member: 'member-1' })
+  assertEquals(await both(request({ apikey: 'wrong', authorization: `Bearer ${MINTED}` })), null)
+  assertEquals(asked, [MEMBER_TOKEN, MINTED])
+  assert(await presentsServiceKey(request({ apikey: 'legacy-service' }), keys))
+  assert(await presentsServiceKey(request({ apikey: 'sb_secret_new' }), keys))
+  assert(!(await presentsServiceKey(request({ apikey: 'sb_secret_new' }), [])))
+})

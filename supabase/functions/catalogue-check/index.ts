@@ -15,10 +15,12 @@ import { createAuthorize, MIN_TOKEN_LENGTH, usableToken } from './authorize.ts'
 import { createHandler } from './handler.ts'
 import { safeFetch } from './safe_fetch.ts'
 import { createSupabaseStore } from './store.ts'
+import { secretKey, secretKeys } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('catalogue-check needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+const serviceKeys = secretKeys()
+if (!url || !serviceKey) throw new Error('catalogue-check needs SUPABASE_URL and a secret key')
 const checkToken = usableToken(Deno.env.get('CATALOGUE_CHECK_TOKEN'))
 if (Deno.env.get('CATALOGUE_CHECK_TOKEN')?.trim() && checkToken === null) {
   console.error(`catalogue-check: CATALOGUE_CHECK_TOKEN is under ${MIN_TOKEN_LENGTH} characters and is ignored: only the service-role key may call`)
@@ -43,7 +45,7 @@ const http = createHttp({
 const handler = createHandler({
   store: createSupabaseStore(supabase),
   http,
-  authorize: createAuthorize(serviceKey, checkToken),
+  authorize: createAuthorize(serviceKeys, checkToken),
 })
 
 Deno.serve(handler)

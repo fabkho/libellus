@@ -13,10 +13,12 @@ import { sharedPace } from '../_shared/pace.ts'
 import { createDnb, MIN_INTERVAL_MS, PACE_MAX_WAIT_MS, userAgent } from './client.ts'
 import { type BookRow, type Budget, createHandler, MEMBER_WINDOW_SECONDS } from './handler.ts'
 import { createCallerCheck } from '../_shared/caller.ts'
+import { secretKey, secretKeys } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('dnb-lookup needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+const serviceKeys = secretKeys()
+if (!url || !serviceKey) throw new Error('dnb-lookup needs SUPABASE_URL and a secret key')
 
 const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -79,7 +81,7 @@ const handler = createHandler({
   },
   // The service role on `apikey` (production's `sb_secret_…` key) or as the bearer token, else a member: _shared/caller.ts.
   authorize: createCallerCheck({
-    serviceKey,
+    serviceKey: serviceKeys,
     async member(token) {
       const { data, error } = await supabase.auth.getUser(token)
       return !error && data.user ? data.user.id : null

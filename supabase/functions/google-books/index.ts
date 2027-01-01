@@ -15,10 +15,12 @@ import type { GoogleVolume } from '../../../web/app/data/googleBooksRecord.ts'
 import { createCallerCheck } from '../_shared/caller.ts'
 import { createGoogleBooksClient } from './client.ts'
 import { type BookRow, type Budget, createHandler, DEFAULT_FALLBACK_TTL_SECONDS, MEMBER_DAILY_BUDGET, MEMBER_DAILY_WINDOW_SECONDS, MEMBER_WINDOW_SECONDS } from './handler.ts'
+import { secretKey, secretKeys } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('google-books needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+const serviceKeys = secretKeys()
+if (!url || !serviceKey) throw new Error('google-books needs SUPABASE_URL and a secret key')
 
 const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -110,7 +112,7 @@ const handler = createHandler({
   },
   // The service role on `apikey` (production's `sb_secret_…` key) or as the bearer token, else a member: _shared/caller.ts.
   authorize: createCallerCheck({
-    serviceKey,
+    serviceKey: serviceKeys,
     async member(token) {
       const { data, error } = await supabase.auth.getUser(token)
       return !error && data.user ? data.user.id : null
