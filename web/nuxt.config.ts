@@ -12,6 +12,7 @@ import { entryGuard } from './entry-guard.config'
 import { comicAssets, comicChunkFileName } from './comic.assets'
 import { comicAssetsModule, comicSwDefine } from './comic.build'
 import { preloadHints } from './preload.config'
+import { randomUuidFallback } from './random-uuid.config'
 
 // The browser chrome, the installed app's status bar and its splash take their
 // colour from the same token source as the CSS: the room's surface, per theme.
@@ -100,7 +101,8 @@ export default defineNuxtConfig({
   modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard, comicAssetsModule, preloadHints],
   // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): nuxt dev only, never in a build ($development keeps them out of the generate run altogether), and not in the Playwright run, where DevTools are off and an axe scan after every tap would only slow WebKit; e2e/a11y.spec.ts runs axe there instead.
   $development: {
-    modules: process.env.LIBELLUS_E2E ? [] : ['@nuxt/a11y', '@nuxt/hints'],
+    // randomUuidFallback registers a pre-order client plugin before @nuxt/a11y's (a LAN HTTP preview has no crypto.randomUUID).
+    modules: process.env.LIBELLUS_E2E ? [] : [randomUuidFallback, '@nuxt/a11y', '@nuxt/hints'],
     a11y: { logIssues: true },
     // A SPA renders nothing on a server: no hydration to compare, no SSR render to find unused
     // components in. Web vitals, third-party scripts and the HTML check stay on.

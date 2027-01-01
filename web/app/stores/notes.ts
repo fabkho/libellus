@@ -22,6 +22,7 @@ import { prepareVoice, VOICE_QUEUE_MAX_AGE_MS, VOICE_URL_REUSE_MS, type Prepared
 import { notePath, type VoiceMime } from '~/data/noteVoice'
 import { useSessionStore } from '~/stores/session'
 import { notesPeekKey, notesQueueKey } from '~/utils/notesStorage'
+import { randomUuid } from '~/utils/randomUuid'
 import { byInstantThenId, mergeNote, noteJob, noteGifJob, noteGifOfJob, notePhotoJob, notePhotoOfJob, noteVoiceJob, noteVoiceOfJob, pageCursor, noteSendKey, pendingNote, sentNote, tombstoneNote, visibilityOfJob, type NoteBubble } from '~/utils/notes'
 import { gifDimensionsOk, gifUrlOk, notePhotoPath, PHOTO_QUEUE_MAX_AGE_MS } from '~/data/noteMedia'
 import { prepareNotePhoto } from '~/data/photo'
@@ -45,7 +46,7 @@ type PageState = { page: NotesPage | null; error: NoteErrorCode | null; loading:
 /** The send's outcome for the screen: the client id its bubble goes by. */
 export type NoteSend = { ok: true; clientId: string } | { ok: false; error: NoteErrorCode }
 
-const newId = () => globalThis.crypto.randomUUID()
+const newId = () => randomUuid()
 const deviceStorage = (): Storage | null => {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage

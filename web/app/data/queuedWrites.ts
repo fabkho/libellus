@@ -1,4 +1,5 @@
 import { sourceKeys, type Book } from './books.ts'
+import { uuidFromBytes } from '../utils/randomUuid.ts'
 import type { CollectionSummary } from './collections.ts'
 import { sortEntries, type EntryStatus, type LibraryEntry, type LibraryErrorCode, type ReadingSession } from './library.ts'
 
@@ -113,11 +114,7 @@ export const LOCAL_ID_PREFIX = 'local-'
 
 /** A v4 UUID from the platform's random source (plain `getRandomValues`: an insecure context, the phone on a LAN address, has no `randomUUID`). */
 export function uuid(random: (bytes: Uint8Array) => Uint8Array = (bytes) => crypto.getRandomValues(bytes)): string {
-  const bytes = random(new Uint8Array(16))
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  return uuidFromBytes(random(new Uint8Array(16)))
 }
 
 export function localId(): string {

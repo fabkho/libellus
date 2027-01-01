@@ -436,4 +436,24 @@ describe('photo and GIF sends', () => {
     expect(notes.messagesOf(ROOM, CH)).toHaveLength(0)
     expect(server.uploads).toHaveLength(0)
   })
+
+  it('creates a note client id from getRandomValues when native crypto.randomUUID is missing', async () => {
+    const notes = await mediaStore()
+    const native = globalThis.crypto
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => {
+        bytes.set(Array.from(bytes, (_, i) => i))
+        return bytes
+      },
+    })
+    try {
+      const sent = await notes.send(ROOM, CH, 'From an insecure preview', 'friends')
+      expect(sent.ok).toBe(true)
+      const clientId = sent.ok ? sent.clientId : ''
+      expect(clientId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      expect(notes.messagesOf(ROOM, CH).some((m) => m.clientId === clientId)).toBe(true)
+    } finally {
+      vi.stubGlobal('crypto', native)
+    }
+  })
 })
