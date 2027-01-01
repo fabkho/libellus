@@ -202,6 +202,22 @@ export function createOutbox({
   /** Probes in a row that got no answer (for the pause before the next). */
   let silent = 0
 
+  /** Drops restores waiting behind a remove that was refused: the entry they would put back is not there. */
+  function dropBlockedRestores(item: OutboxItem) {
+    if (item.action !== 'remove_from_collection') return
+    const collection = item.args.p_collection
+    const entry = item.args.p_entry
+    for (let index = 0; index < state.items.length; index++) {
+      const waiting = state.items[index]
+      if (!waiting) continue
+      if (waiting.action === 'remove_from_collection' && waiting.args.p_collection === collection && waiting.args.p_entry === entry) return
+      if (waiting.action === 'restore_collection_entry' && waiting.args.p_collection === collection && waiting.args.p_entry === entry) {
+        state.items.splice(index, 1)
+        index -= 1
+      }
+    }
+  }
+
   async function run(): Promise<FlushReport> {
     await ready
     const report: FlushReport = { taken: [], refused: [], waiting: 0, retryAt: null }
@@ -245,6 +261,7 @@ export function createOutbox({
         report.taken.push(item)
       } else if (outcome.kind === 'refused' || (outcome.kind === 'failed' && item.attempts + 1 >= GIVE_UP_AFTER)) {
         state.items.shift()
+        dropBlockedRestores(item)
         report.refused.push(fail(item, outcome.code))
       } else {
         item.attempts += 1
@@ -302,11 +319,20 @@ export function createOutbox({
  */
 export function createSender(client: SupabaseClient): Send {
   return async (item) => {
-    const { data, error, status } = await client.rpc('sync_write', {
-      p_request_id: item.id,
-      p_action: item.action,
-      p_args: item.args,
-    })
+    // Restore is idempotent at the database, so it goes straight to its RPC instead of `sync_write`.
+    const answer =
+      item.action === 'restore_collection_entry'
+        ? await client.rpc('restore_collection_entry', {
+            p_collection: item.args.p_collection,
+            p_entry: item.args.p_entry,
+            p_position: item.args.p_position,
+          })
+        : await client.rpc('sync_write', {
+            p_request_id: item.id,
+            p_action: item.action,
+            p_args: item.args,
+          })
+    const { data, error, status } = answer
     if (!error) return { kind: 'taken', result: (data ?? {}) as Record<string, unknown> }
     if (!status) return { kind: 'unreachable' }
     const code = COLLECTION_ACTIONS.has(item.action) ? mapCollectionError(error) : mapLibraryError(error)
