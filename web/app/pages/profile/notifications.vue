@@ -87,7 +87,7 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
 
     <header class="px-screen pt-bar">
       <h1
-        class="text-large-title"
+        class="text-large-title break-words"
         data-testid="notifications.title"
       >
         {{ t('notifications.title') }}
@@ -142,6 +142,7 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
           v-if="device === 'off'"
           block
           tone="secondary"
+          class="device-action"
           :offline="!online"
           :disabled="store.deviceBusy || !online"
           data-testid="notifications.device.enable"
@@ -150,19 +151,21 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
           <UiIcon
             name="bell"
             :size="18"
+            class="shrink-0"
           />
-          {{ t('notifications.device.enable') }}
+          <span class="device-action__label">{{ t('notifications.device.enable') }}</span>
         </UiButton>
         <UiButton
           v-else-if="device === 'on'"
           block
           tone="secondary"
+          class="device-action"
           :offline="!online"
           :disabled="store.deviceBusy || !online"
           data-testid="notifications.device.disable"
           @click="store.disableDevice()"
         >
-          {{ t('notifications.device.disable') }}
+          <span class="device-action__label">{{ t('notifications.device.disable') }}</span>
         </UiButton>
         <p
           v-if="deviceProblemKey"
@@ -345,3 +348,22 @@ const deviceStateKey = computed(() => `notifications.device.state.${device.value
     </div>
   </div>
 </template>
+
+<style scoped>
+/*
+ * Long localized copy and 200% text wrap inside the pill; shared UiButton stays unchanged for other screens.
+ * Doubled class beats UiButton's own scoped `.ui-button { white-space: nowrap }` regardless of stylesheet order.
+ */
+.device-action.device-action {
+  height: auto;
+  min-width: 0;
+  min-height: var(--size-button);
+  padding-block: var(--spacing-sm);
+  white-space: normal;
+  text-align: center;
+}
+.device-action__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

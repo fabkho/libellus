@@ -67,7 +67,7 @@ describe('the texts', () => {
         const text = document[lang]
         expect(text.title.length).toBeGreaterThan(3)
         expect(text.lead.length).toBeGreaterThan(20)
-        expect(text.version).toMatch(/2026/)
+        expect(text.version).toMatch(/202[67]/)
       }
     }
   })

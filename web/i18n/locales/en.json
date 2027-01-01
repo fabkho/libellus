@@ -183,7 +183,7 @@
     "title": "Notifications",
     "back": "Back",
     "intro": "What this device tells you, and which updates you get.",
-    "privacy": "Notifications travel through your browser's push service (Apple, Google or Mozilla) encrypted, so it cannot read them. They carry a first name, the event type and an internal app link/identifier — never a note, review, book title or message text. ",
+    "privacy": "Notifications travel through your browser's push service (Apple, Google or Mozilla) encrypted, so it cannot read them. They carry the actor's display name (the name they set in Profile → Name), the event type and an internal app link/identifier — never a note, review, book title or message text. ",
     "privacyLink": "Privacy notice",
     "error": {
       "offline": "You're offline. Changes are not saved until you're back online.",
@@ -212,8 +212,8 @@
         "unsupported": "This browser cannot receive push notifications.",
         "unconfigured": "Push notifications are not configured on this server yet."
       },
-      "enable": "Enable notifications on this device",
-      "disable": "Turn off on this device",
+      "enable": "Turn on for this device",
+      "disable": "Turn off for this device",
       "said": {
         "on": "Notifications turned on for this device.",
         "off": "Notifications turned off for this device."
@@ -3196,11 +3196,11 @@
       "tips": {
         "device": {
           "title": "Turn on for this device",
-          "text": "Off until you tap Enable notifications on this device and allow the browser prompt. On iPhone or iPad, add the app to your Home Screen first."
+          "text": "Off until you tap Turn on for this device and allow the browser prompt. On iPhone or iPad, add the app to your Home Screen first."
         },
         "choices": {
           "title": "Choose what you get",
-          "text": "Follow requests, accepted requests, likes on finished books, note replies, buddy invites, buddy replies and the daily reading goal reminder. All start on; switch any off. Pushes carry only a first name, event type and link — never notes, reviews, titles or messages."
+          "text": "Follow requests, accepted requests, likes on finished books, note replies, buddy invites, buddy replies and the daily reading goal reminder. All start on; switch any off. Pushes carry only the actor's display name, event type and link — never notes, reviews, titles or messages."
         }
       }
     }

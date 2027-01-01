@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import de from '../i18n/locales/de.json' with { type: 'json' }
@@ -76,6 +78,62 @@ const prefsRow = async (memberId: string) =>
        from public.notification_prefs where member_id = $1`,
     [memberId],
   ))[0]
+
+async function expectDeviceActionFits(page: Page, id: 'notifications.device.enable' | 'notifications.device.disable', where: string) {
+  const button = page.getByTestId(id)
+  await expect(button).toBeVisible()
+  const found = await button.evaluate((el) => {
+    const pill = el.getBoundingClientRect()
+    const label = el.querySelector('span')
+    const icon = el.querySelector('svg')
+    const labelBox = label?.getBoundingClientRect() ?? null
+    const iconBox = icon?.getBoundingClientRect() ?? null
+    const lines = label
+      ? (() => {
+          const range = document.createRange()
+          range.selectNodeContents(label)
+          return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }))
+        })()
+      : []
+    return {
+      pill: { left: pill.left, right: pill.right, top: pill.top, bottom: pill.bottom },
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      whiteSpace: getComputedStyle(el).whiteSpace,
+      label: label && labelBox
+        ? { left: labelBox.left, right: labelBox.right, top: labelBox.top, bottom: labelBox.bottom, scrollWidth: label.scrollWidth, clientWidth: label.clientWidth }
+        : null,
+      lines,
+      icon: icon && iconBox ? { left: iconBox.left, right: iconBox.right, top: iconBox.top, bottom: iconBox.bottom } : null,
+    }
+  })
+  const viewportWidth = page.viewportSize()?.width ?? 0
+  expect.soft(found.pill.left, `${where}: pill left`).toBeGreaterThanOrEqual(-0.5)
+  expect.soft(found.pill.right, `${where}: pill right`).toBeLessThanOrEqual(viewportWidth + 0.5)
+  expect.soft(found.scrollWidth, `${where}: button content fits`).toBeLessThanOrEqual(found.clientWidth + 1)
+  expect.soft(found.whiteSpace, `${where}: button allows wrapping`).toBe('normal')
+  expect.soft(found.label, `${where}: label exists`).not.toBeNull()
+  if (!found.label) return
+  expect.soft(found.label.left, `${where}: label left`).toBeGreaterThanOrEqual(found.pill.left - 0.5)
+  expect.soft(found.label.right, `${where}: label right`).toBeLessThanOrEqual(found.pill.right + 0.5)
+  expect.soft(found.label.scrollWidth, `${where}: label content fits`).toBeLessThanOrEqual(found.label.clientWidth + 1)
+  expect.soft(found.lines.length, `${where}: label has text lines`).toBeGreaterThan(0)
+  for (const line of found.lines) {
+    expect.soft(line.left, `${where}: line left`).toBeGreaterThanOrEqual(found.pill.left - 1)
+    expect.soft(line.right, `${where}: line right`).toBeLessThanOrEqual(found.pill.right + 1)
+    expect.soft(line.top, `${where}: line top`).toBeGreaterThanOrEqual(found.pill.top - 1)
+    expect.soft(line.bottom, `${where}: line bottom`).toBeLessThanOrEqual(found.pill.bottom + 1)
+  }
+  if (found.icon) {
+    expect.soft(found.icon.left, `${where}: icon left`).toBeGreaterThanOrEqual(found.pill.left - 0.5)
+    expect.soft(found.icon.right, `${where}: icon right`).toBeLessThanOrEqual(found.pill.right + 0.5)
+    expect.soft(found.icon.top, `${where}: icon top`).toBeGreaterThanOrEqual(found.pill.top - 0.5)
+    expect.soft(found.icon.bottom, `${where}: icon bottom`).toBeLessThanOrEqual(found.pill.bottom + 0.5)
+    expect.soft(found.icon.right, `${where}: icon stays before the label`).toBeLessThanOrEqual(found.label.left + 0.5)
+  }
+  const center = ((found.icon?.left ?? found.label.left) + found.label.right) / 2
+  expect.soft(Math.abs(center - (found.pill.left + found.pill.right) / 2), `${where}: icon and label are centred`).toBeLessThanOrEqual(2)
+}
 
 test('from Settings → Notifications: enabling on a tap creates the defaults opt-in, switches persist, reminder times save, and turning the device off cleans up', async ({ page }) => {
   await pushBrowser(page)
@@ -192,4 +250,53 @@ test('in German on a phone the screen fits without sideways scroll', async ({ pa
   await expect(page.getByTestId('notifications.title')).toHaveText(de.notifications.title)
   await expect(page.getByTestId('notifications.device.note')).toHaveText(de.notifications.device.note.off)
   await expectNoSideScroll(page, 'Notifications in German')
+})
+
+test('the device action button wraps inside its pill at 320/360/390 px, 200% text, both themes and states', async ({ page }) => {
+  test.setTimeout(120_000)
+  const out = process.env.NOTIFICATIONS_SHOTS
+  if (out) mkdirSync(out, { recursive: true })
+  await pushBrowser(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('libellus-locale', 'de')
+    localStorage.setItem('libellus-theme', 'light')
+  })
+  await signedIn(page)
+  await goto(page, '/profile/notifications')
+  await expect(page.getByTestId('notifications.title')).toHaveText(de.notifications.title)
+  await expect(page.getByTestId('notifications.device.enable')).toContainText(de.notifications.device.enable)
+  const shots = async (id: 'notifications.device.enable' | 'notifications.device.disable', theme: string, width: number, scale: string) => {
+    if (!out || (scale === '200%' && width !== 360)) return
+    const state = id.endsWith('enable') ? 'enable' : 'disable'
+    await page.getByTestId(id).screenshot({ path: join(out, `${state}-de-${theme}-${width}-${scale === '200%' ? '200' : '100'}.png`) })
+    if (scale === '100%' && width === 360) await page.screenshot({ path: join(out, `notifications-de-${theme}-${width}.png`), fullPage: true })
+  }
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme)
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const scale of ['100%', '200%']) {
+        await page.evaluate((value) => { document.documentElement.style.fontSize = value }, scale)
+        await expectDeviceActionFits(page, 'notifications.device.enable', `enable ${theme} ${width}px ${scale}`)
+        if (width === 360 && scale === '200%') await expectNoSideScroll(page, `Notifications enable ${theme} ${width}px ${scale}`)
+        await shots('notifications.device.enable', theme, width, scale)
+      }
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '100%' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByTestId('notifications.device.enable').click()
+  await expect(page.getByTestId('notifications.device.disable')).toContainText(de.notifications.device.disable)
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme)
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const scale of ['100%', '200%']) {
+        await page.evaluate((value) => { document.documentElement.style.fontSize = value }, scale)
+        await expectDeviceActionFits(page, 'notifications.device.disable', `disable ${theme} ${width}px ${scale}`)
+        if (width === 360 && scale === '200%') await expectNoSideScroll(page, `Notifications disable ${theme} ${width}px ${scale}`)
+        await shots('notifications.device.disable', theme, width, scale)
+      }
+    }
+  }
 })

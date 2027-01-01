@@ -66,7 +66,7 @@ switches, reminder time, quiet hours and IANA timezone in `public.notification_p
 with our VAPID key, so the push service carries an encrypted payload it cannot read plus the VAPID contact address
 (`mailto:` of the operator), delivery timing and normal connection metadata (such as IP address during delivery). It
 receives no member email address, name, account id or notification text from us. Payloads are encrypted for the
-device's keys; the notification data the service worker shows carries the actor's first name, the event kind (or a
+device's keys; the notification data the service worker shows carries the actor's display name, the event kind (or a
 reading-goal reminder) and an app-internal link and thread tag needed to open and group the notification — a
 same-origin path such as `/friends` or `/together/…`, plus a thread tag that may include the related item's identifier
 or the local goal date — and never a note, review, book title or message text; the function's logs carry event ids,

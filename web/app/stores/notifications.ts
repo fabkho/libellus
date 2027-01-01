@@ -37,7 +37,7 @@ import { useSessionStore } from '~/stores/session'
  *   screen and written one change at a time; everything is refused offline. A member with no row yet (an
  *   import-only subscriber) sees defaults but must opt in explicitly: enabling this device from the screen or
  *   turning "All notifications" on creates the row with all sensible categories on.
- * - Permission is only ever requested from the member's tap on "Enable notifications on this device" (iOS needs
+ * - Permission is only ever requested from the member's tap on "Turn on for this device" (iOS needs
  *   the gesture); page loads and resyncs never prompt.
  * - The device remembers per member which endpoint it turned on (`libellus.push-device.<member>`): another member
  *   signing in on the same browser starts off; sign-out clears and deletes it.

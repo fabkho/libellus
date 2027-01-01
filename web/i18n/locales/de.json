@@ -183,7 +183,7 @@
     "title": "Benachrichtigungen",
     "back": "Zurück",
     "intro": "Was dieses Gerät dir meldet und welche Updates du bekommst.",
-    "privacy": "Benachrichtigungen laufen verschlüsselt über den Push-Dienst deines Browsers (Apple, Google oder Mozilla), der sie nicht lesen kann. Sie nennen einen Vornamen, die Ereignisart und einen app-internen Link bzw. eine Kennung – nie Notiz, Rezension, Buchtitel oder Nachrichtentext. ",
+    "privacy": "Benachrichtigungen laufen verschlüsselt über den Push-Dienst deines Browsers (Apple, Google oder Mozilla), der sie nicht lesen kann. Sie nennen den Anzeigenamen der handelnden Person (den in Profil → Name gesetzten Namen), die Ereignisart und einen app-internen Link bzw. eine Kennung – nie Notiz, Rezension, Buchtitel oder Nachrichtentext. ",
     "privacyLink": "Datenschutzerklärung",
     "error": {
       "offline": "Du bist offline. Änderungen werden erst gespeichert, wenn du wieder online bist.",
@@ -212,8 +212,8 @@
         "unsupported": "Dieser Browser kann keine Push-Benachrichtigungen empfangen.",
         "unconfigured": "Push-Benachrichtigungen sind auf diesem Server noch nicht eingerichtet."
       },
-      "enable": "Benachrichtigungen auf diesem Gerät einschalten",
-      "disable": "Auf diesem Gerät ausschalten",
+      "enable": "Für dieses Gerät einschalten",
+      "disable": "Für dieses Gerät ausschalten",
       "said": {
         "on": "Benachrichtigungen für dieses Gerät eingeschaltet.",
         "off": "Benachrichtigungen für dieses Gerät ausgeschaltet."
@@ -3196,11 +3196,11 @@
       "tips": {
         "device": {
           "title": "Für dieses Gerät einschalten",
-          "text": "Aus, bis du auf „Benachrichtigungen auf diesem Gerät einschalten“ tippst und die Browser-Abfrage erlaubst. Auf iPhone/iPad zuerst zum Home-Bildschirm hinzufügen."
+          "text": "Aus, bis du auf „Für dieses Gerät einschalten“ tippst und die Browser-Abfrage erlaubst. Auf iPhone/iPad zuerst zum Home-Bildschirm hinzufügen."
         },
         "choices": {
           "title": "Wähle, was du bekommst",
-          "text": "Folgeanfragen, angenommene Anfragen, Likes auf beendeten Büchern, Notiz-Antworten, Buddy-Einladungen, Buddy-Antworten und die tägliche Leseziel-Erinnerung. Alle zuerst an, einzeln ausschaltbar. Push enthält nur Vornamen, Ereignisart und Link – nie Notizen, Rezensionen, Titel oder Nachrichten."
+          "text": "Folgeanfragen, angenommene Anfragen, Likes auf beendeten Büchern, Notiz-Antworten, Buddy-Einladungen, Buddy-Antworten und die tägliche Leseziel-Erinnerung. Alle zuerst an, einzeln ausschaltbar. Push enthält nur den Anzeigenamen der handelnden Person, Ereignisart und Link – nie Notizen, Rezensionen, Titel oder Nachrichten."
         }
       }
     }

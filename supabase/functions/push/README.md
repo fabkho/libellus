@@ -41,7 +41,7 @@ For each event:
    returns a fresh claim token; an already handled, leased or exhausted event answers null and is `skipped`.
    Release and delivered require that token, so a slow or duplicate sender cannot clobber a newer lease.
 2. `push_event_delivery(event)` returns the payload or null (then the event is released with its
-   token and `skipped`): kind, deep-link path, `ttl_seconds`, still-wanted flag, actor's first name only, and the recipient's
+   token and `skipped`): kind, deep-link path, `ttl_seconds`, still-wanted flag, actor's full display name, and the recipient's
    general-opt-in subscriptions.
 3. `wanted: false` is marked delivered with `not_wanted`; no subscriptions with
    `no_subscriptions`; both are `skipped`.
@@ -69,8 +69,8 @@ failed rows are not retried automatically (docs/OPERATIONS.md, "Push notificatio
 
 The encrypted JSON the service worker shows is `{kind, title, body, url, tag, lang}`:
 
-- **Privacy:** the message carries the actor's first name (trimmed, first token, at most 40
-  chars; `Someone` / `Jemand` when missing), the event kind and the same-origin path / thread tag
+- **Privacy:** the message carries the actor's display name (trimmed, inner whitespace collapsed,
+  at most 80 chars; `Someone` / `Jemand` when missing), the event kind and the same-origin path / thread tag
   needed to open and group the notification. Never a note, review, book title or other content.
   The URL is a same-origin app path (`/`-prefixed, no `//`, no `\`, at most 200 chars) with a per-kind
   fallback. `lang` is `en` or `de`.

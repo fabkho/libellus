@@ -20,6 +20,8 @@ hours 21:00–08:00. Additional implementation rules: general pushes require the
 boundary, and buddy-read invitation taps open `/friends` (where the invitation waits) rather than a room
 the pending invitee cannot open.
 
+**Contract change (1.85.0):** push copy now names the actor by their full display name from Profile → Name (trimmed, inner whitespace collapsed, capped at 80 characters) instead of only the first whitespace token; the wire field stays `actor_first_name` for rolling-deploy compatibility. The device action button reads “Turn on for this device” / “Für dieses Gerät einschalten” (off) and “Turn off for this device” / “Für dieses Gerät ausschalten” (on), and wraps inside its pill at narrow widths and 200% text.
+
 ## Recommendation at a glance
 
 - **Libellus already has real Web Push, but only for one event.** The import job's "Notify me when it's
@@ -164,7 +166,7 @@ changes made) already ships push notifications to its PWA. Its main pieces:
 | --- | --- | --- |
 | Core schema/migration | `supabase/migrations/20261220120000_web_push.sql` (574 lines), later `2027*` push migrations; snapshot `public.push_subscriptions`, `public.push_events`, `public.notification_prefs`, functions `save_/delete_push_subscription`, `push_wanted`, `push_enqueue`, `push_delivery`, `push_delivered`, `push_events_dispatch`, `push_events_resend`, `purge_push_events`, triggers `messages_push`, `connections_push`, etc. | `push_subscriptions` is per `profile_id` with endpoint/keys/user_agent, max 10, same-keys guard when another account on the same device takes over an endpoint; `push_events` is an outbox with recipient/kind/actor/subject FKs, `sent_at`/`error`, dedupe indexes (e.g. one birthday/admin/day), partial unsent index; `notification_prefs` has 13 boolean switches (requests/messages/accepts/feed comments/replies/reactions/polls/pinned/friend posts/groups/buddy replies/birthdays/orga mail) with defaults; one rules function `push_wanted` rechecked at send; triggers catch errors and never fail the source write. |
 | Sending handoff | `push_events_dispatch()` trigger on insert, `pg_net` `net.http_post` to `push_function_url` from Vault with `x-push-secret`, body `{ "event_id" }` or `{ "event_ids": [...] }` for batches; cron `resend-push-events` every minute (unsent older than 90 s and younger than 1 h, limit 200), `sweep-push-events` daily (7-day purge); `birthday-push` at 06:00/07:00 UTC acting only at 08:xx Europe/Berlin with a per-admin/day unique index. | Proven outbox + kick + retry pattern; no per-kind scheduler beyond the fixed Berlin birthday case. |
-| Edge Function | `supabase/functions/push/index.ts`, `payload.ts`; README "Push notifications locally" / "Production: enabling push" | Deno function with `verify_jwt = false` and shared-secret check, batches up to 100 events, concurrency 10, VAPID + RFC 8291 via `jsr:@negrel/webpush@0.5.0`, TTL 24 h, urgency high for messages; `payload.ts` maps kind → localized copy and deep link (first name only, never message text; media types/sizes; endpoints restricted to Google/Apple/Mozilla push hosts in tests); reports `push_delivered` and prunes 404/410 subscription ids. |
+| Edge Function | `supabase/functions/push/index.ts`, `payload.ts`; README "Push notifications locally" / "Production: enabling push" | Deno function with `verify_jwt = false` and shared-secret check, batches up to 100 events, concurrency 10, VAPID + RFC 8291 via `jsr:@negrel/webpush@0.5.0`, TTL 24 h, urgency high for messages; `payload.ts` maps kind → localized copy and deep link (actor display name only, never message text; media types/sizes; endpoints restricted to Google/Apple/Mozilla push hosts in tests); reports `push_delivered` and prunes 404/410 subscription ids. |
 | Service worker | `web/public/push-sw.js` (`importScripts` from generated worker; tests in `web/tests/push-sw.test.ts`) | Handles push payload `{ kind, title, body, url, tag }`; validates same-origin paths; fallback notification for unreadable payloads; **one notification per thread** even where WebKit ignores `tag`: reads `registration.getNotifications()`, closes older notifications of the thread, shows a count (`3 neue Nachrichten`), closes others on tap; `message` events let the app clear a thread it has read or close a notification for the screen already open; `notificationclick` focuses/navigates an open window or opens a new one. |
 | Client | `web/app/data/push.ts`, `web/app/stores/push.ts`, `web/app/plugins/push.client.ts`, `web/app/utils/pushNotifications.ts`, `web/app/pages/profil/einstellungen/index.vue`, `web/app/components/push/PushOfferCard.vue` | Framework-free data layer: browser support/install/blocked/off/on states, VAPID key validation, per-member device key, subscribe saves endpoint with user agent, disable unsubscribes + deletes row, sign-out deletes row before session end, `resync` on every start and foreground; prompt only from a tap; one-time prompt after a meaningful moment (first sent request/message) and an offer on the sign-up done screen; settings section with device row and 13 category switches; app badge via `setAppBadge` for unread messages + waiting requests; route/screen open clears the matching thread's notifications. |
 | Tests/docs | `supabase/tests/push_test.sql`, `feed_push_test.sql`, `chat_groups_push_test.sql`, `birthday_reminder_test.sql`, etc.; `web/tests/push.test.ts`, `push-delivery.test.ts`, `push-prompt.test.ts`, `push-payload.test.ts`, `push-sw.test.ts`, `push-notifications.test.ts`; `docs/parity.md` "Push-Benachrichtigungen"; README setup/VAPID/Vault. | Excellent behavioral test matrix; parity section documents every kind/copy/tap/tag/default. |
@@ -178,7 +180,7 @@ changes made) already ships push notifications to its PWA. Its main pieces:
 - Per-member preference row with nullable patch RPC and defaults; per-device toggle separate from
   categories; same-keys check on endpoint takeover; max devices; delete on sign-out/disable/404/410.
 - Edge Function structure: shared-secret header, event claim/delivery RPC, batch/concurrency,
-  localized copy map, first-name-only policy, endpoint host allowlist for tests, VAPID secrets in
+  localized copy map, display-name policy, endpoint host allowlist for tests, VAPID secrets in
   function env, Vault URL/secret for kick; structured counts in logs, no tokens/titles.
 - Service worker: thread grouping and count, close-older-notifications workaround for iOS tag bug,
   clear-on-read/shown message protocol, safe same-origin URL validation, fallback notification,
@@ -186,7 +188,7 @@ changes made) already ships push notifications to its PWA. Its main pieces:
 - Client: permission only from a tap; device status states including iOS install instruction;
   per-member remembered choice; resync on start/foreground; sign-out cleanup; prompt after a
   meaningful moment (optional V1.1) and route-based notification clearing; app badge pattern.
-- Docs/tests: parity table format, env/secret runbook, first-name-only privacy stance, Playwright
+- Docs/tests: parity table format, env/secret runbook, display-name privacy stance, Playwright
   stub pattern, pgTAP matrix (rules, blocks, prefs, dedupe, retries, gone subscriptions).
 
 **Do not copy directly / change for Libellus:**
@@ -227,7 +229,7 @@ owner's signing step.
 
 ## 5. Recommended V1 event set and semantics
 
-Keep V1 calm and high-signal. All copy is first name only, no note/review text, no book title in the
+Keep V1 calm and high-signal. All copy carries only the actor's display name, no note/review text, no book title in the
 notification payload unless the owner explicitly opts in (lockscreen privacy). Tap always opens an
 in-app path; URLs are same-origin paths generated server-side, validated by the SW.
 
@@ -282,8 +284,8 @@ the owner wants it now (small and safe); leave note/buddy/both-read candidates f
   Share and Account, or next to Friends if owner prefers) with a row opening a pushed page
   `/profile/notifications` (pushed-screen pattern like Ebooks/Customization/Errors; round Back,
   large title, groups). The page holds:
-  1. **This device**: on/off/blocked/install/unsupported state and action (`Enable notifications on
-     this device` / `Turn off on this device`); iOS Safari tab shows the existing Add-to-Home-Screen
+  1. **This device**: on/off/blocked/install/unsupported state and action (`Turn on for
+     this device` / `Turn off for this device`); iOS Safari tab shows the existing Add-to-Home-Screen
      instruction; blocked explains browser/OS settings; no permission prompt on load.
   2. **What I get**: switches for Follow requests, Likes on my finished books, Daily reading goal
      reminder (disabled/hidden-with-hint when no daily goal is set). Offline handling follows the
@@ -469,8 +471,8 @@ Additive migration only; existing `push_subscriptions` rows and `import-job` pat
      subscriptions or rules no longer wanted, mark handled with `no_subscriptions` /
      `not_wanted` so the resend loop stops. Return counts `{sent, gone, refused, later, skipped}`.
 8. **Sender RPCs (public, security definer, `grant execute to service_role` only):**
-   - `push_event_delivery(p_event uuid)` → event kind, recipient, actor first name (first token of
-     `private.member_name`, never email, max 40), subject id/date, `wanted` boolean (recheck rules),
+   - `push_event_delivery(p_event uuid)` → event kind, recipient, actor display name (from
+     `private.member_name`, stored at most 40; trimmed, inner whitespace collapsed, capped at 80; never email), subject id/date, `wanted` boolean (recheck rules),
      same-origin `url` path, `ttl_seconds`, subscriptions `[{id, endpoint, p256dh, auth, locale}]`.
      Returns null for unknown or already handled events.
    - `push_event_release(p_event uuid, p_token uuid, p_gone uuid[] default '{}')` clears the lease
@@ -486,7 +488,7 @@ Additive migration only; existing `push_subscriptions` rows and `import-job` pat
      rechecks `wanted`, builds EN/DE payload from a copy map (never DB content), encrypts and
      sends to every subscription (concurrency limited, e.g. 5–10), then calls
      `push_event_release`/`push_event_delivered` with the claim token and gone ids. Payload JSON:
-     `{ kind, title, body, url, tag, lang }`: first name only in the body, `url` an own-origin
+     `{ kind, title, body, url, tag, lang }`: actor display name in the body, `url` an own-origin
      path, `tag` a thread tag (may include the related item id or local goal date); never a note,
      review, book title or message text. Missing VAPID secrets → answer `{ "state": "off" }`
      without claiming, like import-job. Log one line per event with kind, counts and error codes
@@ -534,7 +536,7 @@ Additive migration only; existing `push_subscriptions` rows and `import-job` pat
 - **Consent:** existing import-only subscribers keep import notifications; social/goal categories
   require an explicit prefs row created by the member via the new screen/action. Defaults for new
   opt-ins: follow requests on, likes on, goal reminder on only when daily goal set; payload copy
-  carries only the actor's first name, event kind and same-origin link/thread tag (related id or
+  carries only the actor's display name, event kind and same-origin link/thread tag (related id or
   goal date), never note/review/book title/message text.
 - **Blocks/privacy:** `private.blocked_either` on enqueue and delivery; respect `social_settings`
   (`show_finished`, private accounts, hidden entries); pending follow still pending; like still
@@ -646,7 +648,7 @@ Recommended defaults in **bold**.
 4. **Goal reminder condition:** **send when today's logged pages < daily goal** (including partial
    progress); skip if goal met. Alternative: only when zero pages logged today. Weekly/yearly-only
    goals get no daily reminder in V1.
-5. **Likes copy/privacy:** **first name + "liked your finished book", no book title** in payload.
+5. **Likes copy/privacy:** **display name + "liked your finished book", no book title** in payload.
    Include book title if owner prefers richer copy? Recommended no (lockscreen privacy); tap opens
    Friends feed. Dedupe one per actor/session; optional cap per hour.
 6. **Settings placement:** **new Settings → Notifications section → pushed `/profile/notifications`
