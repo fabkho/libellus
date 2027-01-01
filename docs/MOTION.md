@@ -61,6 +61,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Press.** Buttons scale to 0.97 over `instant`; no colour flash. Rows darken to `fillStrong`
   while pressed. Safari on iOS applies `:active` only under a touch listener: one passive no-op
   `touchstart` on the document does it (the UI base's `plugins/touch-active.client.ts`).
+- **Notifications bell toggle** (Notifications → This device, the UI base's `UiBellToggle`). Turning the device on morphs the off label into the on label in a clipped pill: the label cross-fades over the base's 200 ms crossfade while the pill's width follows its labels with a spring (`motion-v`); the bell swings over 820 ms with five decaying passes and waves drawn on both sides (this screen shows no badge and no clapper). Press scales the pill to 0.97 over `quick`. With Reduce Motion the state jumps, the label still cross-fades over 200 ms, and there is no spring, ring swing or wave; the off label is "Turn on for this device", the on label "You'll be notified" (German: "Für dieses Gerät einschalten" / "Du wirst benachrichtigt").
 - **Tab.** The new tab's icon goes full ink and its lamp dot fades in over `quick`; the old one
   recedes. The page itself swaps without a transition (tabs are places, not a sequence), at the
   place it was left. The tab already showing, tapped again, scrolls smoothly to its top (at once
@@ -622,6 +623,29 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   into its row and handing over, the Profile's View Transition: `afterMotion`, the UI base's `utils/motion.ts`)
   before it is applied, and an entry that did not change stays the same object, so a refresh
   that changed nothing re-renders nothing (`reuseEntries`).
+- **Collection rows.** The Books on a Collection's page keep their real `<ol>`/`<li>`, links, drag
+  handles, live region and native page scroll; only their presentation follows the quiet
+  AnimatedList feel (no copied listbox, selection, wheel or scroll). Each row is layered: the `<li>`
+  carries the drag transform (`useDragReorder`), a track inside it is left for a future horizontal
+  swipe, and the surface inside that carries the visual motion, so the layers compose. When the page
+  opens, its rows enter once: opacity 0 to 1, a rise of `sm` and a scale 0.98 to 1 over `standard`
+  on `standard`, two fifths of `instant` (40 ms) after the one before, capped after seven steps
+  (280 ms) so the eighth and later rows land together. The list carries `data-moving` until the last
+  row lands; a pointer press, focus, order change, hidden tab or unmount lands them at once. It never
+  replays on a sort, drag, scroll or re-render, and Reduce Motion skips it entirely. A Book added
+  (search, the Book's picker, or a future Undo restore) opens its room and fades in over `standard`
+  (`UiListMotion`) while its surface rises and scales in alongside; one removed closes its room and
+  fades out over `exit` while its surface settles down `xs` and to scale 0.98. `UiListMotion` is
+  `still` (no FLIP move), so sort swaps and drag commits stay instant; a leaving row is inert for
+  drag measurements until it goes or comes back. Hover fills the surface (`fill`) where the device
+  hovers; a press fills `fillStrong` and scales the surface to 0.99 over `instant` (no filter or
+  backdrop animation), suppressed while the row is lifted or making room during a drag. Reduce
+  Motion: no entrance, travel, scale, stagger or press scale; rows are at rest at once and insertion,
+  removal and sort change state at once. Flow: `web/e2e/collections-list-motion.spec.ts` (entrance
+  stagger and once-only, press, add/remove/re-add rooms, instant sort, Reduce Motion, 320 px and axe
+  in both rooms), `web/tests/collection-list-motion.test.ts` (the stagger helper and source
+  contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
+  `web/e2e/collections-drag-chromium.spec.ts`.
 - **Collections are listed by last edited** (docs/parity.md, Collections): an edit moves a Collection
   to the top, but a list that is on screen never reorders under her. The Collections page and the
   picker take their order when they are entered (`useEditedOrder`) and keep it; the page's list holds
@@ -629,6 +653,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   (`UiListMotion`, `standard`), the ones below glide down; one that is gone closes its room. The picker
   adds a new Collection at the end and never moves a row (the sheet may still be rising). Reduce Motion:
   the list simply changes (checked by eye; no flow).
+- **Collection Undo toast** (docs/parity.md, Collection): a waiting removal rises the last `sm` and
+  fades in over `standard` above the floating tab bar; it leaves with a fade over `exit` (its 5 s,
+  Undo, or leaving the page), and a replacement swaps its words in place without a second toast.
+  Reduce Motion: it appears and goes in place with no travel (`transition: none`).
 - **Change edition's list.** The editions arrive from several sources while the sheet is open. Each
   one that arrives opens its room and fades in over `standard` (`UiListMotion`, as a list that
   changes), so the rows after it, the line under the list and "My edition isn't listed" glide down
@@ -909,7 +937,7 @@ cross-fades in and out in place), the printed page turns at once, and its search
 cross-fades like the app's. The sign-in wall's covers do not fade (they are there at once). A chapter's
 notes: the thread does not rise and nothing travels, the notes stand where the base put them and only the
 opacity arrives, over `quick`. The hero cover does not lean: it is a picture like any other, and the
-page scrolls from it. The Book sheet's fast top return does not play.
+page scrolls from it. Collection rows are there at rest at once: no entrance, travel, scale or stagger. The Notifications bell toggle: no spring, ring swing or waves, the off/on label cross-fades in place and its state changes at once. The Book sheet's fast top return does not play.
 
 ## Non-motions
 

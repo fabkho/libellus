@@ -1,5 +1,6 @@
 import { isAuthRetryableFetchError, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { clearAvatarFolder } from './avatar'
+import { clearMemberCollectionCovers } from './collectionCover'
 
 /**
  * Every way the access flow can fail, as a stable code. The data layer never
@@ -327,6 +328,8 @@ export function createAuth(client: SupabaseClient) {
         const unset = await client.rpc('set_avatar', { p_path: null })
         if (unset.error) return { error: unset.status ? 'unknown' : 'offline' }
         if (!(await clearAvatarFolder(client, memberId))) return { error: 'unknown' }
+        // The database does not refuse remaining Collection covers in this cut: clear her folder best effort.
+        await clearMemberCollectionCovers(client, memberId)
       }
       const { error, status } = await client.rpc('delete_my_account')
       if (error) return { error: status ? 'unknown' : 'offline' }

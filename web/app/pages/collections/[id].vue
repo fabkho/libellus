@@ -4,6 +4,7 @@ import { isSavedOrder, sortCollectionEntries } from '~/data/collectionSort'
 import { useCollectionsStore } from '~/stores/collections'
 import { useSearchStore } from '~/stores/search'
 import { provideBookPagerSource } from '~/composables/useBookPagerSource'
+import CollectionUndoNote from '~/components/collections/CollectionUndoNote.vue'
 
 definePageMeta({ layout: 'tabs', screen: 'collection', pushed: true })
 
@@ -287,5 +288,6 @@ async function confirmDelete() {
       @choose="collections.setSort"
     />
     <CollectionsNameSheet />
+    <CollectionUndoNote :collection-id="id" />
   </div>
 </template>

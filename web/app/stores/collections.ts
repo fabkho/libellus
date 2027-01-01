@@ -16,6 +16,7 @@ import {
   saveCollectionSort,
   type CollectionSort,
 } from '~/data/collectionSort'
+import { forgetCollectionCover } from '~/data/collectionCover'
 import { useBookCovers } from '~/composables/useBookCovers'
 import { readCollections, saveCollections } from '~/data/deviceLibrary'
 import type { LibraryEntry } from '~/data/library'
@@ -150,15 +151,21 @@ export const useCollectionsStore = defineStore('collections', () => {
    * off it or moved: what the database bumps `updated_at` for) is stamped now and goes to the top at once,
    * online or not; the screens that are being looked at hold their order meanwhile (`useEditedOrder`).
    */
-  function patchSummary(id: string, change: (summary: CollectionSummary) => CollectionSummary, edited = true) {
+  function patchSummary(id: string, change: (summary: CollectionSummary) => CollectionSummary, edited = true, stamp = new Date().toISOString()) {
     freshness.invalidate()
-    const stamp = new Date().toISOString()
     const next = list.value.map((summary) => {
       if (summary.id !== id) return summary
       const changed = change(summary)
       return edited ? { ...changed, updatedAt: stamp } : changed
     })
     list.value = edited ? sortByEdited(next) : next
+  }
+
+  /** Patches the cover path on the list entry and an opened page; a set or clear is an edit (updated_at ordering). */
+  function coverChanged(id: string, coverPath: string | null, updatedAt = new Date().toISOString()) {
+    patchSummary(id, (summary) => ({ ...summary, coverPath }), true, updatedAt)
+    const current = pages.get(id)
+    if (current?.collection) pages.set(id, { ...current, collection: { ...current.collection, coverPath, updatedAt } })
   }
 
   // -------------------------------------------------------------- one page
@@ -178,7 +185,7 @@ export const useCollectionsStore = defineStore('collections', () => {
       const known = list.value.find((summary) => summary.id === id)
       pages.set(id, {
         phase: 'loading',
-        collection: known ? { id, name: known.name, position: known.position, createdAt: known.createdAt, updatedAt: known.updatedAt, entries: [] } : null,
+        collection: known ? { id, name: known.name, position: known.position, createdAt: known.createdAt, updatedAt: known.updatedAt, coverPath: known.coverPath ?? null, entries: [] } : null,
       })
     }
     const member = session.member?.id
@@ -295,6 +302,8 @@ export const useCollectionsStore = defineStore('collections', () => {
     pages.delete(id)
     for (const [entry, ids] of memberships) memberships.set(entry, ids.filter((other) => other !== id))
     if (removalUndo.value?.collectionId === id) removalUndo.value = null
+    const member = session.member?.id
+    if (member) await forgetCollectionCover(member, id)
     return null
   }
 
@@ -788,6 +797,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     submitName,
     entryRemoved,
     entryChanged,
+    coverChanged,
     reset,
   }
 })
