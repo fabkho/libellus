@@ -1140,3 +1140,21 @@ describe('a voice message', () => {
     revoke.mockRestore()
   })
 })
+
+describe('insecure preview', () => {
+  it('creates a message client id from getRandomValues when native crypto.randomUUID is missing', async () => {
+    const buddy = await store()
+    server.mode = 'silent'
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => {
+        bytes.set(Array.from(bytes, (_, i) => i))
+        return bytes
+      },
+    })
+    const sent = await buddy.send(READ, S1, 'From an insecure preview')
+    expect(sent.ok).toBe(true)
+    const clientId = sent.ok ? sent.clientId : ''
+    expect(clientId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(buddy.messagesOf(READ, S1).some((m) => m.clientId === clientId)).toBe(true)
+  })
+})

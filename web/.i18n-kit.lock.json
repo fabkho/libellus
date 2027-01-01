@@ -1848,6 +1848,11 @@
           "de"
         ]
       },
+      "collection.cover": {
+        "fa8d84566676ee2e": [
+          "de"
+        ]
+      },
       "collection.delete": {
         "e734ac69a61060f7": [
           "de"
@@ -2010,6 +2015,151 @@
       },
       "collection.toCollections": {
         "16a2d21226eb751a": [
+          "de"
+        ]
+      },
+      "collectionCover.area": {
+        "195b2dfc6cb744f9": [
+          "de"
+        ]
+      },
+      "collectionCover.choose": {
+        "f7e6f67fb7b5137f": [
+          "de"
+        ]
+      },
+      "collectionCover.cropTitle": {
+        "d463e9040e0c36e0": [
+          "de"
+        ]
+      },
+      "collectionCover.error.collection_missing": {
+        "1cd49fe5a1e0036b": [
+          "de"
+        ]
+      },
+      "collectionCover.error.cover_missing": {
+        "6b7d3c2285060029": [
+          "de"
+        ]
+      },
+      "collectionCover.error.cover_path_invalid": {
+        "28bdd81c2dfeb3ac": [
+          "de"
+        ]
+      },
+      "collectionCover.error.empty": {
+        "df194e6fc14c9e99": [
+          "de"
+        ]
+      },
+      "collectionCover.error.invalid_image": {
+        "e58b5e9bc9c297b3": [
+          "de"
+        ]
+      },
+      "collectionCover.error.invalid_type": {
+        "2365a961b543ac10": [
+          "de"
+        ]
+      },
+      "collectionCover.error.not_signed_in": {
+        "29a5aca7553a066b": [
+          "de"
+        ]
+      },
+      "collectionCover.error.offline": {
+        "b258186ad617e999": [
+          "de"
+        ]
+      },
+      "collectionCover.error.too_large": {
+        "9d2e1ab81c23745f": [
+          "de"
+        ]
+      },
+      "collectionCover.error.unknown": {
+        "4d46e2ae7712b035": [
+          "de"
+        ]
+      },
+      "collectionCover.error.unreadable": {
+        "5a11bd64189bd42a": [
+          "de"
+        ]
+      },
+      "collectionCover.file": {
+        "9fcaa9bd6b7c1fc7": [
+          "de"
+        ]
+      },
+      "collectionCover.hint": {
+        "221b2cf827f2dabf": [
+          "de"
+        ]
+      },
+      "collectionCover.info": {
+        "8abeab3b5d605588": [
+          "de"
+        ]
+      },
+      "collectionCover.offline": {
+        "1f4472e8dbef5a03": [
+          "de"
+        ]
+      },
+      "collectionCover.remove": {
+        "c321afa484512c51": [
+          "de"
+        ]
+      },
+      "collectionCover.removed": {
+        "3c54cb19f74eede3": [
+          "de"
+        ]
+      },
+      "collectionCover.removing": {
+        "d4b09919ec929f15": [
+          "de"
+        ]
+      },
+      "collectionCover.replace": {
+        "fcedcb5edd38a849": [
+          "de"
+        ]
+      },
+      "collectionCover.save": {
+        "1509f561f2416598": [
+          "de"
+        ]
+      },
+      "collectionCover.saved": {
+        "df4374016e660683": [
+          "de"
+        ]
+      },
+      "collectionCover.saving": {
+        "23e39291d6135814": [
+          "de"
+        ]
+      },
+      "collectionCover.title": {
+        "0b5440ba9c23dea2": [
+          "de"
+        ]
+      },
+      "collectionCover.zoom": {
+        "509c517ede79fef0": [
+          "de"
+        ]
+      },
+      "collectionCover.zoomIn": {
+        "0e47f09a748fa132": [
+          "de"
+        ]
+      },
+      "collectionCover.zoomOut": {
+        "bc7b631a689b45ca": [
           "de"
         ]
       },

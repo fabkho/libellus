@@ -711,3 +711,55 @@ docs/THIRD-PARTY.md (*Own covers*), the runbook in docs/OPERATIONS.md ("Own cove
   fetch privately (DNS rebinding, `169.254.169.254`, `10.x`); a Cloudflare Worker fetch, with no private network behind
   it, is the v2 path. Also not in v1: a WebP re-encode of Open Library's covers (a wasm encoder), unless their bytes ever
   matter.
+
+## Collection covers (M5)
+
+A Collection's face is her own picture when she picked one, otherwise the four-Book mosaic (or the
+first Book / an outline at row size). The picture is private to her: the bucket `collection-covers`
+(created by `supabase/migrations/20270101160000_collection_covers.sql`) is private, accepts only
+`image/webp` and `image/jpeg` up to 512 kB, and stores one object per Collection at
+`<member id>/<collection id>/<32 hex>.webp|jpg` (the first 32 hex of the file's SHA-256, so the
+same bytes are the same path). The Collection's `cover_path` points at it; changing or clearing the
+cover counts as an edit (`updated_at` moves it to the top of the lists) and is done through
+`set_collection_cover(p_collection, p_path)`.
+
+- **Made on the device, 2:3 512 × 768.** The crop step (`components/collections/CoverCrop.vue`,
+  `composables/useCollectionCoverCrop.ts`) moves/zooms the picked picture in a 2:3 portrait frame
+  using the pure geometry in `data/collectionCover.ts` (`coverFrame`, `initialCoverCrop`,
+  `panCoverCrop`, `zoomCoverCrop`, `coverCropRect`). `encodeCollectionCover(canvasCoverRaster(image,
+  rect))` draws a white-backed 512 × 768 canvas (halving downscale for Safari), encodes WebP, then
+  JPEG if the encoder cannot make WebP, steps quality down until the file is ≤ 512 kB, and strips
+  EXIF/GPS/XMP/ICC (`data/imageRules.ts`). Input validation rejects empty files, > 25 MB sources,
+  > 12,000 px edges, > 100 MP pictures, non-images and SVG (by MIME or magic), and only
+  JPEG/PNG/WebP/GIF/AVIF/HEIF magic passes. Validation errors and the store's error codes show under
+  the sheet as `collectionCover.error.<code>`.
+- **Online only, never queued.** Upload, replace and remove need the connection
+  (`createCollectionCovers` returns `offline` and the sheet disables Choose/Replace/Remove/Save with
+  `common.offline` plus `collectionCover.offline`); cover blobs never enter the offline outbox. A
+  failed or missing object never clears `cover_path`.
+- **Offline cache and fallback.** Every shown cover is cached in IndexedDB (`libellus`, version 6,
+  store `collectionCovers`, key `<member>/<collection>`, written on download and save). `load` is
+  cache-first: a cached blob shows at once, also offline; without a cache it downloads once online
+  and falls back to the mosaic while loading, offline uncached or failed (the lists, Library fan,
+  picker and Collection header face all do this through `stores/collectionCover.ts` and
+  `components/collections/Face.vue`). Object URLs are revoked 2 s after replacement/removal/reset and
+  on sheet close/unmount.
+- **Cleanup.** Deleting a Collection clears its folder in `collection-covers` (and the Collection
+  page calls `coverStore.forget(id)` so the in-memory URL is released and the IndexedDB record
+  purged); deleting the account clears the member's whole folder before `delete_my_account`.
+  Cleanup is best effort and never blocks the deletion; a leftover object is orphaned at worst.
+- **Not in the database backup** (like profile photos, `docs/OPERATIONS.md#backups`): a restore
+  brings `collections.cover_path` back while the private bucket may be empty; the screens then show
+  the mosaic (or a cached cover on devices that still hold it) until a new one is uploaded.
+- **Where the face shows.** `/collections` rows (`collections.itemCover`), the Library Collections
+  row fan (`library.collectionsFace.<n>`), Collection picker rows (`picker.collectionCover`), the
+  Collection page header when `cover_path` is set (`collection.cover`) and the cover sheet preview
+  (`coverSheet.preview`); the Collection page's ambient stays the first Book's cover colours. The
+  dashed "New collection" box is the same 92 × 132 footprint as the mosaic/custom face.
+- **Tests.** `web/tests/collection-cover.test.ts` and `collection-cover-data.test.ts` (M4 encode,
+  paths, repository, cleanup, cache, stack), `web/tests/collection-cover-store.test.ts` and
+  `collection-cover-collections.test.ts` (store/cache/order), `web/tests/collection-cover-ui.test.ts`
+  (crop state, copy, UI source contracts), `web/e2e/collections-cover.spec.ts` (options row, empty
+  Collection upload, PNG/JPEG/WebP, crop keys/pan/zoom, list/Library/picker/page face, reload,
+  replace, remove, offline cached/uncached fallback, input errors, delete cleanup, 320/390 box
+  sizes, a11y).
