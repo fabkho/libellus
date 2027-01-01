@@ -68,14 +68,16 @@ describe('FeatureIntroSheet helpers', () => {
 })
 
 describe('feature intro copy and art', () => {
-  it('names all intro ids and keeps the reading-stats intro first in the Home queue, Friends last', () => {
+  it('names all intro ids and keeps the reading-stats intro first in the Home queue, Notifications last', () => {
     expect(featureIntroIds.homeReadingStatsGoal).toBe('home-reading-stats-goal-2026-12')
     expect(featureIntroIds.homeCustomization).toBe('home-customization-2026-12')
     expect(featureIntroIds.friendsPage).toBe('friends-page-2026-12')
+    expect(featureIntroIds.notifications).toBe('notifications-2027-01')
     expect(homeFeatureIntroOrder).toEqual([
       'home-reading-stats-goal-2026-12',
       'home-customization-2026-12',
       'friends-page-2026-12',
+      'notifications-2027-01',
     ])
   })
 
@@ -139,12 +141,33 @@ describe('feature intro copy and art', () => {
       }
       expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(3)
     })
+
+    it(`builds the ${locale} Notifications intro with two tips, art names and action from the message file`, () => {
+      const t = translatorFor(locale)
+      const intro = featureIntroCopy(t, featureIntroIds.notifications)
+      expect(intro.id).toBe(featureIntroIds.notifications)
+      expect(intro.eyebrow).toBe(locale === 'en' ? 'Good to know' : 'Gut zu wissen')
+      expect(intro.title).toBe(locale === 'en' ? 'Stay in the loop' : 'Auf dem Laufenden bleiben')
+      expect(intro.dismissLabel).toBe(locale === 'en' ? 'Open Notifications' : 'Benachrichtigungen öffnen')
+      expect(intro.closeLabel).toBe(locale === 'en' ? 'Close tips' : 'Tipps schließen')
+      expect(intro.tips).toHaveLength(2)
+      expect(intro.tips.map((tip) => tip.art)).toEqual(['notifications-bell', 'notifications-toggles'])
+      expect(intro.tips.map((tip) => tip.id)).toEqual(['device', 'choices'])
+      for (const tip of intro.tips) {
+        expect(tip.title).not.toMatch(/^MISSING/)
+        expect(tip.text).not.toMatch(/^MISSING/)
+        expect(tip.title).not.toBe('')
+        expect(tip.text).not.toBe('')
+      }
+      expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
+    })
   }
 
-  it('sends the reading-stats action to Settings with the daily goal row highlighted, Customization to its page and Friends to /friends', () => {
+  it('sends the reading-stats action to Settings with the daily goal row highlighted, Customization to its page, Friends to /friends and Notifications to /profile/notifications', () => {
     expect(featureIntroActionTarget()).toEqual({ path: '/profile/settings', query: { highlight: 'profile.readingGoal' } })
     expect(featureIntroActionTarget(featureIntroIds.homeCustomization)).toEqual({ path: '/profile/customization' })
     expect(featureIntroActionTarget(featureIntroIds.friendsPage)).toEqual({ path: '/friends' })
+    expect(featureIntroActionTarget(featureIntroIds.notifications)).toEqual({ path: '/profile/notifications' })
   })
 
   it('registers every drawing and falls back to null for an unknown art name', () => {
@@ -157,6 +180,8 @@ describe('feature intro copy and art', () => {
       ['friends-reading', 'FeatureIntroArtFriendsReading'],
       ['friends-week', 'FeatureIntroArtFriendsWeek'],
       ['friends-follows', 'FeatureIntroArtFriendsFollows'],
+      ['notifications-bell', 'FeatureIntroArtNotificationsBell'],
+      ['notifications-toggles', 'FeatureIntroArtNotificationsToggles'],
     ] as const) {
       expect(art).toContain(`'${name}': ${component}`)
     }
@@ -176,6 +201,8 @@ describe('feature intro copy and art', () => {
       'FeatureIntroArtFriendsReading.vue',
       'FeatureIntroArtFriendsWeek.vue',
       'FeatureIntroArtFriendsFollows.vue',
+      'FeatureIntroArtNotificationsBell.vue',
+      'FeatureIntroArtNotificationsToggles.vue',
     ]) {
       const drawing = read(`components/shell/${name}`)
       expect(drawing).toContain('viewBox="0 0 76 72"')

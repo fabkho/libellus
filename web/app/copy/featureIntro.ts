@@ -38,6 +38,7 @@ export const featureIntroIds = {
   homeReadingStatsGoal: 'home-reading-stats-goal-2026-12',
   homeCustomization: 'home-customization-2026-12',
   friendsPage: 'friends-page-2026-12',
+  notifications: 'notifications-2027-01',
 } as const
 
 export type FeatureIntroId = (typeof featureIntroIds)[keyof typeof featureIntroIds]
@@ -54,6 +55,7 @@ export const homeFeatureIntroOrder: readonly FeatureIntroId[] = [
   featureIntroIds.homeReadingStatsGoal,
   featureIntroIds.homeCustomization,
   featureIntroIds.friendsPage,
+  featureIntroIds.notifications,
 ]
 
 /** An intro's words in the active language. */
@@ -115,6 +117,30 @@ export function featureIntroCopy(
       closeLabel: t(`${key}.close`),
     }
   }
+  if (id === featureIntroIds.notifications) {
+    const key = 'featureIntro.notifications'
+    return {
+      id,
+      eyebrow: t(`${key}.eyebrow`),
+      title: t(`${key}.title`),
+      tips: [
+        {
+          id: 'device',
+          title: t(`${key}.tips.device.title`),
+          text: t(`${key}.tips.device.text`),
+          art: 'notifications-bell',
+        },
+        {
+          id: 'choices',
+          title: t(`${key}.tips.choices.title`),
+          text: t(`${key}.tips.choices.text`),
+          art: 'notifications-toggles',
+        },
+      ],
+      dismissLabel: t(`${key}.action`),
+      closeLabel: t(`${key}.close`),
+    }
+  }
 
   return {
     id: featureIntroIds.homeReadingStatsGoal,
@@ -132,12 +158,13 @@ export function featureIntroCopy(
 /**
  * Where an intro's primary action lands: Settings with the daily goal row
  * highlighted for the reading-stats intro, Customization for its own intro,
- * and Friends for the Friends page release.
+ * Friends for the Friends page release and Notifications for the notifications release.
  */
 export function featureIntroActionTarget(
   id: FeatureIntroId = featureIntroIds.homeReadingStatsGoal,
 ): { path: string; query?: Record<string, string> } {
   if (id === featureIntroIds.homeCustomization) return { path: '/profile/customization' }
   if (id === featureIntroIds.friendsPage) return { path: '/friends' }
+  if (id === featureIntroIds.notifications) return { path: '/profile/notifications' }
   return rowHighlightLocation('/profile/settings', READING_GOAL_ROW)
 }

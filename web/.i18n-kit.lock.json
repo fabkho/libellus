@@ -3258,6 +3258,46 @@
           "de"
         ]
       },
+      "featureIntro.notifications.action": {
+        "db15ac4915c35b74": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.close": {
+        "38013bd721d807a3": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.eyebrow": {
+        "aab7685123cf4b02": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.tips.choices.text": {
+        "153bd4e5f8518b3d": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.tips.choices.title": {
+        "652c99cd9c798d6c": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.tips.device.text": {
+        "e4769632818a9a55": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.tips.device.title": {
+        "d45c8080e2487898": [
+          "de"
+        ]
+      },
+      "featureIntro.notifications.title": {
+        "aab1e8babbcfad60": [
+          "de"
+        ]
+      },
       "feed.abandoned": {
         "39544c4c681a25ba": [
           "de"

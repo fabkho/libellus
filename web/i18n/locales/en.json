@@ -3187,6 +3187,22 @@
           "text": "Tap following or followers. Hide progress and lists in Settings → Friends → Privacy."
         }
       }
+    },
+    "notifications": {
+      "eyebrow": "Good to know",
+      "title": "Stay in the loop",
+      "close": "Close tips",
+      "action": "Open Notifications",
+      "tips": {
+        "device": {
+          "title": "Turn on for this device",
+          "text": "Off until you tap Enable notifications on this device and allow the browser prompt. On iPhone or iPad, add the app to your Home Screen first."
+        },
+        "choices": {
+          "title": "Choose what you get",
+          "text": "Follow requests, accepted requests, likes on finished books, note replies, buddy invites, buddy replies and the daily reading goal reminder. All start on; switch any off. Pushes carry only a first name, event type and link — never notes, reviews, titles or messages."
+        }
+      }
     }
   },
   "comics": {
