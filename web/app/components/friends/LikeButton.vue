@@ -1,41 +1,50 @@
 <script setup lang="ts">
-// Heart on a finished read (social v2a §3, owner's layout B): icon in row's right column under Want to read, count under it (hidden at 0), lamp-coloured when liked; props only, row wires `toggle` (FriendsLikes, stores/likes.ts).
-// One constant name ("Like Ida’s read of Piranesi") plus `aria-pressed`; count part of same `sr-only` name (aria-label would hide it). Offline/busy `aria-disabled` (offline stays faint, no word); own reads have no heart.
-// Count hangs under icon without taking column room (main.css `icon-action`). `name`/`title` are read owner/Book; test ids `<testid>`, `<testid>.count`.
+// Heart on a finished read (social v2a §3, layout B): the shared UiPulseHeart pill (size 24, the row's compact variant)
+// in the row's right column under Want to read, count beside the glyph (hidden at 0), pop/roll/beat on a like; props
+// only, row wires `toggle`; offline/busy stay `aria-disabled` and keep focus; name social.like.label + count, aria-pressed.
 const props = withDefaults(
-  defineProps<{ count: number; liked?: boolean; offline?: boolean; busy?: boolean; name: string; title: string; testid?: string }>(),
-  { liked: false, offline: false, busy: false, testid: 'feed.like' },
+  defineProps<{ count: number; liked?: boolean; offline?: boolean; busy?: boolean; name: string; title: string; testid?: string; size?: number }>(),
+  { liked: false, offline: false, busy: false, testid: 'feed.like', size: 24 },
 )
 const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
-function press() {
-  if (!props.offline && !props.busy) emit('toggle')
+const blocked = computed(() => props.offline || props.busy)
+// The pill is the idle ink when offline, even on a liked read (the old heart's faint offline state).
+const likedColor = computed(() => (props.offline ? 'var(--color-ink-faint)' : 'var(--color-accent)'))
+
+/** Offline and busy keep focus (`aria-disabled`, not native `disabled`); their clicks never reach PulseHeart. */
+function guard(event: Event) {
+  if (!blocked.value) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+function changed() {
+  if (!blocked.value) emit('toggle')
 }
 </script>
 
 <template>
-  <button
-    type="button"
-    class="icon-action"
-    :class="offline ? 'text-ink-faint' : liked ? 'text-accent-ink' : 'text-ink-faint'"
-    :aria-disabled="offline || busy"
-    :aria-pressed="liked"
-    :data-testid="testid"
-    @click="press"
+  <span
+    class="inline-flex shrink-0 items-center justify-center"
+    @click.capture="guard"
   >
-    <UiIcon
-      name="heart"
-      :size="18"
-      :class="liked && 'fill-current'"
+    <UiPulseHeart
+      :liked="liked"
+      :count="count"
+      :show-count="count > 0"
+      :size="size"
+      :label="t('social.like.label', { name, title })"
+      :liked-color="likedColor"
+      class-name="shrink-0"
+      :aria-disabled="blocked"
+      :data-testid="testid"
+      @change="changed"
     />
+    <!-- Hidden twin for the flows' `<testid>.count` (PulseHeart's own count has no test id); not in the a11y tree. -->
     <span
-      v-if="count > 0"
-      class="figures absolute top-full -mt-xxs text-meta"
-      aria-hidden="true"
+      hidden
       :data-testid="`${testid}.count`"
     >{{ count }}</span>
-    <!-- The button's name, from its content (an aria-label would hide the count): the label, then the count when there is one. -->
-    <span class="sr-only">{{ t('social.like.label', { name, title }) }}<template v-if="count > 0">, {{ t('social.like.count', { count }, count) }}</template></span>
-  </button>
+  </span>
 </template>

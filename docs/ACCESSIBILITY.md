@@ -198,18 +198,19 @@ shimmer stops, the tab bar stays.
   state (`e2e/progress-earlier-day.spec.ts`, `@full`); the platform's own picker (iOS's wheel, Android's calendar) and
   VoiceOver or TalkBack on it were not tried in this change. A day that already has an entry cannot be marked in the picker
   (the platform has no way to); the range line and the effect line say what a day does instead.
-- **The icon column on a friend's Book row** (social v2a: *Want to read* and the heart, `icon-action` in `main.css`,
-  `RowActions`): the owner chose a narrow column at the row's right edge, centred on the cover, over text-sized
-  controls on the line (which could not have a 44 px box without covering the title or the stars). Each icon is drawn at
-  24 × 24 px (`--size-target`, WCAG 2.2 AA 2.5.8) with a touch box (`--size-touch`, the app's own 44 px rule) centred
-  on it sideways. The two icons are a close pair, 4 px apart (the drawn heart is 18 px), and their boxes split at the midpoint
-  between them and reach outward, the bookmark's up and the heart's down, so they never overlap each other; each is
-  44 px wide and, with room (Home's card, the feed; a heart alone in the Readers rows is centred), 44 px tall. On a member's Recently finished row, whose cover is small (`sm`, 60 px tall) and whose height the column must not
-  grow, the boxes stop at the row's own edge (the 8 px padding above and below it), so they are 38 px tall (44 px wide):
-  the boxes of two rows meet at the border and never overlap, and a tap near a title or the stars is not theirs. The
-  name is hidden text (the icon is drawn), and the heart keeps one constant name with `aria-pressed`. Busy and Offline
-  are `aria-disabled`, not `disabled`, so focus stays; the focus ring is the app's (2 px `accentInk`). The heart's count
-  hangs right under the icon, inside its box where the box is tall enough, and is part of the heart's name.
+- **The action column on a friend's Book row** (social v2a: *Want to read* and the `UiPulseHeart` pill, `RowActions`,
+  `LikeButton`, `icon-action` in `main.css`): the owner chose a column at the row's right edge, centred on the cover, over
+  text-sized controls on the line (which could not have a 44 px box without covering the title or the stars). The
+  column is 24 px wide without the heart and 56 px around the pill (a two-digit count still fits); its height is at
+  least the cover's (`sm` 60 px) and grows to the pair's 72 px (bookmark 24 + gap 4 + the heart's 44 px box). *Want to
+  read* is drawn at 24 × 24 px (`--size-target`, WCAG 2.2 AA 2.5.8) with its 44 px touch box (`--size-touch`) reaching
+  up outward and down to the gap's midpoint. The heart is `UiPulseHeart` (24 px glyph, idle outline, liked fill, count
+  beside it only above 0, pop / pill beat / count roll on a pointer like): its own button is at least a 44 px box on a
+  coarse pointer (and on fine pointers the pill itself is the target, 24 + 4 + 44 from the midpoint down), so the two
+  targets never overlap; a heart alone in the Readers rows is centred in the 56 px column. The bookmark's name is hidden
+  text; the heart's name is `social.like.label` plus the count when above 0, with `aria-pressed`. Busy and Offline are
+  `aria-disabled`, not native `disabled`, so focus stays and the tap is ignored; the focus ring is the app's (2 px
+  `accentInk`). Offline the heart faints to the idle ink even when she liked it; a refusal shows the row's alert.
 - **Regal's row and Stack** (the owner's shelf) are accessible since fabkho/regal#79: the row's
   scroller is a `region`, both render their own hidden Book list (`accessible-list`, one button for
   each Book), a Book taken out is a `role="dialog"` (modal when the row breaks out; named "{title}

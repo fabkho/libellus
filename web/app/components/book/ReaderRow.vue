@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One reader on a Book's page (social v2a, contract §1.5): the member she follows who holds this work, in her most relevant state — avatar and name (both open `/friends/<id>`), state and day ("Finished · 3 Oct", "Reading · 2 Oct", "Put down · 30 Sep", "Wants to read · 1 Oct") with her stars when shown, and her review in serif italic folded at four lines (FriendsMemberReview), or behind *Show anyway* for spoiler-flagged reviews when the caller has not finished this work.
-// A finished read with a review carries the heart alone in the shared right-edge icon column (FriendsRowActions `cover="avatar"`, as tall as the avatar; no column otherwise). No *Want to read*: the Book's page has its own add. Props: `reader` (BookReader), `title` (for the heart's label), `testid` (`<testid>` row, `<testid>.like` heart).
+// A finished read with a review carries the UiPulseHeart pill alone in the shared right-edge action column (FriendsRowActions `cover="avatar"`, 56 px wide, at least as tall as the avatar; no column otherwise). No *Want to read*: the Book's page has its own add. Props: `reader` (BookReader), `title` (for the heart's label), `testid` (`<testid>` row, `<testid>.like` heart).
 import type { BookReader } from '~/data/social'
 import { likeable } from '~/utils/likes'
 import { readerStateKey } from '~/utils/bookReaders'
