@@ -26,6 +26,30 @@ patch('AndroidManifest.xml', [
   // The share target's file filter ".epub" is an extension; Bubblewrap copies it into the intent filter as a MIME
   // type and the install fails with MalformedMimeTypeException. application/epub+zip stays.
   ['<data android:mimeType=".epub" />', '<!-- no ".epub" here: an extension is not a MIME type -->'],
+  // "Open with BetterReads": an EPUB opened from Files, Downloads or a file manager (VIEW of its
+  // content:// URI). LauncherActivity turns it into the share intent before the library sees it
+  // (overlay/java/LauncherActivity.java, isEbookView); the site takes files in through /share only.
+  [
+    `            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">`,
+    `            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/epub+zip" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">`,
+  ],
   // Chrome's notification delegation starts the permission request through a PendingIntent that
   // our DelegationService builds for our own activity; the library's 2.8.0 handler/activity has
   // the pre-fix status logic (docs/ANDROID.md, "Building"). Replace Bubblewrap's declaration.

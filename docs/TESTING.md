@@ -221,6 +221,19 @@ every reload and restart, phase 0) and taps *Scan*: Chrome's *Allow* dialog come
 you"; the folder handle read back from IndexedDB after a reload, `queryPermission` `prompt`, one *Allow*
 tap, the scan of `Books` (a file in `Classics/` among them) "3 ebooks · 3 linked".
 
+The **Open with BetterReads** filter (`docs/ANDROID.md`, "The shell's choices") is checked on the
+emulator with a debug build (`cd android && … ./gradlew assembleDebug`; uninstall the release app
+first, the signatures differ), an EPUB pushed to `Download/` and:
+
+```sh
+adb shell cmd package query-activities --brief -a android.intent.action.VIEW -d content://example/doc -t application/epub+zip   # lists de.betterreads.app
+adb shell am start -a android.intent.action.VIEW -d "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fpg2701.epub" -t application/epub+zip --grant-read-uri-permission -n de.betterreads.app/.LauncherActivity
+```
+
+The app opens at `/share` (signed in) or at `/sign-in` with the file in the `libellus-shared-ebooks`
+cache and `libellus.pendingShare` kept (signed out; Chrome DevTools over `adb forward tcp:9333
+localabstract:chrome_devtools_remote`).
+
 **The reader (#131 phase 2)** is checked by hand on a phone, as nothing automated holds a finger
 on a page: Read now on a Book with its ebook here (iOS Safari and Chrome on Android); a tap at
 either edge turns, a swipe turns (Classic), a tap in the middle brings the capsule; a long press
