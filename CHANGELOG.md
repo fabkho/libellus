@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.85.0](https://github.com/fabkho/libellus/compare/v1.84.0...v1.85.0) (2027-01-01)
+
+
+### Features
+
+* **notifications:** A one-time "Good to know" intro on Home introduces notifications and takes you straight to Settings → Notifications, where you turn them on for this device and choose what you get.
+* **library:** When you add a book straight as Finished, you can now enter the page count of your copy right there — no need to edit the reading log afterwards.
+
+
+### Fixes
+
+* **notifications:** Notifications now show the sender's full display name instead of cutting it off at the first space (e.g. "Mr. …" stays whole).
+* **notifications:** On Android, turning on notifications now opens Android's own permission prompt; after one "Don't allow" you can try again, and the Notifications screen no longer flips back to Enable or says blocked after the permission was allowed.
+* **notifications:** The enable/disable button on the Notifications screen now fits narrow phones and large text without overflowing.
+* **friends:** "Reading this week" now includes books finished that day even when no pages were logged on the finish day.
+* **book-sheet:** Opening a book whose cover is not cached yet no longer flickers or jumps, and swiping between books no longer flashes a dark shadow behind the cover.
+* **book-sheet:** The Collections row on the book sheet is now tappable anywhere, and the duplicate collection chips underneath are gone.
+* **library:** Pinned year headings in Finished now have a soft blur above them so scrolling books no longer show behind the status bar, while the year and count stay below it.
+
 ## [1.84.0](https://github.com/fabkho/libellus/compare/v1.83.2...v1.84.0) (2027-01-01)
 
 
