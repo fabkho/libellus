@@ -8,17 +8,18 @@
  * `verify_jwt` is off (supabase/config.toml): the function checks the caller itself (handler.ts).
  *
  *   BUDDY_VOICE_SWEEP_TOKEN    the bearer the database's kick carries (its Vault twin `buddy_voice_sweep_token`)
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   provided by the runtime
+ *   SUPABASE_URL, SUPABASE_SECRET_KEYS (legacy SUPABASE_SERVICE_ROLE_KEY)   provided by the runtime
  */
 import { createClient } from '@supabase/supabase-js'
 import { createHandler } from './handler.ts'
 import { BUCKETS, itemsOf, removeFromBuckets, sweep } from './sweep.ts'
+import { secretKey } from '../_shared/keys.ts'
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null
 
 const url = env('SUPABASE_URL')
-const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('buddy-voice-sweep needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+if (!url || !serviceKey) throw new Error('buddy-voice-sweep needs SUPABASE_URL and a secret key')
 
 const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

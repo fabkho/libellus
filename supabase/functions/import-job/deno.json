@@ -7,8 +7,8 @@
     ]
   },
   "imports": {
-    "@std/assert": "jsr:@std/assert@1",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "@std/assert": "jsr:@std/assert@1.0.19",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.1",
     "papaparse": "npm:papaparse@^5.7.0",
     "thumbhash": "npm:thumbhash@^0.1.1"
   },

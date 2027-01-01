@@ -14,10 +14,12 @@ import { createGoodreads, userAgent } from './client.ts'
 import type { GoodreadsAnswer } from './goodreads.ts'
 import { BUCKETS, type CacheKey, type CachedAnswer, createHandler } from './handler.ts'
 import { createCallerCheck } from '../_shared/caller.ts'
+import { secretKey, secretKeys } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('goodreads-rating needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+const serviceKeys = secretKeys()
+if (!url || !serviceKey) throw new Error('goodreads-rating needs SUPABASE_URL and a secret key')
 
 const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -90,7 +92,7 @@ const handler = createHandler({
   goodreads: createGoodreads({ fetch: (input, init) => fetch(input, init), userAgent: userAgent(Deno.env.get('LIBELLUS_SITE_URL')) }),
   // The service role on `apikey` (production's `sb_secret_…` key) or as the bearer token, else a member: _shared/caller.ts.
   authorize: createCallerCheck({
-    serviceKey,
+    serviceKey: serviceKeys,
     async member(token) {
       const { data, error } = await supabase.auth.getUser(token)
       return !error && data.user ? data.user.id : null

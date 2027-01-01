@@ -12,10 +12,11 @@
  * `supabase status`; never from a dotenv file.
  */
 import { createClient } from '@supabase/supabase-js'
+import { secretKey } from '../_shared/keys.ts'
 
 const email = Deno.args[0]
 const url = Deno.env.get('SUPABASE_URL')
-const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+const key = secretKey()
 if (!email || !url || !key) {
   console.error('usage: SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… deno run --allow-net --allow-env warm_library.ts <email>')
   Deno.exit(2)

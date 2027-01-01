@@ -125,7 +125,7 @@ title, `og:title`, `og:description` (what she is reading, her year, her Rating, 
 review she shared), `og:url`, `og:image` and its size, `twitter:card`, and `noindex, nofollow`.
 
 - It reads what it says from the two public database functions `public_reading_page` and
-  `public_book_card` with the **anon key** — exactly what the app reads — out of
+  `public_book_card` with the **publishable key** — exactly what the app reads — out of
   `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_ANON_KEY` (production only; a preview
   deployment has neither, so the shell goes out untouched). `null` from the database (the page is
   off, the link was renewed, the Book is not published) is a **404**, with the shell all the same,
@@ -168,8 +168,8 @@ own per-address and global limits apply to the reporter. Every report is reduced
 directive, the blocked origin or keyword and the page's path (no query, fragment, credentials,
 full URL, referrer, source file, sample or origin policy; follow, buddy-read and reading-page
 tokens are masked as in the app's error log), and identical reports in one batch are folded into
-one `p_count`. The scrubbed rows are written through `public.log_client_error` with **the anon
-key** and `kind = 'csp'` (no service-role key, no new setting). It reads the same production-only
+one `p_count`. The scrubbed rows are written through `public.log_client_error` with **the publishable
+key** and `kind = 'csp'` (no secret key, no new setting). It reads the same production-only
 `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_ANON_KEY` as `/r/`; a preview has neither,
 so reports are accepted and dropped quietly. Nothing is logged or stored raw. The policy is still
 `Content-Security-Policy-Report-Only`: enforcement is the later rename in issue #142, after a
@@ -295,7 +295,7 @@ object, and **a bucket that is not bound yet** are a 404 with `no-store`. Who ma
 `supabase/functions/reading-page-og/` (its README has the details) draws the 1200×630 PNG behind
 `…/og.png`: satori lays the image out, resvg rasterises it, the fonts are latin subsets bundled
 with the function, and the covers are fetched with a short timeout. It asks the same two public
-database functions with the anon key and answers 404 for a token that leads nowhere.
+database functions with the publishable key and answers 404 for a token that leads nowhere.
 
 It is a Supabase edge function and not the Pages Function in front of it because a render costs
 about a hundred milliseconds of CPU: Pages Functions on the Workers free plan get roughly ten

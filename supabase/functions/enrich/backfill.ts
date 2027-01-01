@@ -19,10 +19,11 @@ import { createHandler } from './handler.ts'
 import { createHttp, userAgent } from './http.ts'
 import { createSources } from './sources.ts'
 import { createSupabaseStore } from './store.ts'
+import { secretKey } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('backfill needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+if (!url || !serviceKey) throw new Error('backfill needs SUPABASE_URL and a secret key')
 const args = Deno.args.filter((a) => !a.startsWith('--'))
 const email = args[0] ?? null
 const queue = !Deno.args.includes('--no-queue')

@@ -9,9 +9,10 @@
  * decides whether it still does.
  */
 import { createHandler } from './handler.ts'
+import { publishableKey } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-if (!url || !anonKey) throw new Error('reading-page-og needs SUPABASE_URL and SUPABASE_ANON_KEY')
+const anonKey = publishableKey()
+if (!url || !anonKey) throw new Error('reading-page-og needs SUPABASE_URL and a publishable key')
 
 Deno.serve(createHandler({ supabaseUrl: url, anonKey }))

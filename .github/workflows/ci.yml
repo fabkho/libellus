@@ -163,20 +163,24 @@ jobs:
             regal:
               - *ci
               - 'supabase/functions/regal-export/**'
+              - 'supabase/functions/_shared/**'
               - 'web/app/data/export/**'
             og:
               - *ci
               - 'supabase/functions/reading-page-og/**'
+              - 'supabase/functions/_shared/**'
               - 'web/app/utils/previewText.ts'
             enrich:
               - *ci
               - 'supabase/functions/enrich/**'
+              - 'supabase/functions/_shared/**'
               - 'supabase/functions/catalogue-check/**'
               - 'web/app/data/enrich/genres.ts'
               - 'web/app/data/entities.ts'
             invite:
               - *ci
               - 'supabase/functions/waitlist-invite/**'
+              - 'supabase/functions/_shared/**'
               - 'design/emails/**'
             importjob:
               - *ci
@@ -289,7 +293,7 @@ jobs:
       # change needs `--yes` (docs/TESTING.md, "The Supabase CLI"). Pinned: "latest" resolves via the
       # GitHub API and gets rate-limited. `SUPABASE_ENV` keeps the CLI from reading a `.env.development`
       # file into its config in CI (v3: env beats config.toml; there is none here today, this keeps it so).
-      SUPABASE_CLI: 3.5.0
+      SUPABASE_CLI: 3.8.0
       SUPABASE_ENV: ci
       # The stack's images come from GitHub's registry, not the CLI's default (public.ecr.aws),
       # which throttled parallel pulls ("toomanyrequests: Rate exceeded"). See docs/TESTING.md.

@@ -5,6 +5,7 @@
  * and the shared secret is not accepted at all unless it is at least 32 characters.
  */
 
+import { bearerToken, presentsServiceKey } from '../_shared/caller.ts'
 export const MIN_TOKEN_LENGTH = 32
 
 const encoder = new TextEncoder()
@@ -27,14 +28,11 @@ export function usableToken(token: string | null | undefined): string | null {
   return trimmed.length >= MIN_TOKEN_LENGTH ? trimmed : null
 }
 
-export function createAuthorize(serviceKey: string, checkToken: string | null): (request: Request) => Promise<boolean> {
+export function createAuthorize(serviceKey: string | readonly string[], checkToken: string | null): (request: Request) => Promise<boolean> {
   return async (request) => {
-    const given = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
+    if (await presentsServiceKey(request, serviceKey)) return true
+    const given = bearerToken(request)
     if (!given) return false
-    const [service, shared] = await Promise.all([
-      sameSecret(given, serviceKey),
-      checkToken === null ? Promise.resolve(false) : sameSecret(given, checkToken),
-    ])
-    return service || shared
+    return checkToken !== null && (await sameSecret(given, checkToken))
   }
 }
