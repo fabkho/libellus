@@ -20,8 +20,8 @@ grant execute on function public.add_manual_book(text,text[],text,integer,entry_
 grant execute on function public.add_manual_book(text,text[],text,integer,entry_status,date,date,integer,text,boolean) to service_role;
 grant execute on function public.add_to_collection(uuid,jsonb) to authenticated;
 grant execute on function public.add_to_collection(uuid,jsonb) to service_role;
-grant execute on function public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean) to authenticated;
-grant execute on function public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean) to service_role;
+grant execute on function public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean,integer) to authenticated;
+grant execute on function public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean,integer) to service_role;
 grant execute on function public.admit_user(uuid,jsonb) to service_role;
 grant execute on function public.answer_buddy_invite(uuid,boolean) to authenticated;
 grant execute on function public.answer_buddy_invite(uuid,boolean) to service_role;

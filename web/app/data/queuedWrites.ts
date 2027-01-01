@@ -182,6 +182,13 @@ export function applyWrite(entry: LibraryEntry | null, write: QueuedWrite): Libr
     if (entry) return 'already_in_library'
     if (!write.book || !write.creates?.entry_id) return 'book_invalid'
     const status = (text(args.p_status) ?? 'want_to_read') as EntryStatus
+    const hasPageCount = args.p_page_count !== null && args.p_page_count !== undefined
+    const pageTotal = number(args.p_page_count)
+    if (hasPageCount) {
+      if (pageTotal === null || !Number.isInteger(pageTotal) || pageTotal < 1 || pageTotal > 99999) return 'progress_invalid'
+      if (status !== 'finished') return 'session_invalid'
+    }
+    const pageCountOverride = hasPageCount && pageTotal !== write.book.pageCount ? pageTotal : null
     const sessionId = write.creates.session_id ?? `${write.creates.entry_id}-read`
     const latestSession =
       status === 'reading'
@@ -196,7 +203,7 @@ export function applyWrite(entry: LibraryEntry | null, write: QueuedWrite): Libr
               reviewSpoilers: spoilers(args),
             })
           : null
-    return { id: write.creates.entry_id, status, addedAt: queuedAt, book: write.book, pageCountOverride: null, readAs: null, hidden: false, latestSession }
+    return { id: write.creates.entry_id, status, addedAt: queuedAt, book: write.book, pageCountOverride, readAs: null, hidden: false, latestSession }
   }
   if (!entry) return 'entry_not_found'
 

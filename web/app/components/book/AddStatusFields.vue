@@ -1,12 +1,24 @@
 <script setup lang="ts">
 // Status and dates for both Add sheets (issue #9): Want to read (none), Currently reading (start), Finished (optional start, end, optional quarter-star Rating and review).
 // Days are the member's own, never future, end never before start. `v-model` is AddDraft (data/library.ts).
-// `testid` prefixes controls: `.status.<status>`, `.started`, `.ended`, `.rating`, `.review`, `.spoilers` (with review), `.clearStarted`; the sheet shows the error and runs the action.
+// `testid` prefixes controls: `.status.<status>`, `.started`, `.ended`, `.pageCount`, `.rating`, `.review`, `.spoilers` (with review), `.clearStarted`; the sheet shows the error and runs the action.
+import { PAGE_CEILING } from '~/data/progress'
 import { REVIEW_MAX_LENGTH, chooseAddStatus, type AddDraft } from '~/data/library'
 import { ADDABLE_STATUSES } from '~/stores/library'
 
 const draft = defineModel<AddDraft>({ required: true })
-const props = defineProps<{ testid: string; error?: string | null; busy?: boolean }>()
+const props = withDefaults(
+  defineProps<{
+    testid: string
+    error?: string | null
+    busy?: boolean
+    /** The edition's own page count, for the finished field's hint; null when unknown. */
+    editionPageCount?: number | null
+    /** The Manual sheet's own Pages field is the count; it hides this finished-read override. */
+    showPageCount?: boolean
+  }>(),
+  { showPageCount: true },
+)
 
 const { t } = useI18n()
 const { relativeDay } = useDays()
@@ -17,12 +29,22 @@ const dayError = computed(() =>
   ['date_invalid', 'date_in_future', 'ended_before_started'].includes(props.error ?? ''),
 )
 const reviewId = useId()
+const pageCountId = useId()
+const pageCountError = computed(() => (props.error === 'progress_invalid' ? t('add.pageCountInvalid') : null))
+const pageCountHint = computed(() =>
+  props.editionPageCount ? t('add.pageCountHint', { count: props.editionPageCount }) : t('add.pageCountHintNone'),
+)
+
+/** Keeps the field text (a `type="number"` input emits numbers): '' follows the edition's count. */
+function typedPageCount(value: string | number | null | undefined) {
+  draft.value.pageCount = value === null || value === undefined ? '' : String(value)
+}
 
 function choose(status: AddDraft['status']) {
   chooseAddStatus(draft.value, status, isoDay())
 }
-</script>
 
+</script>
 <template>
   <p class="eyebrow mx-xs mt-sm mb-ms">
     {{ t('add.statusLabel') }}
@@ -118,6 +140,30 @@ function choose(status: AddDraft['status']) {
         >
           {{ t('add.clearStarted') }}
         </button>
+      </div>
+
+      <div
+        v-if="showPageCount"
+        class="mt-lg"
+      >
+        <!-- Her own page count for this read (as in Edit read): the edition's count is the shared Book's and is never written; a count equal to it is stored as none. -->
+        <UiField
+          :id="pageCountId"
+          :model-value="draft.pageCount"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          :max="PAGE_CEILING"
+          autocomplete="off"
+          :label="t('add.pageCount')"
+          :hint="pageCountHint"
+          :error="pageCountError"
+          :error-testid="`${testid}.pageCountError`"
+          :disabled="busy"
+          class="figures"
+          :data-testid="`${testid}.pageCount`"
+          @update:model-value="typedPageCount"
+        />
       </div>
 
       <UiRatingInput

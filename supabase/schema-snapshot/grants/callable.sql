@@ -245,7 +245,7 @@ public.add_book_chapters(uuid,integer)  anon=no  authenticated=yes  security_def
 public.add_first_session(uuid,entry_status,date,date,integer,text,boolean)  anon=no  authenticated=no  security_definer=yes
 public.add_manual_book(text,text[],text,integer,entry_status,date,date,integer,text,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.add_to_collection(uuid,jsonb)  anon=no  authenticated=yes  security_definer=yes
-public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean)  anon=no  authenticated=yes  security_definer=yes
+public.add_to_library(jsonb,entry_status,date,date,integer,text,boolean,integer)  anon=no  authenticated=yes  security_definer=yes
 public.admit_user(uuid,jsonb)  anon=no  authenticated=no  security_definer=yes
 public.answer_buddy_invite(uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.answer_request(uuid,boolean)  anon=no  authenticated=yes  security_definer=yes

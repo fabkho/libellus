@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bookKey, type Book, type BookFormat, type BookSnapshot } from './books.ts'
 import type { ReadAs } from './readAs.ts'
 import { ratingFromRow, type GoodreadsRow } from './goodreads.ts'
-import { NO_PROGRESS, type ProgressValue } from './progress.ts'
+import { NO_PROGRESS, ownTotal, PAGE_CEILING, type ProgressValue } from './progress.ts'
 import { dayFromRow, type ProgressDay, type ProgressDayRow } from './progressDays.ts'
 import { isNoAnswer } from './network.ts'
 import { allPages, uniqueById } from './paging.ts'
@@ -257,32 +257,53 @@ export type AddWith = {
   review?: string | null
   /** The review contains spoilers (social v2a); only with a review. */
   reviewSpoilers?: boolean
+  /** Her own page count for a finished read (owner request); null/undefined follows the edition's. */
+  pageCount?: number | null
 }
 
 /**
  * What the Add sheets collect before anything is sent: the Status and the
  * choices that go with it. Days are `YYYY-MM-DD` or '' (not chosen); `rating`
- * is quarters, 1–20, or null (unrated).
+ * is quarters, 1–20, or null (unrated); `pageCount` is the field's text as
+ * typed ('' follows the edition's count), so a number input cannot cast it.
  */
 export type AddDraft = {
   status: EntryStatus
   startedOn: string
   endedOn: string
+  pageCount: string
   rating: number | null
   review: string
   reviewSpoilers: boolean
 }
 
-/** A new draft: Want to read, nothing else chosen. */
-export function newAddDraft(): AddDraft {
-  return { status: 'want_to_read', startedOn: '', endedOn: '', rating: null, review: '', reviewSpoilers: false }
+/** A new draft: Want to read, nothing else chosen; an edition's page count prefills the finished field when known. */
+export function newAddDraft(editionPageCount: number | null = null): AddDraft {
+  return {
+    status: 'want_to_read',
+    startedOn: '',
+    endedOn: '',
+    pageCount: editionPageCount && editionPageCount > 0 ? String(editionPageCount) : '',
+    rating: null,
+    review: '',
+    reviewSpoilers: false,
+  }
+}
+
+/** What the page-count field's text is: none (blank), a whole count 1…99999, or invalid. */
+function addPageCountOf(text: string | undefined): number | null | 'invalid' {
+  const trimmed = (text ?? '').trim()
+  if (!trimmed) return null
+  if (!/^\d+$/.test(trimmed)) return 'invalid'
+  const count = Number(trimmed)
+  return count >= 1 && count <= PAGE_CEILING ? count : 'invalid'
 }
 
 /**
  * Chooses a Status on a draft and gives it the days that Status starts with:
  * Currently reading started `today`; Finished ended `today`, with no start
- * (a past read often has none). The Rating and review stay, so a second
- * thought does not lose them.
+ * (a past read often has none). The Rating, review and page count stay, so a
+ * second thought does not lose them.
  */
 export function chooseAddStatus(draft: AddDraft, status: EntryStatus, today: string): void {
   if (draft.status === status) return
@@ -295,10 +316,12 @@ export function chooseAddStatus(draft: AddDraft, status: EntryStatus, today: str
 export function addWithFromDraft(draft: AddDraft): AddWith {
   if (draft.status === 'reading') return { status: 'reading', startedOn: draft.startedOn }
   if (draft.status === 'finished') {
+    const pageCount = addPageCountOf(draft.pageCount)
     return {
       status: 'finished',
       startedOn: draft.startedOn,
       endedOn: draft.endedOn,
+      ...(typeof pageCount === 'number' ? { pageCount } : {}),
       rating: draft.rating,
       review: draft.review,
       reviewSpoilers: draft.reviewSpoilers,
@@ -308,9 +331,11 @@ export function addWithFromDraft(draft: AddDraft): AddWith {
 }
 
 /**
- * What is wrong with the draft's days, before anything is sent: a missing or
- * malformed day, one after `today` (the member's own), an end before the
- * start. The database refuses the same, and is the authority.
+ * What is wrong with the draft's days and page count, before anything is sent:
+ * a missing or malformed day, one after `today` (the member's own), an end
+ * before the start, or a page count that is not a whole number 1…99999
+ * (`progress_invalid`, the database's refusal). The database refuses the same,
+ * and is the authority.
  */
 export function checkAddDraft(draft: AddDraft, today: string): LibraryErrorCode | null {
   const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day)
@@ -322,18 +347,28 @@ export function checkAddDraft(draft: AddDraft, today: string): LibraryErrorCode 
     if (!isDay(draft.endedOn) || (draft.startedOn && !isDay(draft.startedOn))) return 'date_invalid'
     if (draft.endedOn > today || draft.startedOn > today) return 'date_in_future'
     if (draft.startedOn && draft.endedOn < draft.startedOn) return 'ended_before_started'
+    if (addPageCountOf(draft.pageCount) === 'invalid') return 'progress_invalid'
   }
   return null
 }
 
-/** `AddWith` as the trailing arguments of `add_to_library` and `add_manual_book`. */
-export function addWithArguments({ status = 'want_to_read', startedOn, endedOn, rating, review, reviewSpoilers }: AddWith) {
+/**
+ * `AddWith` as the trailing arguments of `add_to_library` (and `add_manual_book`'s
+ * shared fields). `editionCount` is the edition's page count when known: a total
+ * equal to it is stored as no override, and a blank one sends none at all.
+ */
+export function addWithArguments(
+  { status = 'want_to_read', startedOn, endedOn, rating, review, reviewSpoilers, pageCount }: AddWith,
+  editionCount: number | null = null,
+) {
+  const override = ownTotal(pageCount ?? null, editionCount)
   return {
     p_status: status,
     p_started_on: startedOn || null,
     p_ended_on: endedOn || null,
     p_rating: rating ?? null,
     p_review: review || null,
+    ...(override !== null ? { p_page_count: override } : {}),
     ...spoilerArguments(review, reviewSpoilers),
   }
 }
@@ -867,7 +902,7 @@ export function createLibrary(client: SupabaseClient, { online = () => true, que
     if (!online()) return OFFLINE
     const made = await catalogued(book)
     if (!made) return { data: null, error: 'unknown' }
-    const added = await client.rpc('add_to_library', { p_book: bookToRow(made), ...addWithArguments(options) })
+    const added = await client.rpc('add_to_library', { p_book: bookToRow(made), ...addWithArguments(options, made.pageCount) })
     if (isNoAnswer(added)) return (await queueAdd(book, options)) ?? OFFLINE
     if (added.error) return { data: null, error: mapLibraryError(added.error) }
     // The function returns the entry; the Book comes with it in a second read
@@ -901,7 +936,7 @@ export function createLibrary(client: SupabaseClient, { online = () => true, que
     const creates = { entry_id: localId(), session_id: localId() }
     const write: QueuedWrite = {
       action: 'add_to_library',
-      args: { p_book: bookToRow(known), ...addWithArguments(options) },
+      args: { p_book: bookToRow(known), ...addWithArguments(options, known.pageCount) },
       about: known.title,
       queuedAt: new Date().toISOString(),
       book: known,

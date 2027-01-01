@@ -51,14 +51,14 @@ async function add() {
       <BookAddStatusFields
         v-model="library.addDraft"
         testid="add"
+        :edition-page-count="book.pageCount"
         :error="library.addError"
         :busy="library.addBusy"
       />
 
       <p
-        v-if="library.addError"
+        v-if="library.addError && library.addError !== 'progress_invalid'"
         class="mt-ms px-xs text-caption text-error"
-        role="alert"
         data-testid="add.error"
       >
         {{ t(`library.error.${library.addError}`) }}

@@ -44,7 +44,8 @@ begin
         p_ended_on   => (v_args ->> 'p_ended_on')::date,
         p_rating     => (v_args ->> 'p_rating')::integer,
         p_review     => v_args ->> 'p_review',
-        p_review_spoilers => coalesce((v_args ->> 'p_review_spoilers')::boolean, false)
+        p_review_spoilers => coalesce((v_args ->> 'p_review_spoilers')::boolean, false),
+        p_page_count => (v_args ->> 'p_page_count')::integer
       );
       select s.id into v_first from public.latest_session(v_entry) s;
       v_result := jsonb_strip_nulls(jsonb_build_object('entry_id', v_entry.id, 'session_id', v_first));
