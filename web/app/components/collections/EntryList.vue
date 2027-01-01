@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A Collection's Books in her order (D's collection): numbered rows with cover, serif title, author, Status and a grip (a button; arrows and Home/End move, a live region announces). Dragging lifts 1:1 and others glide over `quick`, holding lifts too, and tapping opens the Book (physics in composables/useDragReorder.ts). With `sorted` rows are not for moving: no grip, holding does nothing.
 import type { LibraryEntry } from '~/data/library'
+import { useCollectionListMotion } from '~/composables/useCollectionListMotion'
 import { offsetsFor, useDragReorder } from '~/composables/useDragReorder'
 import { useBookStore } from '~/stores/book'
 import { useCollectionsStore } from '~/stores/collections'
@@ -25,7 +26,9 @@ const announcement = ref('')
 
 // ------------------------------------------------------------------- drag
 
-const list = useTemplateRef<HTMLOListElement>('list')
+const group = useTemplateRef<{ $el: HTMLOListElement }>('group')
+const list = computed(() => group.value?.$el)
+const { enterRow, leaveRow, clearRow } = useCollectionListMotion(list, () => props.entries.map(entry => entry.id).join())
 
 /**
  * Each row's layout top and height in page coordinates, ignoring the drag's transforms: the `<ol>`'s
@@ -35,10 +38,10 @@ function rowRects() {
   const listEl = list.value
   if (!listEl) return []
   const top = listEl.getBoundingClientRect().top + window.scrollY
-  return [...listEl.querySelectorAll<HTMLElement>(':scope > li')].map((row) => ({
-    top: top + row.offsetTop,
-    height: row.offsetHeight,
-  }))
+  // A leaving row still occupies space but is no longer in the order the grip moves.
+  return [...listEl.querySelectorAll<HTMLElement>(':scope > li')]
+    .filter(row => !row.inert)
+    .map(row => ({ top: top + row.offsetTop, height: row.offsetHeight }))
 }
 
 const { drag, settling, still, gripDown, rowDown, contextmenu, clickCapture, rowTouchmove } = useDragReorder({
@@ -117,19 +120,26 @@ async function onKeydown(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div>
-    <ol
-      ref="list"
+  <div class="arrive">
+    <UiListMotion
+      ref="group"
+      tag="ol"
+      still
       class="relative list-none"
       :class="(drag || still) && 'select-none'"
       data-testid="collection.entries"
+      @enter="enterRow"
+      @after-enter="clearRow"
+      @enter-cancelled="clearRow"
+      @leave="leaveRow"
+      @after-leave="clearRow"
+      @leave-cancelled="clearRow"
     >
       <li
         v-for="(entry, index) in entries"
         :key="entry.id"
-        class="row relative flex items-center gap-ms rounded-md pl-sm"
+        class="row relative rounded-md"
         :class="[
-          sorted && 'pr-sm',
           drag?.index === index && 'lifted',
           drag && drag.index !== index && 'making-room',
           drag?.index === index && settling && 'settling',
@@ -142,65 +152,72 @@ async function onKeydown(event: KeyboardEvent, index: number) {
         @click.capture="clickCapture"
         @contextmenu="contextmenu"
       >
-        <BookLink
-          :to="`/book/${entry.book.id}`"
-          origin="standard"
-          class="flex min-w-0 flex-1 items-center gap-ms py-sm"
-          data-testid="collection.entryLink"
-          @press="books.prefetch(entry.book.id)"
-        >
-          <span
-            class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint"
-            aria-hidden="true"
-          >{{ place(index) }}</span>
-          <UiBookCover
-            decorative
-            :title="entry.book.title"
-            :authors="entry.book.authors"
-            v-bind="coverImage(entry.book, 'xs', coverHosts)"
-            :thumbhash="entry.book.coverThumbhash"
-            :colors="entry.book.coverColors"
-            size="xs"
-            :eager="index < 10"
-          />
-          <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-            <span
-              class="book-title title-wrap text-body-large"
-              data-testid="collection.entryTitle"
-            >{{ entry.book.title }}</span>
-            <span class="flex min-w-0 items-center gap-sm text-caption text-ink-muted">
-              <span class="truncate">{{ authorsOf(entry) }}</span>
+        <div class="track">
+          <div
+            class="surface relative flex items-center gap-ms rounded-md pl-sm"
+            :class="sorted && 'pr-sm'"
+          >
+            <BookLink
+              :to="`/book/${entry.book.id}`"
+              origin="standard"
+              class="book flex min-w-0 flex-1 items-center gap-ms py-sm"
+              data-testid="collection.entryLink"
+              @press="books.prefetch(entry.book.id)"
+            >
               <span
-                class="dot shrink-0"
+                class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint"
                 aria-hidden="true"
+              >{{ place(index) }}</span>
+              <UiBookCover
+                decorative
+                :title="entry.book.title"
+                :authors="entry.book.authors"
+                v-bind="coverImage(entry.book, 'xs', coverHosts)"
+                :thumbhash="entry.book.coverThumbhash"
+                :colors="entry.book.coverColors"
+                size="xs"
+                :eager="index < 10"
               />
-              <span
-                class="shrink-0"
-                :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'"
-              >{{ t(`status.${entry.status}`) }}</span>
-            </span>
-          </span>
-        </BookLink>
-        <button
-          v-if="!sorted"
-          type="button"
-          class="grip flex size-(--size-touch) shrink-0 items-center justify-center rounded-pill disabled:opacity-50"
-          :class="drag?.index === index ? 'text-ink' : 'text-ink-ghost'"
-          :aria-label="t('collection.move', { title: entry.book.title })"
-          :aria-describedby="hintId"
-          data-grip
-          data-testid="collection.grip"
-          @pointerdown="gripDown($event, index)"
-          @keydown="onKeydown($event, index)"
-          @click.prevent
-        >
-          <UiIcon
-            name="grip"
-            :size="18"
-          />
-        </button>
+              <span class="flex min-w-0 flex-1 flex-col gap-xxs">
+                <span
+                  class="book-title title-wrap text-body-large"
+                  data-testid="collection.entryTitle"
+                >{{ entry.book.title }}</span>
+                <span class="flex min-w-0 items-center gap-sm text-caption text-ink-muted">
+                  <span class="truncate">{{ authorsOf(entry) }}</span>
+                  <span
+                    class="dot shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="shrink-0"
+                    :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'"
+                  >{{ t(`status.${entry.status}`) }}</span>
+                </span>
+              </span>
+            </BookLink>
+            <button
+              v-if="!sorted"
+              type="button"
+              class="grip flex size-(--size-touch) shrink-0 items-center justify-center rounded-pill disabled:opacity-50"
+              :class="drag?.index === index ? 'text-ink' : 'text-ink-ghost'"
+              :aria-label="t('collection.move', { title: entry.book.title })"
+              :aria-describedby="hintId"
+              data-grip
+              data-testid="collection.grip"
+              @pointerdown="gripDown($event, index)"
+              @keydown="onKeydown($event, index)"
+              @click.prevent
+            >
+              <UiIcon
+                name="grip"
+                :size="18"
+              />
+            </button>
+          </div>
+        </div>
       </li>
-    </ol>
+    </UiListMotion>
     <p
       v-if="!sorted"
       :id="hintId"
@@ -219,12 +236,63 @@ async function onKeydown(event: KeyboardEvent, index: number) {
 </template>
 
 <style scoped>
+/* PageReveal skips .arrive blocks. Here the surfaces arrive, never the whole list too. */
+.arrive {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row .surface[data-entry-intro] {
+    animation: entry-in var(--duration-standard) var(--ease-standard) var(--entry-delay) backwards;
+  }
+
+  .row[data-entry-motion='enter'] .surface {
+    animation: entry-in var(--duration-standard) var(--ease-standard) backwards;
+    --entry-opacity: 1;
+  }
+
+  .row[data-entry-motion='leave'] .surface {
+    animation: entry-out var(--duration-exit) var(--ease-exit) forwards;
+  }
+
+  .row:not(.lifted, .making-room, .still) .surface {
+    transition: scale var(--duration-instant) var(--ease-standard);
+  }
+
+  .row:not(.lifted, .making-room, .still) .surface:has(> .book:active) {
+    scale: 0.99;
+  }
+}
+
+@keyframes entry-in {
+  from {
+    opacity: var(--entry-opacity, 0);
+    transform: translateY(var(--spacing-sm)) scale(0.98);
+  }
+}
+
+@keyframes entry-out {
+  to {
+    transform: translateY(var(--spacing-xs)) scale(0.98);
+  }
+}
+
+@media (hover: hover) {
+  .row:not(.lifted, .making-room, .still) .surface:has(> .book:hover) {
+    background-color: var(--color-fill);
+  }
+}
+
+.row:not(.lifted, .making-room, .still) .surface:has(> .book:active) {
+  background-color: var(--color-fill-strong);
+}
+
 .row {
   transition: transform var(--duration-quick) var(--ease-standard);
 }
 
 /* A hairline between rows, from the cover on, as in a list (the index column is a large star wide). */
-.row + .row::before {
+.row + .row .surface::before {
   position: absolute;
   top: 0;
   right: var(--spacing-sm);
@@ -245,8 +313,8 @@ async function onKeydown(event: KeyboardEvent, index: number) {
   scale: 1.035;
 }
 
-.lifted::before,
-.lifted + .row::before {
+.row.lifted .surface::before,
+.lifted + .row .surface::before {
   display: none;
 }
 
@@ -258,6 +326,8 @@ async function onKeydown(event: KeyboardEvent, index: number) {
   transition: transform var(--duration-quick) var(--ease-standard);
 }
 
+/* Vue probes a clone with the move class. Don't let the drag transition enable FLIP. */
+.row.list-motion-still,
 .still {
   transition: none;
 }
@@ -285,6 +355,10 @@ async function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lifted {
+    scale: none;
+  }
+
   .row,
   .settling {
     transition: none;
