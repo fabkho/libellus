@@ -66,7 +66,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(inputs.shards) }}
     env:
-      SUPABASE_CLI: 3.5.0 # pinned like ci.yml and release.yml
+      SUPABASE_CLI: 3.8.0 # pinned like ci.yml and release.yml
       SUPABASE_ENV: ci # v3 reads `.env.<SUPABASE_ENV>` into its config; CI has none (ci.yml)
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io # as in ci.yml's `backend` (docs/TESTING.md)
       # Built in its own step above (web/playwright.config.ts would build it otherwise).

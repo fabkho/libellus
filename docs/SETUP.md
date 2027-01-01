@@ -72,10 +72,12 @@ Run everything below from the repository's root unless it says otherwise.
      sign-in code{{ end }}`): paste that line, not a plain subject. Auth renders subjects as templates in
      the local stack (checked); send yourself a code from the hosted project once to see the subject is
      not shown with the `{{ … }}` in it, and if it is, use the plain English subject until it renders. `cd web && pnpm email:preview` shows how it looks, with a sample code, before it is pasted.
-4. **Keys.** *Project Settings → API keys*: the **Project URL** and the **anon** (publishable) key
-   go into the web app (step 3); they are public, the database's row-level security decides what
-   they can do. The **service_role** (secret) key is only for the owner's scripts (step 5): never put
-   it into the web app or anywhere it could be read.
+4. **Keys.** *Project Settings → API keys*: the **Project URL** and the **publishable** key
+   (`sb_publishable_…`; the legacy *anon* key is the same kind of key and lands in the same
+   `NUXT_PUBLIC_SUPABASE_ANON_KEY`) go into the web app (step 3); they are public, the database's
+   row-level security decides what they can do. The **secret** key (`sb_secret_…`; the legacy
+   *service_role* key) is only for the owner's scripts (step 5): never put it into the web app or
+   anywhere it could be read.
 
 Free-tier projects are paused after a week without any request; a paused project is woken up from
 the dashboard.
@@ -100,7 +102,7 @@ Then set the templates (step 1.3). Send yourself a code from the app (step 5) to
 | Build output directory | `dist` |
 | Environment variable `NODE_VERSION` | `24` |
 | Environment variable `NUXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
-| Environment variable `NUXT_PUBLIC_SUPABASE_ANON_KEY` | the anon key |
+| Environment variable `NUXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable key |
 
 Put the two Supabase values on **Production** only if branch previews should not reach the data
 (they then show the signed-out screens and cannot sign in); the instance does that. Nothing
@@ -131,11 +133,11 @@ else: it uses relative addresses and asks Supabase at the URL it was built with.
 
 ## 5. The first account
 
-BetterReads is invite-only, so the first code comes from the service-role key, on the owner's machine:
+BetterReads is invite-only, so the first code comes from the secret key, on the owner's machine:
 
 ```sh
 export SUPABASE_URL=https://<ref>.supabase.co
-export SUPABASE_SERVICE_ROLE_KEY=<the service_role key>
+export SUPABASE_SERVICE_ROLE_KEY=<the secret key>
 scripts/create-invite-code.sh --label "me"                 # one use, 14 days; prints the code
 ```
 
@@ -182,8 +184,9 @@ edge function adds is the picture a chat app shows beside the link
 supabase functions deploy reading-page-og                         # verify_jwt = false, fonts bundled: both from supabase/config.toml
 ```
 
-No secrets: the runtime provides `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Without it the preview
-falls back to the Book's cover or the app icon.
+No secrets: the runtime provides `SUPABASE_URL` and the publishable key
+(`SUPABASE_PUBLISHABLE_KEYS`; legacy `SUPABASE_ANON_KEY`). Without it the preview falls back
+to the Book's cover or the app icon.
 
 **Contact messages → Linear issue tracker** (off until configured). Eligible Contact messages (bug, feature request,
 something else; `report` rows stay out unless `include_reports` is turned on) are queued in
@@ -350,7 +353,7 @@ are off until set.
 | Where | Setting | Default | What it is |
 | --- | --- | --- | --- |
 | Web build env | `NUXT_PUBLIC_SUPABASE_URL` | none (required) | The Supabase project's URL. |
-| Web build env | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | none (required) | Its anon (publishable) key. Public. |
+| Web build env | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | none (required) | Its publishable (legacy anon) key. Public. |
 | Web build env | `NODE_VERSION` (Pages) | Pages' default | `24`. |
 | Web build env | `NUXT_PUBLIC_LINK_TEMPLATES` | empty | Book links for every member, JSON (above). Public. |
 | Web build env | `NUXT_PUBLIC_SENTRY_DSN` | empty (Sentry off) | Errors and performance to Sentry, EU region only (`*.ingest.de.sentry.io`; another host is ignored). Public. docs/OPERATIONS.md, "Sentry". |

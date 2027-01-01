@@ -35,7 +35,7 @@ It asks the network once per Book: lookups are cached in `.data/fable-import/` a
 the last run's report (counts, covers per source, what could not be carried over). `.data/` is ignored
 by git; the real reading history never lands in the repository. `--target local` (the default) always
 writes to the stack `supabase status` reports, whatever `SUPABASE_URL` says; `--target hosted` (#18)
-takes `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and wants the host repeated with `--confirm-host`.
+takes `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the secret key) and wants the host repeated with `--confirm-host`.
 
 Known gaps: the German National Library's covers are found for German editions but not stored (its
 server answers browsers with a bot page, so they need rehosting first; follow-up issue); Regal's

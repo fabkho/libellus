@@ -10,17 +10,18 @@
  *   LINEAR_TEAM_ID            optional: overrides the ENG team id
  *   LINEAR_TRIAGE_STATE_ID    optional: overrides the Triage state looked up by name
  *   LINEAR_LABEL_IDS          optional JSON object mapping label names to ids ({ "source:contact": "..." })
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   provided by the runtime
+ *   SUPABASE_URL, SUPABASE_SECRET_KEYS (legacy SUPABASE_SERVICE_ROLE_KEY)   provided by the runtime
  */
 import { createClient } from '@supabase/supabase-js'
 import { createHandler } from './handler.ts'
 import { createLinearClient, DEFAULT_TEAM_ID, runOnce } from './linear.ts'
+import { secretKey } from '../_shared/keys.ts'
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null
 
 const url = env('SUPABASE_URL')
-const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('feedback-linear needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+if (!url || !serviceKey) throw new Error('feedback-linear needs SUPABASE_URL and a secret key')
 
 const supabase = createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

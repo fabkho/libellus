@@ -16,10 +16,13 @@ import { createHttp, userAgent } from './http.ts'
 import { sameSecret } from './secret.ts'
 import { createSources } from './sources.ts'
 import { createSupabaseStore } from './store.ts'
+import { secretKeys } from '../_shared/keys.ts'
+import { bearerToken, presentsServiceKey } from '../_shared/caller.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('enrich needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKeys = secretKeys()
+const serviceKey = serviceKeys[0] ?? null
+if (!url || !serviceKey) throw new Error('enrich needs SUPABASE_URL and a secret key')
 const enrichToken = Deno.env.get('ENRICH_TOKEN')?.trim() || null
 const languages = (Deno.env.get('ENRICH_LANGUAGES') ?? 'en,de')
   .split(',')
@@ -54,9 +57,10 @@ const handler = createHandler({
     },
   }),
   async authorize(request): Promise<Caller> {
-    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
+    if (await presentsServiceKey(request, serviceKeys)) return 'service'
+    const token = bearerToken(request)
     if (!token) return null
-    if ((await sameSecret(token, serviceKey)) || (enrichToken && (await sameSecret(token, enrichToken)))) return 'service'
+    if (enrichToken && (await sameSecret(token, enrichToken))) return 'service'
     const { data, error } = await supabase.auth.getUser(token)
     return !error && data.user ? { member: data.user.id } : null
   },

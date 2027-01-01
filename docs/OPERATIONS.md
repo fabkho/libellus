@@ -234,7 +234,7 @@ isolate (best effort), and answers 202 even for a malformed or failed report, ne
 error. Each report is reduced to the directive, the blocked origin or keyword and the page's
 path — no query, fragment, credentials, full URL, origin policy, referrer, source file, sample
 or user agent; follow, buddy-read and reading-page tokens are masked. Identical reports in one
-batch are folded with `p_count`. It writes with the anon key through `log_client_error` and
+batch are folded with `p_count`. It writes with the publishable key through `log_client_error` and
 forwards the reporter's address as `x-forwarded-for`, so the database's signed-out limits apply
 per reporter; a preview without the two `NUXT_PUBLIC_SUPABASE_*` values accepts and drops. No
 new environment variable or secret is needed. The header is renamed to
@@ -838,7 +838,7 @@ everything that failed at once: `delete from public.book_enrichment where status
 public.enrich_backfill();`.
 
 **A new genre mapping** (`GENRE_MAP_VERSION` raised in web/app/data/enrich/genres.ts): deploy the
-function, then `{"action":"remap"}` with the service-role key or `ENRICH_TOKEN`: every Book's genres are
+function, then `{"action":"remap"}` with the secret key or `ENRICH_TOKEN`: every Book's genres are
 recomputed from its stored signals, no source is asked. Members' own genres are never touched.
 
 **In the backup**: everything (`public` and `private`), the queue included; not the Vault secret

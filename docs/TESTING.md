@@ -653,7 +653,7 @@ CLI's default, `public.ecr.aws`, throttled the parallel pulls of the shards (`to
 
 ### The Supabase CLI
 
-The three workflows that use it pin one version in `SUPABASE_CLI` (`ci.yml`, `e2e.yml`, `release.yml`): **3.5.0**,
+The three workflows that use it pin one version in `SUPABASE_CLI` (`ci.yml`, `e2e.yml`, `release.yml`): **3.8.0**,
 the v3 line. Pinned rather than `latest`, which resolves through the GitHub API and gets rate-limited. Two things
 of v3 matter here and are the reason the calls read the way they do:
 
@@ -679,11 +679,11 @@ override.
 
 **Pin the CLI, not just Postgres.** `supabase/config.toml` pins only the database's major version
 (`db.major_version = 17`), so the exact Postgres image follows the CLI: the 2.x line embeds
-`postgres:17.11.0.002` (2.119.0 on this machine does), and CI's pinned 3.5.0 starts `17.12.0.006`. The
+`postgres:17.11.0.002` (2.119.0 on this machine does), and CI's pinned 3.8.0 starts `17.12.0.012`. The
 catalog the two answer with is what `supabase/schema-snapshot/` comes out as, so a snapshot generated
 on the older pair and committed against the newer one gives the `backend` job a `git diff` that
 regenerating cannot clear: the dev regenerates on 17.11 and gets the same 17.11 output back. Regenerate
-it with the CLI version CI pins — `supabase --version` should print 3.5.0 before `pnpm schema:snapshot`,
+it with the CLI version CI pins — `supabase --version` should print 3.8.0 before `pnpm schema:snapshot`,
 or the file set is not the one CI will produce. (Spotted this way: a deploy check ran the snapshot script
 on a CLI that did not know `--remote`, and the failure read `No such container: supabase_db_libellus`.)
 

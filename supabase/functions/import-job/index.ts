@@ -22,6 +22,8 @@ import { createStore, memberCalls } from './store.ts'
 import { createWork } from './work.ts'
 import { createWriteWork } from './write.ts'
 import { sendPush, type Vapid } from '../_shared/webpush.ts'
+import { secretKey, secretKeys } from '../_shared/keys.ts'
+import { presentsServiceKey } from '../_shared/caller.ts'
 
 /** The longest a job's Open Library request waits for its turn (the app's own wait is 4 s: the job is in no hurry). */
 export const JOB_PACE_MAX_WAIT_MS = 10_000
@@ -29,8 +31,9 @@ export const JOB_PACE_MAX_WAIT_MS = 10_000
 export const GOODREADS_PACE_MAX_WAIT_MS = 10_000
 
 const url = Deno.env.get('SUPABASE_URL')
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-if (!url || !serviceKey) throw new Error('import-job needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey()
+const serviceKeys = secretKeys()
+if (!url || !serviceKey) throw new Error('import-job needs SUPABASE_URL and a secret key')
 const contact = Deno.env.get('OPENLIBRARY_CONTACT')?.trim()
 if (!contact) throw new Error('import-job needs OPENLIBRARY_CONTACT (the contact address Open Library is given)')
 const jobToken = Deno.env.get('IMPORT_JOB_TOKEN')?.trim() || null
@@ -100,9 +103,9 @@ const notify = vapid
   : undefined
 
 Deno.serve(createHandler({
-  async authorize(token) {
-    if (await sameSecret(token, serviceKey)) return true
-    return jobToken !== null && (await sameSecret(token, jobToken))
+  async authorize(token, request) {
+    if (await presentsServiceKey(request, serviceKeys)) return true
+    return token !== null && jobToken !== null && (await sameSecret(token, jobToken))
   },
   notify,
   async run() {

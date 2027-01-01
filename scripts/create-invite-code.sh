@@ -5,11 +5,11 @@
 #
 # Defaults: one use, valid for 14 days, a random code like K7QM-X2PA. `--days 0`
 # means the code never expires. It calls public.create_invite_code through the
-# REST API with the service-role key, which only the owner holds:
+# REST API with the secret key, which only the owner holds:
 #
 #   local   no setup; the URL and key come from `supabase status` in this repo
 #   hosted  export SUPABASE_URL=https://<ref>.supabase.co
-#           export SUPABASE_SERVICE_ROLE_KEY=<service_role key>
+#           export SUPABASE_SERVICE_ROLE_KEY=<the secret key>
 #
 # The key never goes in web/.env or anywhere the app can read it.
 set -euo pipefail

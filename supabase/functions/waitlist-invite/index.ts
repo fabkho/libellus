@@ -15,10 +15,11 @@ import { createClient } from '@supabase/supabase-js'
 import { createHandler, DatabaseRefusal, type PreparedInvite } from './handler.ts'
 import { smtpConfigFromEnv } from './mail.ts'
 import { createSmtpMailer } from './smtp.ts'
+import { publishableKey } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL')
-const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-if (!url || !anonKey) throw new Error('waitlist-invite needs SUPABASE_URL and SUPABASE_ANON_KEY')
+const anonKey = publishableKey()
+if (!url || !anonKey) throw new Error('waitlist-invite needs SUPABASE_URL and a publishable key')
 
 const smtp = smtpConfigFromEnv((name) => Deno.env.get(name))
 

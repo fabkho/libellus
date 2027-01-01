@@ -7,7 +7,7 @@
  *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT   same pair as import-job (mailto: or https:)
  *   PUSH_WEBHOOK_SECRET                                  same value as Vault push_webhook_secret
  *   PUSH_EXTRA_ENDPOINT_HOSTS                            local tests only, comma-separated extra push hosts
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY              provided by the runtime
+ *   SUPABASE_URL, SUPABASE_SECRET_KEYS (legacy SUPABASE_SERVICE_ROLE_KEY)   provided by the runtime
  *
  * Without the VAPID secrets the function answers `{state:"off"}` and claims nothing. The logs contain only event ids,
  * kinds and counts; never secrets, endpoints, keys, names, titles, bodies or member ids.
@@ -16,10 +16,11 @@ import { sendPush, type PushAnswer, type PushTarget, type Vapid } from '../_shar
 import { createHandler } from './handler.ts'
 import { parseHosts } from './payload.ts'
 import { createPush, type PushStore } from './push.ts'
+import { secretKey } from '../_shared/keys.ts'
 
 const url = Deno.env.get('SUPABASE_URL') ?? ''
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-if (!url || !serviceKey) throw new Error('push needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY')
+const serviceKey = secretKey() ?? ''
+if (!url || !serviceKey) throw new Error('push needs SUPABASE_URL and a secret key')
 
 const secret = Deno.env.get('PUSH_WEBHOOK_SECRET')?.trim() || null
 const extraHosts = parseHosts(Deno.env.get('PUSH_EXTRA_ENDPOINT_HOSTS'))

@@ -11,7 +11,7 @@ Needs Docker (for the local Supabase stack), Node 24, pnpm and the Supabase CLI.
 ```sh
 supabase start                     # in the repo root: Postgres, Auth, Studio, Mailpit on 553xx
 cd web
-cp .env.example .env               # paste the anon key `supabase start` printed
+cp .env.example .env               # paste the publishable key `supabase start` printed
 pnpm install
 pnpm dev                           # http://localhost:3020, best in a phone-sized viewport
 ```
@@ -61,9 +61,9 @@ pnpm e2e                           # Playwright: iPhone viewport in WebKit, own 
 supabase test db                   # pgTAP, from the repo root
 ```
 
-The Vitest suite reads the anon key from `supabase status` unless `SUPABASE_ANON_KEY` is set, reads
-six-digit codes out of Mailpit, and tags its fixtures per run: it only ever deletes what its own run
-created.
+The Vitest suite reads the legacy `ANON_KEY` from `supabase status` unless `SUPABASE_ANON_KEY` is
+set, reads six-digit codes out of Mailpit, and tags its fixtures per run: it only ever deletes what
+its own run created.
 
 The Playwright flows (`web/e2e`) never call a live API: Apple and OpenLibrary answer from the recordings in
 `web/tests/fixtures`, and a fixture fails any test that reaches another host or shows a control without a
@@ -221,8 +221,9 @@ scripts/create-invite-code.sh --days 0 --code HELLO-BOOKS   # never expires, a c
 ```
 
 It prints the code. The script calls `public.create_invite_code` through the REST API with the
-service-role key, which only the owner holds: locally it asks `supabase status`; against a hosted
-project export `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` first. Never put that key in `web/.env`.
+secret key (the legacy service_role key), which only the owner holds: locally it asks
+`supabase status`; against a hosted project export `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` (the secret key) first. Never put that key in `web/.env`.
 Members cannot read, create or change invite codes (RLS and revoked grants, covered by pgTAP).
 
 ### Local services
