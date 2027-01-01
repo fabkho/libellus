@@ -349,9 +349,15 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the standard frame width. The incoming peek's measured cover ratio carries into the committed body; its
   painted peek artwork and glow are retained over the new hero until UiCover accepts and decodes its own
   foreground candidate (a blank 1 × 1 stand-in never counts, a fallback still waits, and a stale decode is
-  ignored), so neither the cover nor its glow flashes or empties after the settle. A cold first open from a
-  list cover holds that loaded cover sheet over the hero and seeds the hero frame with the list artwork's
-  measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
+  ignored), so neither the cover nor its glow flashes or empties after the settle. The handoff copy is
+  captured and its images decoded while the settle runs, before it is inserted, so its first painted frame
+  already carries the peek cover rather than the sheet underlay (a warm swipe's whole-cover flash); an
+  immediate or Reduce Motion move waits for that decode before committing (bounded at 400 ms). The inert
+  track stays behind the live panel. On a paged handoff the glow moves from the copy onto the flip face,
+  unlike a plain list copy. Neither halo gets a separate 3D layer, and the cover paints after the genre
+  chips and reading card so Chrome need not rebuild their overlapping layer at release.
+  A cold first open from a list cover holds that loaded cover sheet over the hero and seeds the hero frame
+  with the list artwork's measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
   the warm one. While a handoff copy is held the hero's own elevation shadow is suppressed so the copy's
   single shadow never doubles in dark mode and returns with the hero on release; the copy owns the glow too,
   with the hero's own halo and pool hidden without a transition until the copy leaves, so the blurred halo is
