@@ -112,6 +112,8 @@ function scrub(element: Element): Element {
   element.removeAttribute('autofocus')
   element.removeAttribute('data-moving')
   element.removeAttribute('data-flight')
+  element.removeAttribute('data-book-cover-key')
+  element.removeAttribute('data-book-flight-id')
   if (element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1')
   if (element instanceof HTMLImageElement) {
     // Already decoded on the page: drawn on the first frame, not after a lazy look.

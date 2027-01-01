@@ -13,6 +13,7 @@ import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useBookSheetReturnSpring } from '~/composables/useBookSheetReturnSpring'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
+import { useBookDetail } from '~/composables/useBookDetail'
 import { useBookSheetCoverMotion } from '~/composables/useBookSheetCoverMotion'
 import { liveBookPagerKeys } from '~/composables/useBookPagerSource'
 import { useBookSheetPager } from '~/composables/useBookSheetPager'
@@ -24,6 +25,7 @@ import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ, layerSurfaceZ } from '~/utils/readerLayer'
 import { bookNotesBasePath, rememberBookNotesReturn, trimBookNotesPath } from '~/utils/bookNotesReturn'
+import { bookSheetOriginContext } from '~/utils/bookSheetCloseTarget'
 
 const props = defineProps<{
   request: BookOpen
@@ -40,9 +42,35 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
+const bookDetail = useBookDetail()
+const searchStore = useSearchStore()
 
 /** The request the body shows; kept through the leave, cleared only after the leave settles. */
 const current = shallowRef<BookOpen>(props.request)
+
+/** The route context the sheet belongs to; a foreign history traversal moves the address bar before the router catches up. */
+function currentPageContext(): string {
+  const routeFull = route.fullPath
+  if (typeof window === 'undefined') return routeFull
+  const normalize = (value: string) => {
+    try {
+      const url = new URL(value, window.location.origin)
+      const path = url.pathname === '/' ? '/' : url.pathname.replace(/\/+$/, '')
+      return `${path}${url.search}${url.hash}`
+    } catch {
+      return value
+    }
+  }
+  const shown = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  if (normalize(shown) === normalize(routeFull)) return routeFull
+  const state = window.history.state as { uiLayer?: unknown } | null
+  const onLayerEntry = typeof state?.uiLayer === 'number' && state.uiLayer >= 1
+  const href = current.value?.href
+  if (onLayerEntry && href && normalize(shown) === normalize(href)) return routeFull
+  return shown
+}
+const sheetOriginContext = () =>
+  bookSheetOriginContext(currentPageContext(), searchStore.isOpen, searchStore)
 const title = ref<string | null>(null)
 let shownId = props.request.id
 watch(
@@ -237,6 +265,7 @@ const {
   open: () => sheetOpen.value,
   stackZ: () => layerFlightZ(Math.max(0, ownDepth.value - 1)),
   preparePanel: (panel) => applyPanelPager(panel),
+  originContext: sheetOriginContext,
 })
 const sheetMotionProps = computed(() => (shelfMotion.value ? {} : { enter: onCoverEnter, leave: onCoverLeave }))
 watch(
@@ -245,11 +274,13 @@ watch(
     if (id && before && id !== before) abortCoverFlight('target-changed')
   },
 )
-const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortCoverFlight)
+const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), (reason) => {
+  abortCoverFlight(reason)
+  bookDetail?.markCloseReason('navigation')
+})
 
 const bookStore = useBookStore()
 const libraryStore = useLibraryStore()
-const searchStore = useSearchStore()
 const genresStore = useGenresStore()
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -301,10 +332,14 @@ function prepareCoverHandoffClone(clone: HTMLElement): HTMLElement {
   clone.setAttribute('data-cover-handoff-art', '')
   clone.setAttribute('aria-hidden', 'true')
   clone.removeAttribute('data-cover')
+  clone.removeAttribute('data-book-cover-key')
+  clone.removeAttribute('data-book-flight-id')
   clone.removeAttribute('id')
   clone.removeAttribute('data-testid')
-  for (const element of clone.querySelectorAll<HTMLElement>('[data-cover], [id], [data-testid]')) {
+  for (const element of clone.querySelectorAll<HTMLElement>('[data-cover], [id], [data-testid], [data-book-cover-key], [data-book-flight-id]')) {
     element.removeAttribute('data-cover')
+    element.removeAttribute('data-book-cover-key')
+    element.removeAttribute('data-book-flight-id')
     element.removeAttribute('id')
     element.removeAttribute('data-testid')
   }

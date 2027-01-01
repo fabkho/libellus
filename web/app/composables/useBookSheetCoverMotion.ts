@@ -7,7 +7,7 @@
 import { addMover, durationToken, easingToken } from '#layers/ui/app/utils/motion'
 import type { Box } from '~/utils/flight'
 import { coverClipPath, captureCoverSource, measureBox, morphTransform, type CapturedCoverSource } from '~/utils/bookSheetCover'
-import { findBookPagerCover } from '~/utils/bookSheetPager'
+import { findBookSheetCloseTarget, type BookSheetCloseTarget } from '~/utils/bookSheetCloseTarget'
 import type { BookOpen } from '~/utils/bookSheet'
 
 export const COVER_GROW_EARLY = 0.2
@@ -36,7 +36,7 @@ export type CoverMotionEnv = {
   addMover: (moving: () => boolean) => () => void
   duration: (name: string) => number
   easing: (name: string) => string
-  findCloseCover: (key: string) => { trigger: HTMLElement; cover: HTMLElement } | null
+  findCloseCover: (request: BookOpen) => BookSheetCloseTarget | null
 }
 
 export type BookSheetCoverMotionOptions = {
@@ -48,6 +48,8 @@ export type BookSheetCoverMotionOptions = {
   preparePanel?: (panel: HTMLElement) => void
   /** Called once the cover flight layer and all clones/styles are gone. */
   onSettle?: () => void
+  /** Current origin page context (route fullPath + Search open) for close-target validation. */
+  originContext?: () => string
   env?: Partial<CoverMotionEnv>
 }
 
@@ -61,11 +63,13 @@ export type BookSheetCoverMotionController = {
 
 const HIDDEN = 'data-book-sheet-hidden'
 
-function defaultEnv(): CoverMotionEnv {
+function defaultEnv(options: BookSheetCoverMotionOptions): CoverMotionEnv {
   const win = typeof window !== 'undefined' ? window : null
+  const doc = typeof document !== 'undefined' ? document : null
+  const reducedMotion = () => Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false)
   return {
     window: win,
-    document: typeof document !== 'undefined' ? document : null,
+    document: doc,
     supportsAnimate: (element) => typeof element.animate === 'function',
     animate: (element, frames, options) => {
       if (typeof element.animate !== 'function') return { cancel: () => undefined, finished: Promise.resolve() }
@@ -76,11 +80,17 @@ function defaultEnv(): CoverMotionEnv {
     clearTimeout: (id) => window.clearTimeout(id),
     requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
     cancelAnimationFrame: (id) => window.cancelAnimationFrame(id),
-    reducedMotion: () => Boolean(win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false),
+    reducedMotion,
     addMover: (moving) => addMover(moving),
     duration: (name) => durationToken(name),
     easing: (name) => easingToken(name),
-    findCloseCover: (key) => findBookPagerCover(key),
+    findCloseCover: (request) =>
+      findBookSheetCloseTarget(request, {
+        document: doc,
+        window: win,
+        originContext: options.originContext,
+        reducedMotion,
+      }),
   }
 }
 
@@ -132,7 +142,7 @@ function coverSheetOf(element: HTMLElement): HTMLElement {
 }
 
 export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions): BookSheetCoverMotionController {
-  const env: CoverMotionEnv = { ...defaultEnv(), ...options.env }
+  const env: CoverMotionEnv = { ...defaultEnv(options), ...options.env }
   let sequence = 0
   let current: Run | null = null
   let disposed = false
@@ -328,6 +338,10 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
     fly.dataset.testid = 'book.sheet.coverFlight'
     const copy = copySource.cloneNode(true) as HTMLElement
     copy.classList.add('book-cover-flight-copy')
+    for (const node of [copy, ...copy.querySelectorAll('*')]) {
+      node.removeAttribute('data-book-cover-key')
+      node.removeAttribute('data-book-flight-id')
+    }
     Object.assign(copy.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', borderRadius: radius, margin: '0' })
     fly.appendChild(copy)
     layer.appendChild(fly)
@@ -498,10 +512,10 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
       return promise
     }
     const request = options.request()
-    const dest = request?.key ? env.findCloseCover(request.key) : null
+    const dest = request ? env.findCloseCover(request) : null
     const panelBox = measureBox(ctx.elements.panel)
     const liveHero = heroLiveCover(ctx.elements.body)
-    const targetBox = dest ? measureBox(dest.cover) : null
+    const targetBox = dest ? (dest.box ?? measureBox(dest.cover)) : null
     if (!dest || !panelBox || !targetBox || !liveHero) {
       fallbackLeave(run, ctx)
       return promise
@@ -563,6 +577,9 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
   function abort(_reason: string): void {
     if (!current) return
     const run = current
+    // A leaf close already in flight is the desired end state; a navigation guard arriving
+    // mid-leave must not cancel its slide-down and leave the sheet half open.
+    if (run.phase === 'leave' && !run.layer) return
     run.aborted = true
     settleRun(run, false)
   }

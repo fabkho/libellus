@@ -368,10 +368,35 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   instead of rising from the bottom: the panel clips from the cover rect to the scroll mask's rounded
   rest shape over 315 ms (midway between `standard` and `sheet`). The cover and content grow together
   around the jacket, blending from the list copy to the live hero before the glass chrome fades in.
-  Scrolling or swiping can take over immediately. Closing reverses to the active Book's visible
-  origin cover or falls back to the base sheet leave. Reduce Motion and restored sheets skip the growth;
-  Regal's measured 3D shelf flight and the standalone Book page's `BookFlight` are unchanged; cold bodies
-  keep the tap cover sheet and its measured ratio until the hero's own cover is accepted and decoded.
+  Scrolling or swiping can take over immediately. Covers carry an explicit identity for the return:
+  `data-book-cover-key` (their Book page key, on `BookLink` anchors and `UiBookCover`, optional `bookKey`)
+  and a per-rendered-instance `data-book-flight-id` (`UiBookCover`'s frame); `data-cover` is unchanged, and
+  snapshot, handoff, edition-copy, flight-copy and held copies scrub both identifiers so only live page
+  covers count. Closing reverses to the active Book's visible origin cover or falls back to the base sheet
+  leave; the close target is resolved before any flight layer is built
+  (`utils/bookSheetCloseTarget.ts`). The exact captured cover (the tapped cover, or the paging return
+  cover for the active Book) wins; only when that node is gone may a nearest valid same-key live cover
+  stand in, and only while the activation's origin context (the route's full path, whether Search was
+  open when the sheet opened, and Search's query and own/other result keys) is present and unchanged. A candidate must be connected, have a finite box,
+  be visible through its ancestors (`display`, `visibility`, `opacity`, `content-visibility`; nested
+  `inert` fails, a body-level modal inert does not), keep at least 24 px visible on each axis and half its
+  area inside the viewport and ancestor overflow/`contain: paint`/`clip-path` clips, and not be hit-test
+  occluded (the closing sheet's own layers are ignored); covers inside the sheet, pager, peeks,
+  flight/handoff layers or hidden layers are rejected, and a Search result cover is valid only when Search
+  was the underlying origin and is still open and unchanged. A paged close targets the active Book's own
+  cover (never the originally tapped Book) and an edition replace targets only the new key; a programmatic
+  open without a captured cover may use a valid same-key cover only with its origin context present and
+  unchanged. Navigation, tab, context and Search closes (including a navigation already pending when a cold
+  activation opens) take the standard leaf slide-down (`translateY(100%)` over `sheetExit`, 260 ms, `exit`
+  easing, scrim fading) even while the sheet is open at rest; logout/member reset disposes the host and an
+  edition/target change aborts an in-flight flight (a later close after an edition replace targets only the
+  new key). Layer Back keeps morph eligibility while the route and Search query/results state are unchanged,
+  and a cancelled or failed navigation clears its marked reason for the next ordinary close. With no valid target (a leaf reason, a missing cover, or the captured node still connected
+  but hidden) the close falls back immediately to that leaf leave and leaves no flight layer,
+  `data-book-sheet-hidden`, clip-path, will-change or handoff residue. Reduce Motion and restored sheets
+  skip the growth; Regal's measured 3D shelf flight (its 140 ms / 6 px fade fallback unchanged) and the
+  standalone Book page's `BookFlight` are unchanged; cold bodies keep the tap cover sheet and its measured
+  ratio until the hero's own cover is accepted and decoded.
 - **Reveal.** Something that was not there until it had something to say (the book page's figures,
   chart and reading log before any progress was tracked, `UiReveal`) opens its room and fades in over
   `standard`, so what sits under it glides down instead of jumping; it closes over `exit`. Clipped only

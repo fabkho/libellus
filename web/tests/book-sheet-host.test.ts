@@ -205,6 +205,84 @@ describe('Book detail sheet controller', () => {
     expect(controller.phase.value).toBe('idle')
   })
 
+  it('records origin context, preserves a blocking close reason and clears captured covers on edition replace', async () => {
+    const { controller } = setup({ originContext: () => '/library|page' })
+    const trigger = document.createElement('a')
+    const coverElement = document.createElement('div')
+    const box = { left: 20, top: 100, width: 60, height: 90, x: 20, y: 100, right: 80, bottom: 190, toJSON: () => ({}) } as DOMRect
+    coverElement.getBoundingClientRect = () => box
+    const cover = {
+      element: coverElement,
+      rect: { left: 20, top: 100, width: 60, height: 90 },
+      radius: '8px',
+      copy: coverElement,
+      key: BOOK_A,
+      flightId: 'flight-1',
+    }
+    await controller.openBook(`/book/${BOOK_A}`, { trigger, cover })
+    expect(controller.request.value?.originContext).toBe('/library|page')
+    controller.markCloseReason('navigation')
+    controller.clearCloseReason('navigation')
+    controller.requestClose('ui')
+    expect(controller.request.value?.closeReason).toBe('ui')
+    controller.afterLeave()
+
+    await controller.openBook(`/book/${BOOK_A}`, { trigger, cover })
+    controller.markCloseReason('navigation')
+    controller.requestClose('ui')
+    expect(controller.request.value?.closeReason).toBe('navigation')
+    controller.afterLeave()
+
+    await controller.openBook(`/book/${BOOK_A}`, { trigger, cover })
+    controller.replaceKey(BOOK_B)
+    expect(controller.request.value).toMatchObject({ key: BOOK_B, cover: undefined, returnCover: undefined })
+    controller.requestClose('ui')
+    controller.afterLeave()
+  })
+
+  it('marks a cold activation opened while a navigation is pending for a leaf close', async () => {
+    let pending = false
+    const { controller } = setup({ navigationPending: () => pending })
+    pending = true
+    await controller.openBook(`/book/${BOOK_A}`)
+    expect(controller.request.value?.closeReason).toBe('navigation')
+    controller.requestClose('ui')
+    expect(controller.request.value?.closeReason).toBe('navigation')
+    controller.afterLeave()
+  })
+
+  it('keeps a cold activation open when only Search results change while the chunk loads (morph still blocked at close)', async () => {
+    let finish!: (component: Component) => void
+    const deferred = new Promise<Component>((resolve) => {
+      finish = resolve
+    })
+    const activation = '/library|search'
+    let origin = '/library|search:Old'
+    const { controller } = setup({
+      load: vi.fn(() => deferred),
+      originContext: () => origin,
+      activationContext: () => activation,
+    })
+    const opening = controller.openBook(`/book/${BOOK_A}`)
+    origin = '/library|search:New'
+    finish({} as Component)
+    expect(await opening).toBe('opened')
+    expect(controller.request.value?.originContext).toBe('/library|search:Old')
+
+    // A route or Search-open change still cancels the activation.
+    let activation2 = '/library|search'
+    const deferred2 = new Promise<Component>((resolve) => {
+      setTimeout(() => resolve({} as Component), 0)
+    })
+    const second = setup({ load: vi.fn(() => deferred2), activationContext: () => activation2 })
+    const opening2 = second.controller.openBook(`/book/${BOOK_A}`)
+    activation2 = '/library|page'
+    expect(await opening2).toBe('ignored')
+    expect(second.controller.request.value).toBeNull()
+    controller.requestClose('ui')
+    controller.afterLeave()
+  })
+
   it('closes during the lazy chunk load: the late completion is ignored, nothing opens and nothing navigates', async () => {
     let finish!: (component: Component) => void
     const deferred = new Promise<Component>((resolve) => {
@@ -350,6 +428,57 @@ describe('focus return after leave', () => {
     expect(spy).not.toHaveBeenCalled()
     document.body.innerHTML = ''
   })
+
+  it('skips a hidden or disabled trigger and falls back to the stable heading', () => {
+    document.body.innerHTML = '<main><h1 data-testid="library.title">Library</h1></main>'
+    const main = must(document.querySelector('main'))
+    const heading = must(document.querySelector<HTMLElement>('h1'))
+    const hidden = document.createElement('a')
+    hidden.style.display = 'none'
+    hidden.tabIndex = -1
+    const hiddenFocus = vi.fn()
+    hidden.focus = hiddenFocus
+    main.append(hidden)
+    restoreBookFocus(hidden)
+    expect(hiddenFocus).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(heading)
+    expect(heading.tabIndex).toBe(-1)
+
+    document.body.innerHTML = '<main><h1 data-testid="library.title">Library</h1></main>'
+    const main2 = must(document.querySelector('main'))
+    const heading2 = must(document.querySelector<HTMLElement>('h1'))
+    const disabled = document.createElement('a')
+    disabled.setAttribute('aria-disabled', 'true')
+    main2.append(disabled)
+    const disabledFocus = vi.fn()
+    disabled.focus = disabledFocus
+    restoreBookFocus(disabled)
+    expect(disabledFocus).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(heading2)
+    document.body.innerHTML = ''
+  })
+
+  it('falls back to the heading when a paged-to trigger is hidden and the opener still holds focus', async () => {
+    document.body.innerHTML = '<main><h1 data-testid="library.title">Library</h1></main>'
+    const heading = must(document.querySelector<HTMLElement>('h1'))
+    const triggerA = document.createElement('a')
+    triggerA.href = `/book/${BOOK_A}`
+    triggerA.tabIndex = -1
+    const triggerB = document.createElement('a')
+    triggerB.href = `/book/${BOOK_B}`
+    triggerB.tabIndex = -1
+    triggerB.style.display = 'none'
+    document.body.append(triggerA, triggerB)
+    const { controller } = setup({ restoreFocus: undefined, findTrigger: (key) => (key === BOOK_B ? triggerB : triggerA) })
+    await controller.openBook(`/book/${BOOK_A}`, { trigger: triggerA, pager: { listId: 'list-1', keys: [BOOK_A, BOOK_B] } })
+    controller.paginate(BOOK_B, [BOOK_A, BOOK_B])
+    triggerA.focus()
+    expect(document.activeElement).toBe(triggerA)
+    controller.requestClose('ui')
+    controller.afterLeave()
+    expect(document.activeElement).toBe(heading)
+    controller.dispose()
+  })
 })
 
 describe('Book sheet host source contract', () => {
@@ -385,6 +514,12 @@ describe('Book sheet host source contract', () => {
     expect(sheet).toContain('@replace-key="onReplaceKey"')
     expect(sheet).toContain('@removed="close"')
     expect(sheet).toContain('@after-leave="onAfterLeave"')
+    expect(sheet).toContain('const bookDetail = useBookDetail()')
+    expect(sheet).toContain('bookSheetOriginContext(currentPageContext(), searchStore.isOpen, searchStore)')
+    expect(sheet).toContain('originContext: sheetOriginContext')
+    expect(sheet).toContain("bookDetail?.markCloseReason('navigation')")
+    expect(sheet).toContain("clone.removeAttribute('data-book-cover-key')")
+    expect(sheet).toContain("clone.removeAttribute('data-book-flight-id')")
     // No competing history writer or heavy feature ownership in the host.
     for (const banned of ['regal', 'three', 'tresjs', 'chat', 'buddyRead', 'useBackDismiss', 'pushState', 'replaceState', 'router.push', 'router.replace']) {
       expect(sheet.toLowerCase(), banned).not.toContain(banned.toLowerCase())
@@ -401,6 +536,12 @@ describe('Book sheet host source contract', () => {
     expect(host).toContain('rollout: () => config.bookSheet')
     expect(host).toContain('isStandaloneBookPath(options.currentPath())')
     expect(host).toContain('phase: readonly(phaseRef)')
+    expect(host).toContain("if (to.fullPath !== from.fullPath) {\n      pendingNavigation = { to, fromPath: from.fullPath }\n      controller.markCloseReason('navigation')")
+    expect(host).toContain("else controller.markCloseReason('context')")
+    expect(host).toContain('...(originValue !== undefined ? { originContext: originValue } : {})')
+    expect(host).toContain("controller.clearCloseReason('navigation')")
+    expect(host).toContain('navigationPending: () => pendingNavigation !== null')
+    expect(host).toContain('let pendingNavigation: { to: unknown; fromPath: string } | null = null')
     expect(host).not.toContain('defineStore(')
     expect(host).not.toMatch(/from ['"](?:three|tresjs|@fabkho\/chat)/)
   })
@@ -408,6 +549,7 @@ describe('Book sheet host source contract', () => {
   it('layouts/tabs.vue provides the host and renders the lazy sheet outside the page slot, never eagerly', () => {
     expect(tabs).toContain("import { provideBookDetail } from '~/composables/useBookDetail'")
     expect(tabs).toContain('const bookDetail = provideBookDetail()')
+    expect(tabs).toContain("bookDetail.requestClose('tab')")
     expect(tabs).toMatch(/<component\s+:is="bookSheetComponent"[\s\S]*?:request="bookSheetRequest"[\s\S]*?:open="bookSheetOpen"[\s\S]*?@update:open="onBookSheetOpen"[\s\S]*?@after-leave="onBookSheetAfterLeave"[\s\S]*?@replace-key="onBookSheetReplaceKey"/)
     expect(tabs).not.toMatch(/^import .*components\/book\/DetailSheet/m)
     expect(tabs).not.toMatch(/from ['"]~(?:regal)?\/?.*regal/i)
@@ -415,7 +557,7 @@ describe('Book sheet host source contract', () => {
   })
 
   it('Link wraps UiPressLink with take/preload, forwards attrs and events, and never arms the page flight for a handled sheet', () => {
-    expect(squash(link)).toContain(squash('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">'))
+    expect(squash(link)).toContain(squash('<UiPressLink v-bind="$attrs" :data-book-cover-key="coverKey" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">'))
     expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link })')
     expect(link).toContain('controller.preload(to)')
     expect(link).toContain("defineOptions({ inheritAttrs: false })")

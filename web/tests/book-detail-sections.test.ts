@@ -277,6 +277,8 @@ describe('edition change with explicit refs and coordinate root', () => {
     expect(editionChange).toContain('for (const attribute of IDREF_ATTRIBUTES) node.removeAttribute(attribute)')
     expect(editionChange).toContain("node.removeAttribute('data-testid')")
     expect(editionChange).toContain("node.removeAttribute('data-cover')")
+    expect(editionChange).toContain("node.removeAttribute('data-book-cover-key')")
+    expect(editionChange).toContain("node.removeAttribute('data-book-flight-id')")
     expect(editionChange).toContain("if (node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1')")
     expect(editionChange).toContain("node.loading = 'eager'")
     expect(editionChange).toContain("node.decoding = 'sync'")

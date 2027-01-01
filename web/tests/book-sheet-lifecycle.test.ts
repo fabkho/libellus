@@ -458,7 +458,7 @@ describe('N1/N2 lifecycle source wiring', () => {
     expect(host).toContain('request: shallowReadonly(request)')
     expect(host).toContain('const search = useSearchStore()')
     expect(host).toContain('originContext')
-    expect(host).toContain('${route.fullPath}|${search.isOpen ?')
+    expect(host).toContain('bookSheetOriginContext(route.fullPath, search.isOpen, search)')
     expect(host).toContain("if (!controller.open.value) controller.requestClose('context')")
     expect(host).toContain("if (stale()) return 'ignored'")
     expect(host).toContain('const origin = originContext()')

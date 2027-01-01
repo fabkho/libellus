@@ -48,6 +48,12 @@ export type BookOpen = {
   pager?: BookPager
   /** The tapped cover source captured on the tap, for the 2D cover-origin morph (opening only). */
   cover?: CapturedCoverSource
+  /** The active Book's cover captured for return after paging (never used as an enter source). */
+  returnCover?: CapturedCoverSource
+  /** Origin page context at activation (`bookSheetOriginContext`): route fullPath + Search open state. */
+  originContext?: string
+  /** Why the sheet is closing; navigation/tab/context reasons force the standard leaf slide-down. */
+  closeReason?: string
 }
 
 export type BookOpenContext = {
@@ -160,6 +166,27 @@ export function newBookRequestId(): string {
   return `book-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+/** Whether a trigger is still in the page and can actually take focus (not hidden/disabled/aria-hidden). */
+export function canFocusBookTrigger(
+  trigger: unknown,
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+): trigger is HTMLElement {
+  if (!doc || typeof HTMLElement === 'undefined' || !(trigger instanceof HTMLElement)) return false
+  if (!trigger.isConnected || typeof trigger.focus !== 'function') return false
+  if (trigger.hasAttribute('disabled') || trigger.getAttribute('aria-disabled') === 'true' || trigger.getAttribute('aria-hidden') === 'true') return false
+  try {
+    const view = doc.defaultView
+    for (let node: Element | null = trigger; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
+      if (node.hasAttribute('hidden')) return false
+      const style = view?.getComputedStyle ? view.getComputedStyle(node) : getComputedStyle(node)
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || style.opacity === '0') return false
+    }
+  } catch {
+    // keep the trigger if style inspection is unavailable
+  }
+  return true
+}
+
 /**
  * After one Book layer has fully left (afterLeave, so the layer stack has been
  * released), put focus back on the trigger the member tapped if it is still in
@@ -169,14 +196,12 @@ export function newBookRequestId(): string {
 export function restoreBookFocus(
   trigger: unknown,
   doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+  replaceActive = false,
 ): void {
   if (!doc) return
   const active = doc.activeElement
-  if (active && active !== doc.body && active !== doc.documentElement) return
-  const connected =
-    typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement && trigger.isConnected && typeof trigger.focus === 'function'
-      ? trigger
-      : null
+  if (!replaceActive && active && active !== doc.body && active !== doc.documentElement) return
+  const connected = canFocusBookTrigger(trigger, doc) ? trigger : null
   const target = connected ?? doc.querySelector<HTMLElement>('main h1, main [role="heading"], main [data-testid$=".title"]')
   // A heading is not focusable without a tabindex; make the fallback target programmatically focusable.
   if (target && !connected && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
