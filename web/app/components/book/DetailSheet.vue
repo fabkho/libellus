@@ -284,7 +284,7 @@ function warmPagerAround(keys: readonly string[], index: number): void {
   ])
   for (const key of targets) warmPagerKey(key)
 }
-/** Bodies reached by paging hold the incoming peek artwork until their own cover is accepted and decoded. */
+/** Bodies reached by paging (or a fresh open whose origin cover is painted) hold that artwork until their own cover is accepted and decoded. */
 const pagedIn = ref(false)
 const coverHandoff = shallowRef<HTMLElement | null>(null)
 function markPagedIn(): void {
@@ -294,16 +294,13 @@ function clearPagedIn(): void {
   pagedIn.value = false
   coverHandoff.value = null
 }
-/** Keeps the incoming peek's painted cover and glow over the committed hero until it is ready. */
-function captureCoverHandoff(key: string): HTMLElement | null {
-  const peek = prevKey.value === key ? prevPeekEl.value : nextKey.value === key ? nextPeekEl.value : null
-  const art = peek?.querySelector<HTMLElement>('.sheet-cover-box > .book-sheet-cover-art')
-  if (!art) return null
-  const clone = art.cloneNode(true) as HTMLElement
+/** A dead copy of the painted cover artwork over the hero, never a second source for queries or focus. */
+function prepareCoverHandoffClone(clone: HTMLElement): HTMLElement {
   clone.classList.remove('book-sheet-cover-art')
   clone.classList.add('cover-handoff-art')
   clone.setAttribute('data-cover-handoff-art', '')
   clone.setAttribute('aria-hidden', 'true')
+  clone.removeAttribute('data-cover')
   clone.removeAttribute('id')
   clone.removeAttribute('data-testid')
   for (const element of clone.querySelectorAll<HTMLElement>('[data-cover], [id], [data-testid]')) {
@@ -316,6 +313,26 @@ function captureCoverHandoff(key: string): HTMLElement | null {
     image.setAttribute('draggable', 'false')
   }
   return clone
+}
+/** Keeps the incoming peek's painted cover and glow over the committed hero until it is ready. */
+function captureCoverHandoff(key: string): HTMLElement | null {
+  const peek = prevKey.value === key ? prevPeekEl.value : nextKey.value === key ? nextPeekEl.value : null
+  const art = peek?.querySelector<HTMLElement>('.sheet-cover-box > .book-sheet-cover-art')
+  if (!art) return null
+  return prepareCoverHandoffClone(art.cloneNode(true) as HTMLElement)
+}
+/** A cold first open starts from the tapped cover sheet, not the hero's still-loading xl derivative. */
+function captureInitialCoverHandoff(): HTMLElement | null {
+  const cover = current.value?.cover
+  if (!cover || !cover.ratio || current.value?.restore || shelfMotion.value) return null
+  const clone = cover.copy.cloneNode(true) as HTMLElement
+  clone.classList.add('cover-handoff-sheet')
+  return prepareCoverHandoffClone(clone)
+}
+const initialCoverHandoff = captureInitialCoverHandoff()
+if (initialCoverHandoff) {
+  coverHandoff.value = initialCoverHandoff
+  pagedIn.value = true
 }
 function onCoverReady(): void {
   coverHandoff.value = null
@@ -526,6 +543,7 @@ onBeforeUnmount(clearPagedIn)
           :layers-above="layersAbove"
           :volume="volumeHero"
           :restore-about-expanded="current.restore?.aboutExpanded ?? false"
+          :cover-ratio="current.cover?.ratio ?? null"
           :cover-instant="pagedIn"
           :cover-handoff="coverHandoff"
           @volume-face="onVolumeFace"

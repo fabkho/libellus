@@ -31,10 +31,12 @@ const props = withDefaults(
     restoreAboutExpanded?: boolean
     /** The Book replaced a paged neighbour whose cover was already on screen: hold its copy until this hero's cover is ready. */
     coverInstant?: boolean
+    /** The artwork ratio the tapped list cover already showed, so the hero starts at that frame before its own image loads. */
+    coverRatio?: number | null
     /** The peek artwork and glow moved over this body until its own cover is accepted and decoded. */
     coverHandoff?: HTMLElement | null
   }>(),
-  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false, coverInstant: false, coverHandoff: null },
+  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false, coverInstant: false, coverRatio: null, coverHandoff: null },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -139,7 +141,7 @@ const preview = computed(() => content.preview)
 
 const heroCoverEl = useTemplateRef<HTMLElement>('heroCoverEl')
 const sourceKey = computed(() => (coverFallback.value || !heroBook.value ? null : `${heroIdentity.value}\0${heroBook.value.coverUrl ?? ''}`))
-const { coverFitStyle, onCoverLoad: applyCoverLoad } = useSheetCoverFit(() => sourceKey.value, heroCoverEl)
+const { coverFitStyle, onCoverLoad: applyCoverLoad } = useSheetCoverFit(() => sourceKey.value, heroCoverEl, () => props.coverRatio ?? null)
 const coverHandoffHost = useTemplateRef<HTMLElement>('coverHandoffHost')
 /** A paged-in body holds the peek artwork and glow until UiCover's own foreground candidate is accepted and decoded. */
 const { settled: coverHandoffSettled, notify: notifyCoverHandoff } = useCoverHandoff({
@@ -150,6 +152,7 @@ const { settled: coverHandoffSettled, notify: notifyCoverHandoff } = useCoverHan
   onReady: () => emit('coverReady'),
 })
 const handoffActive = computed(() => Boolean(props.coverInstant && props.coverHandoff) && !coverHandoffSettled.value)
+const handoffGlow = computed(() => Boolean(props.coverHandoff?.querySelector('.halo, .pool')))
 watch([coverHandoffHost, () => props.coverHandoff, handoffActive], ([host, node, active]) => {
   if (!host) return
   host.replaceChildren()
@@ -279,6 +282,7 @@ onBeforeUnmount(() => {
     data-flight="hero"
     data-testid="book.hero"
     :data-cover-instant="handoffActive ? '' : undefined"
+    :data-cover-handoff-plain="handoffActive && !handoffGlow ? '' : undefined"
   >
     <div
       ref="heroCoverEl"
@@ -745,6 +749,27 @@ onBeforeUnmount(() => {
 .sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .pool {
   opacity: 0 !important;
   transition: none !important;
+}
+/* A sheet-only handoff (a cold open from the list cover) carries no glow of its own:
+   the hero's own pool and halo keep their normal transition so they do not pop at the end. */
+.sheet-hero[data-cover-instant][data-cover-handoff-plain] .sheet-cover-box .book-sheet-cover-art .halo {
+  opacity: var(--opacity-halo) !important;
+  transition: opacity var(--duration-standard) var(--ease-standard) !important;
+}
+.sheet-hero[data-cover-instant][data-cover-handoff-plain] .sheet-cover-box .book-sheet-cover-art .halo.out {
+  opacity: 0 !important;
+}
+.sheet-hero[data-cover-instant][data-cover-handoff-plain] .sheet-cover-box .book-sheet-cover-art .pool {
+  opacity: var(--opacity-halo) !important;
+  transition: opacity var(--duration-standard) var(--ease-standard) !important;
+}
+.sheet-hero[data-cover-instant][data-cover-handoff-plain] .sheet-cover-box .book-sheet-cover-art .pool.out {
+  opacity: 0 !important;
+}
+/* The held handoff copy already paints the cover's elevation; painting the hero's
+   identical shadow under it doubles the dark mode shadow until the copy leaves. */
+.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .sheet {
+  box-shadow: none !important;
 }
 .sheet-hero .sheet-cover-box .flip-cover-host,
 .sheet-hero .sheet-cover-box .flip-cover,

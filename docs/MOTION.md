@@ -339,7 +339,11 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the standard frame width. The incoming peek's measured cover ratio carries into the committed body; its
   painted peek artwork and glow are retained over the new hero until UiCover accepts and decodes its own
   foreground candidate (a blank 1 × 1 stand-in never counts, a fallback still waits, and a stale decode is
-  ignored), so neither the cover nor its glow flashes or empties after the settle. A fixed bottom fade in the
+  ignored), so neither the cover nor its glow flashes or empties after the settle. A cold first open from a
+  list cover holds that loaded cover sheet over the hero and seeds the hero frame with the list artwork's
+  measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
+  the warm one. While a handoff copy is held the hero's own elevation shadow is suppressed so the copy's
+  single shadow never doubles in dark mode and returns with the hero on release. A fixed bottom fade in the
   sheet surface sits above the pager and its peeks (below the top-layer tab bar) and stays at the screen's
   bottom edge through drags, settles and commits instead of travelling with the sheet. It is shown only
   while the open sheet surface covers the bottom (hidden while entering and throughout a cover-flight leave
@@ -367,7 +371,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   Scrolling or swiping can take over immediately. Closing reverses to the active Book's visible
   origin cover or falls back to the base sheet leave. Reduce Motion and restored sheets skip the growth;
   Regal's measured 3D shelf flight and the standalone Book page's `BookFlight` are unchanged; cold bodies
-  keep the tap cover copy until the hero is measurable.
+  keep the tap cover sheet and its measured ratio until the hero's own cover is accepted and decoded.
 - **Reveal.** Something that was not there until it had something to say (the book page's figures,
   chart and reading log before any progress was tracked, `UiReveal`) opens its room and fades in over
   `standard`, so what sits under it glides down instead of jumping; it closes over `exit`. Clipped only

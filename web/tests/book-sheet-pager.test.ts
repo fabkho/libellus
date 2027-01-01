@@ -369,6 +369,12 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(body).toContain('.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .halo')
     expect(body).toContain('opacity: var(--opacity-halo) !important;')
     expect(body).toContain('.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .pool')
+    expect(sheet).toContain('function captureInitialCoverHandoff()')
+    expect(sheet).toContain(':cover-ratio="current.cover?.ratio ?? null"')
+    expect(body).toContain('useSheetCoverFit(() => sourceKey.value, heroCoverEl, () => props.coverRatio ?? null)')
+    expect(body).toContain(':data-cover-handoff-plain=')
+    expect(body).toContain('.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .sheet')
+    expect(body).toContain('box-shadow: none !important;')
   })
 })
 

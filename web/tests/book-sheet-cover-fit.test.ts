@@ -211,4 +211,36 @@ describe('book sheet cover fit', () => {
     image.classList.add('opacity-100')
     expect(coverCandidateReady(sourceKey, image)).toBe(true)
   })
+
+  it('seeds the frame from the tapped artwork ratio only for that source, then measures the hero image', async () => {
+    const ART_SEED = 'https://is1-ssl.mzstatic.com/image/thumb/art-seed/600x900bb.jpg'
+    const ART_OTHER = 'https://is1-ssl.mzstatic.com/image/thumb/art-other/600x900bb.jpg'
+    const root = document.createElement('div')
+    const image = cover({ complete: false, width: 0, height: 0, src: ART_SEED })
+    root.append(image)
+    const seed = () => 0.5
+    const source = ref<string | null>(`seed-hero\0${ART_SEED}`)
+    const rootRef = ref<HTMLElement | null>(root)
+    const scope = effectScope()
+    scopes.push(scope)
+    const fit = scope.run(() => useSheetCoverFit(() => source.value, rootRef, seed))
+    if (!fit) throw new Error('expected cover fit')
+    expect(fit.coverFitStyle.value).toEqual({ '--book-sheet-cover-ratio': '0.5' })
+
+    Object.defineProperty(image, 'complete', { configurable: true, value: true })
+    Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 300 })
+    Object.defineProperty(image, 'naturalHeight', { configurable: true, value: 450 })
+    fit.onCoverLoad({ target: image } as unknown as Event)
+    expect(fit.coverFitStyle.value).toEqual({ '--book-sheet-cover-ratio': String(2 / 3) })
+
+    source.value = `seed-other\0${ART_OTHER}`
+    await nextTick()
+    expect(fit.coverFitStyle.value).toEqual({ '--book-sheet-cover-ratio': String(DEFAULT_COVER_RATIO) })
+
+    const empty = ref<string | null>(null)
+    const cloth = effectScope()
+    scopes.push(cloth)
+    const clothFit = cloth.run(() => useCoverFit(() => empty.value, rootRef, '--book-sheet-cover-ratio', seed))
+    expect(clothFit?.coverFitStyle.value).toEqual({ '--book-sheet-cover-ratio': String(DEFAULT_COVER_RATIO) })
+  })
 })
