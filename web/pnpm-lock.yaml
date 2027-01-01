@@ -15,10 +15,10 @@ importers:
     dependencies:
       '@fabkho/chat':
         specifier: github:fabkho/chat#v0.1.0
-        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))
+        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))
       '@fabkho/ui':
-        specifier: github:fabkho/ui#v0.19.0
-        version: https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)
+        specifier: github:fabkho/ui#v0.19.1
+        version: https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8(7cafc3182e0237aee0666935fb4e88e3)
       '@fontsource/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -552,9 +552,9 @@ packages:
       nuxt: ^4.5.2
       vue: ^3.5.43
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f':
-    resolution: {gitHosted: true, integrity: sha512-CUY4cC/WVDAQRTpAmsxfpfrwEEd6UD5k45h7MbkDA07wYbHXqFPByoXbiNiTxqSDjsuhhnc4Vj0iu0k+6YxFcQ==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f}
-    version: 0.19.0
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8':
+    resolution: {gitHosted: true, integrity: sha512-RoMFbIlj91wlIXgAAa2GM2ALyYIEQfuCPVf+vSMytK1bmMeSI3zCvBgVTOUPdKToOmim7KFO2vwVHAKPXuLayQ==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8}
+    version: 0.19.1
     peerDependencies:
       nuxt: ^4.5.2
       vue: ^3.5.43
@@ -5777,13 +5777,13 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.1
 
-  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))':
+  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8(7cafc3182e0237aee0666935fb4e88e3))(nuxt@4.7.1(b8c39a88d42f1032ad0520e6c6d37778))(vue@3.5.48(typescript@7.1.2))':
     dependencies:
-      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)
+      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8(7cafc3182e0237aee0666935fb4e88e3)
       nuxt: 4.7.1(b8c39a88d42f1032ad0520e6c6d37778)
       vue: 3.5.48(typescript@7.1.2)
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/296959109ee5ac83e903c83959ab660584ee3a1f(7cafc3182e0237aee0666935fb4e88e3)':
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/7136e7237e246051e693dec2e24bb453b096fac8(7cafc3182e0237aee0666935fb4e88e3)':
     dependencies:
       '@hugeicons/core-free-icons': 4.5.2
       '@hugeicons/vue': 1.0.9(vue@3.5.48(typescript@7.1.2))

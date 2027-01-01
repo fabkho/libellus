@@ -227,6 +227,7 @@ const leaveText = computed(() =>
   >
     <UiCheckbox
       v-model="deleteMine"
+      strike="none"
       data-testid="buddyLeave.deleteMine"
     >
       {{ t('together.members.deleteMine') }}
