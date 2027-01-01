@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.86.2](https://github.com/fabkho/libellus/compare/v1.86.1...v1.86.2) (2027-01-01)
+
+
+### Fixes
+
+* **book-sheet:** keep a single cover glow during pager handoff ([#936](https://github.com/fabkho/libellus/issues/936)) ([0ccc1d4](https://github.com/fabkho/libellus/commit/0ccc1d43e26022356840929f49ac844de1900137))
+
 ## [1.86.1](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.1) (2027-01-01)
 
 First production release of the 1.86.0 changes: the 1.86.0 build's release verification hit a CI timing issue and did not deploy; this patch fixes that verification and deploys the full release (plus the EPUB sharing preview and linked-Book landing below).
