@@ -22,6 +22,7 @@
    so the app's own rules win over the base's where both exist. `#layers/ui` is the base's alias (Nuxt makes it of the layer's name): the installed package, or the checkout
    `UI_LAYER` names (ui.config.ts). */
 @import '#layers/ui/app/assets/css/ui.css';
+@import './entry-motion.css';
 
 /* The notch and the home indicator are the device's, not the design system's:
    read once here, and only the utilities below use them, so no screen inlines

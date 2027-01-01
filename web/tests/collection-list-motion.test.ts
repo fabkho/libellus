@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { collectionEntryDelay } from '../app/composables/useCollectionListMotion'
+import { collectionEntryDelay } from '../app/composables/useEntryListMotion'
 
 /**
  * The quiet motion of a Collection's rows (docs/MOTION.md, "Collection rows"): the pure stagger
@@ -29,6 +29,7 @@ describe('Collection row entrance stagger', () => {
 
 describe('Collection row structures and motion contract', () => {
   const entryList = readFileSync(new URL('../app/components/collections/EntryList.vue', import.meta.url), 'utf8')
+  const motion = readFileSync(new URL('../app/assets/css/entry-motion.css', import.meta.url), 'utf8')
 
   it('keeps the real list, row link, drag handle and live region while using the room motion wrapper', () => {
     expect(entryList).toContain('<UiListMotion')
@@ -55,15 +56,21 @@ describe('Collection row structures and motion contract', () => {
     expect(entryList).toContain('@leave="leaveRow"')
     expect(entryList).toContain('@after-leave="clearRow"')
     expect(entryList).toContain('@leave-cancelled="clearRow"')
+    expect(entryList).toContain('entry-row')
+    expect(entryList).toContain('entry-surface')
+    expect(entryList).toContain('entry-book')
   })
 
   it('animates with tokens and skips travel and press scale under Reduce Motion', () => {
-    expect(entryList).toContain('var(--duration-standard)')
-    expect(entryList).toContain('var(--duration-exit)')
-    expect(entryList).toContain('var(--duration-instant)')
-    expect(entryList).toContain('var(--ease-standard)')
-    expect(entryList).toContain('var(--ease-exit)')
-    expect(entryList).toContain('@media (prefers-reduced-motion: no-preference)')
+    expect(motion).toContain('var(--duration-standard)')
+    expect(motion).toContain('var(--duration-exit)')
+    expect(motion).toContain('var(--duration-instant)')
+    expect(motion).toContain('var(--ease-standard)')
+    expect(motion).toContain('var(--ease-exit)')
+    expect(motion).toContain('@keyframes entry-in')
+    expect(motion).toContain('@keyframes entry-out')
+    expect(motion).toContain('@media (prefers-reduced-motion: no-preference)')
+    expect(motion).toContain('scale: 0.99')
     expect(entryList).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none/)
   })
 })

@@ -114,6 +114,9 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await expect(tab('reading')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('library.reading')).toBeVisible()
     await expect(page.getByTestId('library.readingCard')).toHaveCount(2)
+    // The click the switching swipe would have made is swallowed too: the row it started on did not open.
+    await expect(page).toHaveURL(/\/library\/?$/)
+    await expect(page.getByTestId('book.title')).toHaveCount(0)
 
     // A tap on the card's action still opens its sheet (the swipe's suppressed click does not stick).
     await page.getByTestId('library.update').first().tap()
@@ -126,6 +129,8 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await swipe(page.getByTestId('library.readingCard').first(), -90)
     await expect(tab('finished')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('library.yearTitle').first()).toHaveText(today.slice(0, 4))
+    await expect(page).toHaveURL(/\/library\/?$/)
+    await expect(page.getByTestId('book.title')).toHaveCount(0)
     const year = page.getByTestId('library.yearTitle').first()
 
     // Left on Finished clamps; right goes back to Currently reading, then to Want to read.
@@ -136,7 +141,7 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await swipe(page.getByTestId('library.readingCard').first(), 90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
 
-    // The filter and sort pills are outside the swipe surface: tapping them opens their sheets.
+    // The Filter and Sort round buttons (in the tabs row) are outside the swipe surface: tapping them opens their sheets.
     await page.getByTestId('library.view.filter').tap()
     await expect(page.getByTestId('libraryFilter')).toBeVisible()
     await untilStill(page)
@@ -161,6 +166,82 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await swipe(page.getByTestId('library.readingCard').first(), 90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'true')
+  } finally {
+    for (const id of ids) await library.removeFromLibrary(id)
+  }
+})
+
+test('swipe reaches empty and no-match states, never starts on the chips row, and survives a cancelled pointer', async ({ page }) => {
+  const member = await signedIn(page)
+  const library = createLibrary(member.client)
+  const ids: string[] = []
+  try {
+    const only = await library.addToLibrary(catalogueEdition('Only Want'), { status: 'want_to_read' })
+    expect(only.error).toBeNull()
+    ids.push(defined(only.data).id)
+
+    await goto(page, '/library')
+    await untilStill(page)
+    const tab = (status: string) => page.getByTestId(`library.segment.${status}`)
+    await expect(tab('want_to_read')).toContainText('1')
+
+    // Filter Want to read down to nothing: its no-match state is inside the surface and swipes.
+    await page.getByTestId('library.view.filter').tap()
+    await expect(page.getByTestId('libraryFilter')).toBeVisible()
+    await untilStill(page)
+    await page.getByTestId('libraryFilter.pagesMin').fill('500')
+    await page.getByTestId('libraryFilter.action').tap()
+    await expect(page.getByTestId('libraryFilter')).toBeHidden()
+    await untilStill(page)
+    await expect(page.getByTestId('library.viewEmpty')).toBeVisible()
+    await expect(page.getByTestId('library.view.chips')).toBeVisible()
+    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'true')
+
+    await swipe(page.getByTestId('library.viewEmpty'), -90)
+    await expect(tab('reading')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('library.segmentEmpty.reading')).toBeVisible()
+    await swipe(page.getByTestId('library.segmentEmpty.reading'), 90)
+    await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('library.viewEmpty')).toBeVisible()
+    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'true')
+
+    // The chips row scrolls sideways and is outside the surface: a swipe starting on it never switches tabs.
+    await swipe(page.getByTestId('library.view.chips'), -90)
+    await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
+
+    // Clear the filter: the one row is back; a pointer cancelled mid-swipe leaves the tab alone.
+    await page.getByTestId('library.view.chip').tap()
+    await untilStill(page)
+    await expect(page.getByTestId('library.entry')).toHaveCount(1)
+    await expect(page.getByTestId('library.viewEmpty')).toHaveCount(0)
+    await page.getByTestId('library.entry').first().evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const init = {
+        pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, buttons: 1, bubbles: true, cancelable: true,
+        clientX: box.x + box.width / 2, clientY: box.y + box.height / 2,
+      }
+      el.dispatchEvent(new PointerEvent('pointerdown', init))
+      el.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: init.clientX - 30 }))
+      el.dispatchEvent(new PointerEvent('pointercancel', { ...init, buttons: 0 }))
+    })
+    await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('library.entry')).toHaveCount(1)
+
+    // Empty segments swipe too: left to Finished empty, right back to Reading, right back to Want.
+    await page.getByTestId('library.segment.reading').tap()
+    await expect(page.getByTestId('library.segmentEmpty.reading')).toBeVisible()
+    await swipe(page.getByTestId('library.segmentEmpty.reading'), -90)
+    await expect(tab('finished')).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('library.segmentEmpty.finished')).toBeVisible()
+    await swipe(page.getByTestId('library.segmentEmpty.finished'), 90)
+    await expect(tab('reading')).toHaveAttribute('aria-selected', 'true')
+    await swipe(page.getByTestId('library.segmentEmpty.reading'), 90)
+    await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
+
+    // A tap still opens the row after the cancelled gesture and the swipes.
+    await page.getByTestId('library.entry').tap()
+    await expect(page).toHaveURL(/\/book\//)
+    await expect(page.getByTestId('book.title')).toBeVisible()
   } finally {
     for (const id of ids) await library.removeFromLibrary(id)
   }

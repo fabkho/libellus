@@ -663,6 +663,29 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   in both rooms), `web/tests/collection-list-motion.test.ts` (the stagger helper and source
   contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
   `web/e2e/collections-drag-chromium.spec.ts`.
+- **Library lists.** The Library's three Status lists (Want to read and Finished rows, Currently reading cards)
+  reuse the Collection row motion through the same shared composable and stylesheet
+  (`composables/useEntryListMotion.ts`, `assets/css/entry-motion.css`): real `<ul>`/`<li>` lists whose
+  rows are `li > .track > .surface` (`LibraryEntryRow` and `ReadingCard` are the surface). Opening a
+  segment staggers its rows once with the same 40 ms steps capped after seven, rise of `sm`, scale
+  0.98 → 1 and fade over `standard` (`entry-in`), with `data-moving` on the host until they land; a
+  press, focus, order change (sort/filter/chip), hidden tab or unmount lands them at once. A sort
+  reorders at once (`still`), and no sort, filter, chip, Undo or quiet refresh replays the opening
+  stagger. Behind the initial mount `UiListMotion`'s room hooks would see rows that were already there
+  (the Library mounts its lists after the store loads, and a cached list can fill in later): those rows
+  skip the enter hook and stay at their full box (`data-entry-opening`) while the surfaces carry the
+  stagger, so only a genuine later addition opens its room and rises/scales in, and a removal closes
+  its room and settles/fades out (`entry-out`). Finished's years are staggered as one list across their
+  year groups; the sticky headings stay still and another sort swaps to one heading-less list without
+  replaying the opening. Rows fill on hover (`fill`) and press (`fillStrong`) and scale their surface
+  to 0.99 over `instant`; Reading cards take the press scale without the fill (no double animation with
+  their internal links). Reduce Motion: no stagger, travel, scale or press scale; rows are at rest at
+  once. Flow: `web/e2e/library-motion.spec.ts` (opening stagger on the three lists, enter/leave on
+  filter/chip, sort no replay, sticky years across sorts, pointer cancellation, Reduce Motion),
+  `web/e2e/library-toolbar.spec.ts` and `web/e2e/library-toolbar-chromium.spec.ts` (the tabs row at
+  320/360/390 with the icon-only Filter and Sort buttons and the chips under it),
+  `web/tests/library-motion.test.ts` (the shared helper and source contracts); Collection's own flow is
+  `web/e2e/collections-list-motion.spec.ts` above.
 - **Collection row swipe.** A row's `.track` follows the finger 1:1 from closed or its current position
   up to the 80 px guard, then resists past it as the danger Remove action block emerges behind it: an
   80 px full-height rail in `--color-error` with a 20 px Lucide `trash` icon over the 11 px medium
