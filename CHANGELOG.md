@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.86.3](https://github.com/fabkho/libellus/compare/v1.86.2...v1.86.3) (2027-01-01)
+
+
+### Fixes
+
+* **share:** confirm screen width and layout (max-w-sm is 8px in this theme) ([#938](https://github.com/fabkho/libellus/issues/938)) ([d5b65f2](https://github.com/fabkho/libellus/commit/d5b65f2969ce053e3aaf7476f0b53a51a68f3117))
+
 ## [1.86.2](https://github.com/fabkho/libellus/compare/v1.86.1...v1.86.2) (2027-01-01)
 
 
