@@ -5,7 +5,7 @@
 
 ### Fixes
 
-* **book-sheet:** keep a single cover glow during pager handoff ([#936](https://github.com/fabkho/libellus/issues/936)) ([0ccc1d4](https://github.com/fabkho/libellus/commit/0ccc1d43e26022356840929f49ac844de1900137))
+* **book-sheet:** Swiping between currently-reading books on the Book sheet no longer flashes a brief doubled shadow/glow behind the cover after the swipe; only one glow is painted during the handoff.
 
 ## [1.86.1](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.1) (2027-01-01)
 
