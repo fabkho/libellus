@@ -743,12 +743,10 @@ onBeforeUnmount(() => {
   opacity: 1 !important;
   transition: none !important;
 }
-.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .halo {
-  opacity: var(--opacity-halo) !important;
-  transition: none !important;
-}
-.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .pool {
-  opacity: 0 !important;
+/* The held peek copy owns the glow while a paged handover runs; forcing the
+   hero's own halo on under it doubled the glow until the copy left. */
+.sheet-hero[data-cover-instant]:not([data-cover-handoff-plain]) .sheet-cover-box .book-sheet-cover-art :is(.halo, .pool) {
+  visibility: hidden;
   transition: none !important;
 }
 /* A sheet-only handoff (a cold open from the list cover) carries no glow of its own:

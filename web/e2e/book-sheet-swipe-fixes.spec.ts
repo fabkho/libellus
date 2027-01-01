@@ -63,6 +63,11 @@ type CoverFrame = {
   imgOpacity: string | null
   haloOpacity: string | null
   poolOpacity: string | null
+  haloVisibility: string | null
+  poolVisibility: string | null
+  cloneHaloOpacity: string | null
+  cloneHaloVisibility: string | null
+  paintedGlow: number
   fade: number[] | null
   mask: string
 }
@@ -294,13 +299,22 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
       const sheet = document.querySelector<HTMLElement>('[data-testid="book.sheet"]')
       const cover = sheet?.querySelector<HTMLElement>('[data-testid="book.cover"]')
       const img = cover?.querySelector<HTMLElement>('[data-cover] img:not(.halo):not(.backing)')
-      const halo = cover?.querySelector<HTMLElement>('.halo')
-      const pool = cover?.querySelector<HTMLElement>('.pool')
+      const halo = cover?.querySelector<HTMLElement>('.book-sheet-cover-art .halo')
+      const pool = cover?.querySelector<HTMLElement>('.book-sheet-cover-art .pool')
+      const cloneHalo = document.querySelector<HTMLElement>('[data-cover-handoff] .halo')
+      const clonePool = document.querySelector<HTMLElement>('[data-cover-handoff] .pool')
       const box = cover?.getBoundingClientRect()
       const fadeEl = document.querySelector<HTMLElement>('[data-testid="book.sheet.bottomFade"]')
       const fadeBox = fadeEl?.getBoundingClientRect()
       const body = sheet?.querySelector<HTMLElement>('[data-sheet-body]')
       const opacity = (element: HTMLElement | null) => (element ? getComputedStyle(element).opacity : null)
+      const visibility = (element: HTMLElement | null) => (element ? getComputedStyle(element).visibility : null)
+      const painted = (element: HTMLElement | null) => {
+        if (!element) return false
+        const style = getComputedStyle(element)
+        const rect = element.getBoundingClientRect()
+        return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0.01 && rect.width > 0 && rect.height > 0
+      }
       const frames = (w.__frames = w.__frames ?? [])
       frames.push({
         title: sheet?.querySelector<HTMLElement>('[data-testid="book.title"]')?.textContent?.trim() ?? null,
@@ -311,6 +325,11 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
         imgOpacity: opacity(img),
         haloOpacity: opacity(halo),
         poolOpacity: opacity(pool),
+        haloVisibility: visibility(halo),
+        poolVisibility: visibility(pool),
+        cloneHaloOpacity: opacity(cloneHalo),
+        cloneHaloVisibility: visibility(cloneHalo),
+        paintedGlow: [halo, pool, cloneHalo, clonePool].filter(painted).length,
         fade: fadeBox ? [fadeBox.left, fadeBox.right, fadeBox.top, fadeBox.bottom, fadeBox.height] : null,
         mask: body ? getComputedStyle(body).maskImage : null,
       })
@@ -376,8 +395,15 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
     expect(kinds.has(title)).toBe(true)
     const imgOpacity = need(frame.imgOpacity)
     expect(Number(imgOpacity)).toBeGreaterThanOrEqual(0.99)
-    if (frame.haloOpacity !== null) expect(Math.abs(Number(frame.haloOpacity) - haloBase)).toBeLessThan(0.02)
-    if (frame.poolOpacity !== null) expect(Number(frame.poolOpacity)).toBeLessThanOrEqual(0.01)
+    expect(frame.paintedGlow).toBeLessThanOrEqual(1)
+    if (frame.instant) {
+      expect(frame.haloVisibility).toBe('hidden')
+      expect(frame.poolVisibility).toBe('hidden')
+    } else {
+      expect(frame.haloVisibility).toBe('visible')
+      if (frame.haloOpacity !== null) expect(Math.abs(Number(frame.haloOpacity) - haloBase)).toBeLessThan(0.02)
+      if (frame.poolOpacity !== null) expect(Number(frame.poolOpacity)).toBeLessThanOrEqual(0.01)
+    }
     expect(frame.mask).toBe('none')
     const fadeBox = need(frame.fade)
     expect(fadeBox[0]).toBeCloseTo(fadeBase.left, 0)
@@ -388,6 +414,10 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
     const ratio = kinds.get(title) === 'tall' ? 0.5 : 2 / 3
     expect(Math.abs(width / height - ratio)).toBeLessThan(0.06)
   }
+  const handoffFrames = frames.filter((frame) => frame.instant)
+  expect(handoffFrames.length).toBeGreaterThan(0)
+  expect(handoffFrames.some((frame) => frame.cloneHaloVisibility === 'visible' && frame.paintedGlow === 1)).toBe(true)
+  expect(frames.every((frame) => frame.paintedGlow <= 1)).toBe(true)
 
   // A neighbouring Book's own page key opened the sheet; paging changed the address at once.
   expect(firstKey).not.toBe('')
@@ -503,15 +533,24 @@ test('blank primary followed by a delayed fallback keeps the peek artwork painte
     const sheet = document.querySelector('[data-testid="book.sheet"]')
     const hero = sheet?.querySelector('[data-testid="book.cover"]')
     const img = hero?.querySelector('[data-cover] img:not(.halo):not(.backing)')
+    const halo = hero?.querySelector<HTMLElement>('.book-sheet-cover-art .halo')
+    const pool = hero?.querySelector<HTMLElement>('.book-sheet-cover-art .pool')
+    const cloneHalo = document.querySelector<HTMLElement>('[data-cover-handoff] .halo')
     return {
       loadedClass: img instanceof HTMLElement ? img.classList.contains('opacity-100') : false,
       computedOpacity: img instanceof HTMLElement ? getComputedStyle(img).opacity : null,
       instant: Boolean(sheet?.querySelector('[data-cover-instant]')),
+      haloVisibility: halo ? getComputedStyle(halo).visibility : null,
+      poolVisibility: pool ? getComputedStyle(pool).visibility : null,
+      cloneHaloVisibility: cloneHalo ? getComputedStyle(cloneHalo).visibility : null,
     }
   })
   expect(heroState.instant).toBe(true)
   expect(heroState.loadedClass).toBe(false)
   expect(heroState.computedOpacity).toBe('1')
+  expect(heroState.haloVisibility).toBe('hidden')
+  expect(heroState.poolVisibility).toBe('hidden')
+  expect(heroState.cloneHaloVisibility).toBe('visible')
   const heroPixel = () => coverPixel(page, '[data-testid="book.sheet"] [data-testid="book.cover"]')
   const first = await heroPixel()
   expect(first.blue).toBeGreaterThan(first.red + 80)
@@ -525,6 +564,7 @@ test('blank primary followed by a delayed fallback keeps the peek artwork painte
   await untilStill(page)
   await waitForCovers(page)
   expect(await page.getByTestId('book.sheet').locator('[data-testid="book.cover"] [data-cover] img:not(.halo):not(.backing)').evaluate((img) => img.classList.contains('opacity-100'))).toBe(true)
+  expect(await page.getByTestId('book.sheet').locator('[data-testid="book.cover"] .book-sheet-cover-art .halo').evaluate((el) => getComputedStyle(el).visibility)).toBe('visible')
   const final = await heroPixel()
   expect(final.blue).toBeGreaterThan(final.red + 80)
   await page.screenshot({ path: join(dir, 'blank-fallback-final.png') })
