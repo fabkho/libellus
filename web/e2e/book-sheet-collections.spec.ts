@@ -43,6 +43,13 @@ async function expectPickerOpens(page: Page, row: Locator, target: Locator | 'ro
   await closePicker(page)
 }
 
+let cleanup: (() => Promise<void>) | undefined
+
+test.afterEach(async () => {
+  if (cleanup) await cleanup()
+  cleanup = undefined
+})
+
 test('the Book sheet Collections row is one tappable row with the collections in its summary, and the page keeps its chips', async ({ page }) => {
   test.setTimeout(120_000)
   await recordedShelf(page)
@@ -54,16 +61,25 @@ test('the Book sheet Collections row is one tappable row with the collections in
   const entry = added.data
 
   const collections = createCollections(owner.client)
+  const collectionIds: string[] = []
+  // The owner's Library is shared across owner flows (serialized by signedInAsOwner): take the fixture back out.
+  cleanup = async () => {
+    await library.removeFromLibrary(entry.id).catch(() => undefined)
+    for (const id of collectionIds) await collections.delete(id).catch(() => undefined)
+  }
   const names = ['Sci-fi', 'Gifts', 'Gifts for Mum and the whole family']
   for (const name of names) {
     const made = await collections.create(name)
     if (made.error || !made.data) throw new Error(`Fixture failed: ${String(made.error)}`)
+    collectionIds.push(made.data.id)
     const put = await collections.addEntry(made.data.id, entry.book)
     if (put.error) throw new Error(`Fixture failed: ${String(put.error)}`)
   }
 
   await goto(page, '/library')
-  await page.getByTestId('library.entry').first().click()
+  const entryRow = page.getByTestId('library.entry').filter({ hasText: entry.book.title })
+  await expect(entryRow).toHaveCount(1)
+  await entryRow.click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await untilStill(page)
 
