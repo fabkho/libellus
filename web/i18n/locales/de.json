@@ -2262,7 +2262,33 @@
     "shelfTitle": "{name} · Regal",
     "shelfAllLabel": "Alle {count} Buch in {name}s Regal anzeigen | Alle {count} Bücher in {name}s Regal anzeigen",
     "shelfEmpty": "{name} hat noch kein Buch beendet, das du sehen kannst.",
-    "shelfMore": "Ein Teil von {name}s Regal konnte nicht geladen werden. Erneut versuchen"
+    "shelfMore": "Ein Teil von {name}s Regal konnte nicht geladen werden. Erneut versuchen",
+    "startedOn": "Begonnen am {day}",
+    "notStarted": "Noch nicht begonnen",
+    "logTitle": "Diese Woche gelesen",
+    "logDays": "Gelesen nach Datum",
+    "logDay": "{day}, {books}",
+    "logNoReading": "Keine Lektüre erfasst",
+    "logQuiet": "Keine Lektüre erfasst.",
+    "logCount": "{count} Buch | {count} Bücher",
+    "followingCount": "{count} folgst du",
+    "followersCount": "{count} Follower",
+    "followingCountLabel": "{count} folgst du, Liste anzeigen",
+    "followersCountLabel": "{count} Follower, Liste anzeigen",
+    "followsTitle": {
+      "following": "Du folgst",
+      "followers": "Follower"
+    },
+    "followList": {
+      "follow": "Folgen",
+      "you": "Du",
+      "emptyFollowing": "Folgt noch niemandem.",
+      "emptyFollowers": "Noch keine Follower.",
+      "loadError": "Die Liste konnte nicht geladen werden.",
+      "unavailable": "Diese Liste ist nicht verfügbar.",
+      "showMore": "Mehr anzeigen",
+      "moreLabel": "Mehr für {name}"
+    }
   },
   "follow": {
     "loading": "Wird geöffnet …",
@@ -2305,9 +2331,11 @@
       "ratings": "Bewertungen",
       "reviews": "Rezensionen",
       "abandoned": "Abgebrochen",
-      "year": "Jahresrückblick und Zahlen"
+      "year": "Jahresrückblick und Zahlen",
+      "progress": "Lesefortschritt und letzte Aktivitäten",
+      "follows": "Wem du folgst und wer dir folgt"
     },
-    "never": "Follower sehen nie deine Gründe für Abbrüche, deinen Fortschritt oder deine Notizen. Einzelne Bücher kannst du in ihren Optionen verbergen. In einem Buddy-Read, dem du beitrittst, sehen die anderen Mitglieder, in welchem Abschnitt du bist, nie eine Seite oder Prozentzahl.",
+    "never": "Follower sehen nie deine Gründe fürs Abbrechen oder deine Notizen; alles oben Deaktivierte bleibt verborgen. Verstecke ein einzelnes Buch in seinen Optionen. In einem gemeinsamen Lesen sehen die anderen Mitglieder, in welchem Abschnitt du bist, nie eine Seite oder Prozentzahl.",
     "blocked": "Blockiert",
     "blockedNone": "Niemand",
     "goPublicTitle": "Konto öffentlich machen?",
@@ -3137,6 +3165,26 @@
         "reading": {
           "title": "Lesekarten und Buchtitel",
           "text": "Wähle für deine aktuellen Bücher Akkordeon oder Galerie und Buchtitel mit oder ohne Serifen."
+        }
+      }
+    },
+    "friends": {
+      "eyebrow": "Gut zu wissen",
+      "title": "Was deine Freunde lesen",
+      "close": "Tipps schließen",
+      "action": "Freunde ansehen",
+      "tips": {
+        "progress": {
+          "title": "Lesefortschritt",
+          "text": "Ein schreibgeschütztes Akkordeon zeigt, wie weit Freunde in ihren Büchern sind."
+        },
+        "week": {
+          "title": "Diese Woche gelesen",
+          "text": "Eine Sieben-Tage-Leiste zeigt, was sie an jedem Tag lesen."
+        },
+        "discover": {
+          "title": "Neue Leute entdecken",
+          "text": "Tippe auf „Du folgst“ oder „Follower“. Verberge Fortschritt und Listen unter Einstellungen → Freunde → Privatsphäre."
         }
       }
     }

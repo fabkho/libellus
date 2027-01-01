@@ -43,6 +43,7 @@ describe('the Home intro queue', () => {
   const candidates = [
     { id: 'home-reading-stats-goal-2026-12', eligible: true },
     { id: 'home-customization-2026-12', eligible: true },
+    { id: 'friends-page-2026-12', eligible: true },
   ] as const
 
   it('picks the first eligible unseen intro in release order', () => {
@@ -51,6 +52,8 @@ describe('the Home intro queue', () => {
     seen.add('home-reading-stats-goal-2026-12')
     expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBe('home-customization-2026-12')
     seen.add('home-customization-2026-12')
+    expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBe('friends-page-2026-12')
+    seen.add('friends-page-2026-12')
     expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBeNull()
   })
 

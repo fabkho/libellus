@@ -87,6 +87,8 @@ async function untilPagerSettled(page: Page) {
 }
 
 // A scroll-timeline panel is full-sized even at rest. Measure the visible, hittable edges.
+// The scroll clip updates on a frame after `scrollTop` changes, so callers poll the measured
+// geometry after a programmatic scroll reset instead of reading once.
 async function panelBox(page: Page) {
   return activePanel(page).evaluate((panel) => {
     const inside = (x: number) => panel.contains(document.elementFromPoint(Math.min(x + 0.5, innerWidth - 1), innerHeight / 2))
@@ -164,9 +166,8 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect(page.getByTestId('book.sheet.pager')).toBeVisible()
   await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', first.key)
   await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', last.key)
-  const box = await panelBox(page)
-  expect(Math.round(box.x)).toBe(16)
-  expect(Math.round(box.width)).toBe(358)
+  await expect.poll(async () => Math.round((await panelBox(page)).x)).toBe(16)
+  await expect.poll(async () => Math.round((await panelBox(page)).width)).toBe(358)
 
   // Single-tap alternative to the swipe: the labelled edge buttons page to the neighbour, then back.
   await page.getByTestId('book.sheet.pagerPrev').click()
@@ -199,6 +200,7 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   // Swipe left -> the right-hand Book; the body scroll resets to the top, URL replaced without a new list entry.
   await sheetBody.evaluate((el) => { el.scrollTop = 260 })
   await dragHorizontal(page, 310, 60)
+  await untilPagerSettled(page)
   await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`))
   await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(last.title)
@@ -207,9 +209,11 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBe(0)
   await atLayer(page, 1)
   // At the last Book the panel keeps its centred inset; the missing right peek leaves scrim only.
-  const lastBox = await panelBox(page)
-  expect(Math.round(lastBox.x)).toBe(16)
-  expect(Math.round(lastBox.x + lastBox.width)).toBe(374)
+  await expect.poll(async () => Math.round((await panelBox(page)).x)).toBe(16)
+  await expect.poll(async () => {
+    const box = await panelBox(page)
+    return Math.round(box.x + box.width)
+  }).toBe(374)
   // Swiping left at the end rubber-bands and never wraps.
   await dragHorizontal(page, 310, 60)
   await untilPagerSettled(page)
@@ -236,13 +240,13 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', last.key)
   await expect(page.getByTestId('book.sheet.peekNext')).not.toHaveClass(/book-sheet-peek-enter/)
   await dragHorizontal(page, 80, 330)
+  await untilPagerSettled(page)
   await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
   await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(first.title)
   await expect(page.getByTestId('book.sheet.peekPrev')).toHaveCount(0)
   await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', middle.key)
-  const firstBox = await panelBox(page)
-  expect(Math.round(firstBox.x)).toBe(16)
+  await expect.poll(async () => Math.round((await panelBox(page)).x)).toBe(16)
   await dragHorizontal(page, 80, 330)
   await untilPagerSettled(page)
   await untilStill(page)

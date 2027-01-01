@@ -4,9 +4,22 @@
 // own Hero, which stays hers (ring button, own placeholders). Slot: what goes under the name (private lock and text).
 import type { ProfileLink } from '~/data/profileLinks'
 import type { MemberCard } from '~/data/social'
+import type { FollowsList, MemberFollowCounts } from '~/data/socialShapes'
 
 // `links`: her profile links (WP-22), only what she shows to this member; none, no chips.
-const props = defineProps<{ card: MemberCard; since?: string | null; library?: string | null; links?: readonly ProfileLink[] }>()
+// `follows` / `followsOn`: her accepted connection counts row, when her profile is visible and her Follows switch is on.
+const props = withDefaults(
+  defineProps<{
+    card: MemberCard
+    since?: string | null
+    library?: string | null
+    links?: readonly ProfileLink[]
+    follows?: MemberFollowCounts | null
+    followsOn?: boolean
+  }>(),
+  { follows: null, followsOn: false },
+)
+const emit = defineEmits<{ openFollows: [list: FollowsList] }>()
 
 const { t } = useI18n()
 const { monthYear } = useFigures()
@@ -54,6 +67,13 @@ defineExpose({ focus: () => title.value?.focus({ preventScroll: true }) })
     >
       {{ library }}
     </p>
+    <FriendsMemberFollowsCounts
+      v-if="followsOn"
+      :counts="follows"
+      :visible="true"
+      :follows="true"
+      @open="emit('openFollows', $event)"
+    />
     <ProfileSocialMenu
       v-if="links?.length"
       :links="links"

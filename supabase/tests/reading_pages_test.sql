@@ -93,8 +93,8 @@ insert into ids values
 
 insert into public.reading_sessions (entry_id, started_on) values ((select id from ids where name = 'reading'), current_date - 3);
 insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating, review)
-values ((select id from ids where name = 'loved'), date_trunc('year', now())::date, date_trunc('year', now())::date + 1, 'finished', 20, 'LOVED-REVIEW-TEXT'),
-       ((select id from ids where name = 'meh'), date_trunc('year', now())::date, date_trunc('year', now())::date + 2, 'finished', 12, 'MEH-SECRET-REVIEW');
+values ((select id from ids where name = 'loved'), date_trunc('year', now())::date, date_trunc('year', now())::date, 'finished', 20, 'LOVED-REVIEW-TEXT'),
+       ((select id from ids where name = 'meh'), date_trunc('year', now())::date, date_trunc('year', now())::date, 'finished', 12, 'MEH-SECRET-REVIEW');
 insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, abandon_reason)
 values ((select id from ids where name = 'dropped'), current_date - 30, current_date - 20, 'abandoned', 'ABANDON-SECRET-REASON');
 insert into public.reader_highlights (id, member_id, entry_id, file_hash, cfi, section_index, color, excerpt, note)

@@ -37,6 +37,7 @@ export type FeatureIntro = {
 export const featureIntroIds = {
   homeReadingStatsGoal: 'home-reading-stats-goal-2026-12',
   homeCustomization: 'home-customization-2026-12',
+  friendsPage: 'friends-page-2026-12',
 } as const
 
 export type FeatureIntroId = (typeof featureIntroIds)[keyof typeof featureIntroIds]
@@ -52,6 +53,7 @@ export const currentFeatureIntroId: string = featureIntroIds.homeReadingStatsGoa
 export const homeFeatureIntroOrder: readonly FeatureIntroId[] = [
   featureIntroIds.homeReadingStatsGoal,
   featureIntroIds.homeCustomization,
+  featureIntroIds.friendsPage,
 ]
 
 /** An intro's words in the active language. */
@@ -83,6 +85,36 @@ export function featureIntroCopy(
       closeLabel: t(`${key}.close`),
     }
   }
+  if (id === featureIntroIds.friendsPage) {
+    const key = 'featureIntro.friends'
+    return {
+      id,
+      eyebrow: t(`${key}.eyebrow`),
+      title: t(`${key}.title`),
+      tips: [
+        {
+          id: 'progress',
+          title: t(`${key}.tips.progress.title`),
+          text: t(`${key}.tips.progress.text`),
+          art: 'friends-reading',
+        },
+        {
+          id: 'week',
+          title: t(`${key}.tips.week.title`),
+          text: t(`${key}.tips.week.text`),
+          art: 'friends-week',
+        },
+        {
+          id: 'discover',
+          title: t(`${key}.tips.discover.title`),
+          text: t(`${key}.tips.discover.text`),
+          art: 'friends-follows',
+        },
+      ],
+      dismissLabel: t(`${key}.action`),
+      closeLabel: t(`${key}.close`),
+    }
+  }
 
   return {
     id: featureIntroIds.homeReadingStatsGoal,
@@ -99,11 +131,13 @@ export function featureIntroCopy(
 
 /**
  * Where an intro's primary action lands: Settings with the daily goal row
- * highlighted for the reading-stats intro, Customization for its own intro.
+ * highlighted for the reading-stats intro, Customization for its own intro,
+ * and Friends for the Friends page release.
  */
 export function featureIntroActionTarget(
   id: FeatureIntroId = featureIntroIds.homeReadingStatsGoal,
 ): { path: string; query?: Record<string, string> } {
   if (id === featureIntroIds.homeCustomization) return { path: '/profile/customization' }
+  if (id === featureIntroIds.friendsPage) return { path: '/friends' }
   return rowHighlightLocation('/profile/settings', READING_GOAL_ROW)
 }

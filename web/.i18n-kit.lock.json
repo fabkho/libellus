@@ -3208,6 +3208,56 @@
           "de"
         ]
       },
+      "featureIntro.friends.action": {
+        "e43fad3547d3f52f": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.close": {
+        "38013bd721d807a3": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.eyebrow": {
+        "aab7685123cf4b02": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.discover.text": {
+        "2d357e236a9b8745": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.discover.title": {
+        "0bde9718a0f8fbfb": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.progress.text": {
+        "e3bf9ff8bacf0f3c": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.progress.title": {
+        "3cd8929748f2cc21": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.week.text": {
+        "a7578c755474919f": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.tips.week.title": {
+        "0a7561390ad80e34": [
+          "de"
+        ]
+      },
+      "featureIntro.friends.title": {
+        "43a999eb42484a2f": [
+          "de"
+        ]
+      },
       "feed.abandoned": {
         "39544c4c681a25ba": [
           "de"
@@ -5378,7 +5428,77 @@
           "de"
         ]
       },
+      "member.followList.emptyFollowers": {
+        "a69b9278afff603d": [
+          "de"
+        ]
+      },
+      "member.followList.emptyFollowing": {
+        "cee2cc1aeba75e30": [
+          "de"
+        ]
+      },
+      "member.followList.follow": {
+        "641d1ef657bdfd9f": [
+          "de"
+        ]
+      },
+      "member.followList.loadError": {
+        "3e17eee39b011213": [
+          "de"
+        ]
+      },
+      "member.followList.moreLabel": {
+        "f608d3348f5f91d5": [
+          "de"
+        ]
+      },
+      "member.followList.showMore": {
+        "f5c9bd131486e793": [
+          "de"
+        ]
+      },
+      "member.followList.unavailable": {
+        "08614b3ee5e39e83": [
+          "de"
+        ]
+      },
+      "member.followList.you": {
+        "08b041935798fbf6": [
+          "de"
+        ]
+      },
+      "member.followersCount": {
+        "85eaa0ba0b26a762": [
+          "de"
+        ]
+      },
+      "member.followersCountLabel": {
+        "f9abb65619b72de5": [
+          "de"
+        ]
+      },
       "member.following": {
+        "344b4271ca012d18": [
+          "de"
+        ]
+      },
+      "member.followingCount": {
+        "8bb7af83350158c4": [
+          "de"
+        ]
+      },
+      "member.followingCountLabel": {
+        "e004fc92da98f00a": [
+          "de"
+        ]
+      },
+      "member.followsTitle.followers": {
+        "a145ab342a4a3b94": [
+          "de"
+        ]
+      },
+      "member.followsTitle.following": {
         "344b4271ca012d18": [
           "de"
         ]
@@ -5393,8 +5513,43 @@
           "de"
         ]
       },
+      "member.logCount": {
+        "28ab11ae4b4a1153": [
+          "de"
+        ]
+      },
+      "member.logDay": {
+        "02c42bec51aba628": [
+          "de"
+        ]
+      },
+      "member.logDays": {
+        "6633d08c79596bb3": [
+          "de"
+        ]
+      },
+      "member.logNoReading": {
+        "b4f7c6f272f74706": [
+          "de"
+        ]
+      },
+      "member.logQuiet": {
+        "b556902676102771": [
+          "de"
+        ]
+      },
+      "member.logTitle": {
+        "0a7561390ad80e34": [
+          "de"
+        ]
+      },
       "member.moreLabel": {
         "d47d7cb0e4f8fd2b": [
+          "de"
+        ]
+      },
+      "member.notStarted": {
+        "1bd6c3aa48813703": [
           "de"
         ]
       },
@@ -5445,6 +5600,11 @@
       },
       "member.someone": {
         "6352afe3255298b4": [
+          "de"
+        ]
+      },
+      "member.startedOn": {
+        "39010adc7f5573ee": [
           "de"
         ]
       },
@@ -6369,7 +6529,7 @@
         ]
       },
       "privacy.never": {
-        "533de7ad9d9adadb": [
+        "da2ad523cf43fe90": [
           "de"
         ]
       },
@@ -6390,6 +6550,16 @@
       },
       "privacy.section.finished": {
         "7804f7a79a9eee32": [
+          "de"
+        ]
+      },
+      "privacy.section.follows": {
+        "63f5083b4c2f952a": [
+          "de"
+        ]
+      },
+      "privacy.section.progress": {
+        "efe8f8a596f1e18a": [
           "de"
         ]
       },

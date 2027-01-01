@@ -163,12 +163,13 @@ function sharedMotion(state: RevealState) {
     expect(entry.delay, `${entry.testid ?? entry.tag}: delay`).toBeGreaterThanOrEqual(0)
     expect(entry.delay, `${entry.testid ?? entry.tag}: delay cap`).toBeLessThanOrEqual(600.5)
     expect(entry.delay, `${entry.testid ?? entry.tag}: step bound`).toBeLessThanOrEqual((entry.index ?? 0) * 60 + 1)
-    // The tag lands before paint; the first painted frame is not the final state (a part that is gone
-    // before its turn is skipped). Either the tag or the first frame must still show the fade in.
+    // The tag lands before paint; the first painted frame is not the final state. An element that is gone
+    // before its first frame (a branch swapped while the lists loaded) was never painted and cannot pop;
+    // one that did paint must have been hidden at its tag or first frame.
+    if (entry.detached && entry.opacityAtFrame === null) continue
     const hiddenAtTag = entry.opacityAtTag < 1
     const hiddenOnFrame = entry.opacityAtFrame !== null && entry.opacityAtFrame < 1
     expect(hiddenAtTag || hiddenOnFrame, `${entry.testid ?? entry.tag}: hidden at its tag or first frame`).toBe(true)
-    if (entry.detached) expect(hiddenAtTag, `${entry.testid ?? entry.tag}: hidden when it left`).toBe(true)
   }
   expect(state.bad).toBe(0)
   expect(state.markerLost).toBe(0)

@@ -223,7 +223,7 @@ describe('update a session', () => {
 
   it('counts in "Read in <year>" by the end day it now has', async () => {
     const { library, entry, read } = await finishedBook()
-    const year = Number(today.slice(0, 4))
+    const year = Number(need(read.endedOn).slice(0, 4))
     const before = need((await library.readInYear(year)).data)
 
     await library.updateSession(entry.id, read, edit(read, { startedOn: '', endedOn: `${year - 1}-06-01` }))
@@ -328,8 +328,8 @@ describe('remove from the Library', () => {
   })
 
   it('does not count its finished reads in "Read in <year>" any more', async () => {
-    const { library, entry } = await finishedBook()
-    const year = Number(today.slice(0, 4))
+    const { library, entry, read } = await finishedBook()
+    const year = Number(need(read.endedOn).slice(0, 4))
     const before = need((await library.readInYear(year)).data)
 
     await library.removeFromLibrary(entry.id)

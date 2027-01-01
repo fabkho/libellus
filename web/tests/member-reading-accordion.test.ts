@@ -3,10 +3,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   memberAccordionClamp,
+  memberAccordionDragAxis,
   memberAccordionDragOffset,
   memberAccordionHasPicker,
   memberAccordionKeyTarget,
   memberAccordionNext,
+  memberAccordionOwnsCapture,
   memberAccordionShift,
   memberAccordionSwipeDirection,
   memberAccordionWeights,
@@ -94,6 +96,22 @@ describe('the Accordion preview selection rules', () => {
     expect(memberAccordionSwipeDirection(0, 0.5, 120)).toBe(0)
   })
 
+  it('locks the drag axis past the 7 px slop: horizontal pans, vertical leaves the scroll', () => {
+    expect(memberAccordionDragAxis(3, 2)).toBeNull()
+    expect(memberAccordionDragAxis(-6, 1)).toBeNull()
+    expect(memberAccordionDragAxis(-7, 1)).toBe('x')
+    expect(memberAccordionDragAxis(4, 8)).toBe('y')
+    expect(memberAccordionDragAxis(8, 8)).toBe('y')
+    expect(memberAccordionDragAxis(-20, 4)).toBe('x')
+  })
+
+  it('keeps the drag alive while a child\'s implicit capture moves to the stage', () => {
+    expect(memberAccordionOwnsCapture('lostpointercapture', false)).toBe(false)
+    expect(memberAccordionOwnsCapture('lostpointercapture', true)).toBe(true)
+    expect(memberAccordionOwnsCapture('pointerup', false)).toBe(true)
+    expect(memberAccordionOwnsCapture('pointercancel', false)).toBe(true)
+  })
+
   it('opens one settled book at a time', () => {
     expect(memberAccordionWeights(1, 3)).toEqual([0, 1, 0])
     expect(memberAccordionWeights(2, 4)).toEqual([0, 0, 1, 0])
@@ -156,6 +174,13 @@ describe('the immutable Accordion preview component', () => {
     expect(code).toContain('memberAccordionHasPicker(')
     expect(code).toContain('memberAccordionSwipeDirection(')
     expect(code).toContain('memberAccordionDragOffset(')
+    expect(code).toContain('memberAccordionDragAxis(')
+    expect(code).toContain('memberAccordionOwnsCapture(')
+    // A child's implicit touch capture moving to the stage must not be mistaken for the gesture's end.
+    expect(code).toContain("event.type, event.target === event.currentTarget")
+    // A mouse press on a cover/title link waits for the click so it can still become a drag, as on Home.
+    expect(code).toContain("event.pointerType === 'mouse'")
+    expect(code).toContain("event.target.closest('a')")
   })
 
   it('renders one open jacket plus up to two spines, with the 320 px row kept intact', () => {

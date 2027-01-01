@@ -93,6 +93,22 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   under a fade over `standard`, so the capsule (centred on the screen) grows or shrinks about its middle
   and the tabs beside it slide to their new places; the page does not move. With Reduce Motion it is a swap.
   (Width is laid out for a 62 px bar, and only while the switch is turned: nothing else of the page is.)
+- **Friends profile: Days log and Accordion** (owner review after F5a/F5b). The Days log's selected day uses
+  Customization's selected-tile motion: its accent wash and inset accent ring ease in over `quick` on `standard`, an
+  outgoing day clears over `instant` on the same curve, and a press scales the whole day to 0.97; with Reduce Motion it
+  is a plain state change with no press scale. Switching the selected day rolls the date heading like a counter wheel:
+  a clipped vertical reel of the seven week dates shifts one cell so the old date leaves and the new one arrives over
+  `standard` on `standard`, the reel keeping one cell's height and width throughout (the screen reader's heading text
+  changes at once; the reel is `aria-hidden`). The Books that leave fade and scale to 0.96 out over `instant` on
+  `exit`, then the keyed list patches; new Books fade and scale in from 0.96 over `quick` on `standard`, the leaf
+  easing its height when the row count changes; a Book that remains on the new day keeps its row element with no
+  animation, its figures updated in place. With Reduce Motion the day, date and rows swap at once and no animation runs.
+  A horizontal drag over the Accordion preview's open jacket — cover and title links included — follows the
+  finger and switches books on release like Home's Accordion; a vertical drag is left to the page's scroll, a tap still
+  opens the Book, a pointer cancellation settles back on the open book, and Reduce Motion selects at once on release.
+  (`components/friends/MemberReadingDays.vue`, `MemberReadingAccordion.vue`, `utils/memberReadingAccordion.ts`;
+  `web/e2e/friends-social.spec.ts`.)
+
 - **Push to the Profile** (#78). Tapping the avatar in a tab's header grows it into the Profile's
   ring over `standard`, as a cover flies into a book's hero: the Profile fades in as the tab fades
   out (one's opacity the other's complement) and rises `md` into place; the tab bar does not move,

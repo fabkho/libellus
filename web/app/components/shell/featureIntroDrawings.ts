@@ -3,6 +3,9 @@ import FeatureIntroArtAccentGlass from './FeatureIntroArtAccentGlass.vue'
 import FeatureIntroArtReadingCards from './FeatureIntroArtReadingCards.vue'
 import FeatureIntroArtReadingGoal from './FeatureIntroArtReadingGoal.vue'
 import FeatureIntroArtReadingStats from './FeatureIntroArtReadingStats.vue'
+import FeatureIntroArtFriendsFollows from './FeatureIntroArtFriendsFollows.vue'
+import FeatureIntroArtFriendsReading from './FeatureIntroArtFriendsReading.vue'
+import FeatureIntroArtFriendsWeek from './FeatureIntroArtFriendsWeek.vue'
 
 /**
  * The drawings a feature introduction's tip may name in its `art` field (copy/featureIntro.ts). Add a component here
@@ -13,6 +16,9 @@ export const featureIntroArt: Record<string, Component> = {
   'reading-goal': FeatureIntroArtReadingGoal,
   'accent-glass': FeatureIntroArtAccentGlass,
   'reading-cards-titles': FeatureIntroArtReadingCards,
+  'friends-reading': FeatureIntroArtFriendsReading,
+  'friends-week': FeatureIntroArtFriendsWeek,
+  'friends-follows': FeatureIntroArtFriendsFollows,
 }
 
 /** The drawing for `name`, or null when this build does not know it (falls back to the icon). */

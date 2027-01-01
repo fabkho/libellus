@@ -159,4 +159,21 @@ describe('MemberFollowsSheet', () => {
       expect(sheet).toContain(key)
     }
   })
+  it('matches the mock sheet: fixed header with name subtitle, 58 px rows, 34 px avatars and quiet Follow pills', () => {
+    expect(sheet).toContain('header-mode="fixed"')
+    expect(sheet).toContain('<template #title>')
+    expect(sheet).toContain('class="subtitle mt-xs block truncate text-caption font-regular text-ink-muted"')
+    expect(sheet).toContain('class="follow-list flex flex-col gap-sm pb-inset"')
+    expect(sheet).toContain('--size-row: calc(var(--size-touch) + var(--spacing-inset))')
+    expect(sheet).toContain('--size-avatar: calc(var(--size-button-sm) + var(--spacing-xxs))')
+    expect(sheet).toContain('tone="quiet"')
+    expect(sheet).toContain('class="follow"')
+    expect(sheet).toContain('class="more flex size-(--size-touch)')
+    expect(sheet).toContain('data-testid=\'member.followSheet.header\'')
+    expect(sheet).toContain('data-testid=\'member.followSheet.sheetTitle\'')
+    expect(sheet).toContain('data-testid=\'member.followSheet.close\'')
+    expect(sheet).toContain('max-height: min(85dvh')
+    expect(sheet).toContain('font-size: var(--text-title)')
+  })
+
 })

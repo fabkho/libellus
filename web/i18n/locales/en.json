@@ -2262,7 +2262,33 @@
     "shelfTitle": "{name} · Shelf",
     "shelfAllLabel": "Show all {count} book on {name}'s shelf | Show all {count} books on {name}'s shelf",
     "shelfEmpty": "{name} hasn't finished a book you can see.",
-    "shelfMore": "Some of {name}’s shelf could not be read. Try again"
+    "shelfMore": "Some of {name}’s shelf could not be read. Try again",
+    "startedOn": "Started {day}",
+    "notStarted": "Not started yet",
+    "logTitle": "Reading this week",
+    "logDays": "Reading by date",
+    "logDay": "{day}, {books}",
+    "logNoReading": "No reading logged",
+    "logQuiet": "No reading logged.",
+    "logCount": "{count} book | {count} books",
+    "followingCount": "{count} following",
+    "followersCount": "{count} followers",
+    "followingCountLabel": "{count} following, show list",
+    "followersCountLabel": "{count} followers, show list",
+    "followsTitle": {
+      "following": "Following",
+      "followers": "Followers"
+    },
+    "followList": {
+      "follow": "Follow",
+      "you": "You",
+      "emptyFollowing": "Not following anyone yet.",
+      "emptyFollowers": "No followers yet.",
+      "loadError": "This list couldn't be loaded.",
+      "unavailable": "This list isn't available.",
+      "showMore": "Show more",
+      "moreLabel": "More for {name}"
+    }
   },
   "follow": {
     "loading": "Opening…",
@@ -2305,9 +2331,11 @@
       "ratings": "Ratings",
       "reviews": "Reviews",
       "abandoned": "Did not finish",
-      "year": "Year in review and figures"
+      "year": "Year in review and figures",
+      "progress": "Reading progress and recent activity",
+      "follows": "Who you follow and who follows you"
     },
-    "never": "Followers never see your reasons for not finishing, your progress or your notes. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
+    "never": "Followers never see your reasons for not finishing or your notes; anything switched off above stays hidden. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
     "blocked": "Blocked",
     "blockedNone": "None",
     "goPublicTitle": "Make your account public?",
@@ -3137,6 +3165,26 @@
         "reading": {
           "title": "Reading cards and Book titles",
           "text": "Choose Accordion or Gallery for your current reads, and set Book titles in serif or sans."
+        }
+      }
+    },
+    "friends": {
+      "eyebrow": "Good to know",
+      "title": "Your friends' reading",
+      "close": "Close tips",
+      "action": "See your friends",
+      "tips": {
+        "progress": {
+          "title": "Reading progress",
+          "text": "A read-only Accordion shows how far friends are in their books."
+        },
+        "week": {
+          "title": "Reading this week",
+          "text": "A seven-day strip shows what they read each day."
+        },
+        "discover": {
+          "title": "People to discover",
+          "text": "Tap following or followers. Hide progress and lists in Settings → Friends → Privacy."
         }
       }
     }

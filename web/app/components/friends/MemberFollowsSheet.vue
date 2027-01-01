@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Another member's Following/Followers list, one UiSheet reused (social follow graph, F4): PersonRow grammar,
 // self non-link, row closes then routes, F1 store pages 30 with Show more/sentinel, states. Props memberId, list, name.
-// Test ids: member.followSheet(.title/.list/.empty/.loading/.loadMore/.loadError/.retry/.offline/.unavailable/.actionError), member.followRow.*.
+// Test ids: member.followSheet(.close/.title/.list/.empty/.loading/.loadMore/.loadError/.retry/.offline/.unavailable/.actionError), member.followRow.*.
+import { clothOf } from '#layers/ui/app/utils/cloth'
 import type { FollowsList, MemberFollow } from '~/data/socialShapes'
 import { useMemberProfileStore } from '~/stores/memberProfile'
 import { useSessionStore } from '~/stores/session'
@@ -73,6 +74,16 @@ const moreError = computed(
 const initialLoading = computed(
   () => !denied.value && !rows.value.length && !state.value.error && !state.value.loaded && (state.value.loading || online.value),
 )
+
+// Like a placeholder cover, give the same person the same tint in either list.
+const avatarTints = [
+  'var(--color-highlight-sage)',
+  'var(--color-highlight-sky)',
+  'var(--color-highlight-lamp)',
+  'var(--color-highlight-rose)',
+  'color-mix(in srgb, var(--color-highlight-rose), var(--color-highlight-sky))',
+  'color-mix(in srgb, var(--color-highlight-sage), var(--color-highlight-sky))',
+]
 
 const nameOf = (row: MemberFollow) => row.name?.trim() || t('member.someone')
 const actionsOf = (row: MemberFollow) => followListRowActions(row, viewerId.value)
@@ -223,17 +234,19 @@ function chooseRow(row: MemberFollow) {
   <UiSheet
     v-model:open="open"
     :title="title"
+    header-mode="fixed"
     testid="member.followSheet"
   >
-    <div class="flex flex-col gap-sm pt-xs pb-lg">
-      <p
+    <template #title>
+      {{ title }}
+      <span
         v-if="displayName"
-        class="px-inset text-subhead text-ink-muted"
+        class="subtitle mt-xs block truncate text-caption font-regular text-ink-muted"
         data-testid="member.followSheet.title"
-      >
-        {{ displayName }}
-      </p>
+      >{{ displayName }}</span>
+    </template>
 
+    <div class="follow-list flex flex-col gap-sm pb-inset">
       <!-- Refused (her Follows switch went off, or the profile closed): quiet, not a dead list. -->
       <FriendsNote
         v-if="denied"
@@ -289,7 +302,8 @@ function chooseRow(row: MemberFollow) {
           <li
             v-for="row in rows"
             :key="row.id"
-            class="flex min-h-(--size-row) items-center gap-ms border-hairline py-xs not-first:border-t"
+            class="flex min-h-(--size-row) items-center gap-sm border-hairline not-first:border-t"
+            :style="{ '--avatar-tint': avatarTints[clothOf(row.id) - 1] }"
             role="listitem"
             data-testid="member.followRow"
           >
@@ -314,8 +328,9 @@ function chooseRow(row: MemberFollow) {
 
             <UiButton
               v-if="actionsOf(row).face === 'offer'"
-              tone="secondary"
+              tone="quiet"
               size="sm"
+              class="follow"
               :disabled="pending.has(row.id)"
               :offline="!online"
               data-testid="member.followRowFollow"
@@ -325,31 +340,31 @@ function chooseRow(row: MemberFollow) {
             </UiButton>
             <span
               v-else-if="actionsOf(row).face === 'requested'"
-              class="shrink-0 px-sm text-caption text-ink-muted"
+              class="shrink-0 text-caption text-ink-muted"
               data-testid="member.followRowRequested"
             >{{ t('member.requested') }}</span>
             <span
               v-else-if="actionsOf(row).face === 'following'"
-              class="shrink-0 px-sm text-caption text-ink-muted"
+              class="shrink-0 text-caption text-ink-muted"
               data-testid="member.followRowFollowing"
             >{{ t('member.following') }}</span>
             <span
               v-else
-              class="shrink-0 px-sm text-caption text-ink-muted"
+              class="shrink-0 text-caption text-ink-muted"
               data-testid="member.followRowYou"
             >{{ t('member.followList.you') }}</span>
 
             <button
               v-if="actionsOf(row).more"
               type="button"
-              class="-mr-sm flex size-(--size-touch) shrink-0 items-center justify-center text-ink-faint active:text-ink"
+              class="more flex size-(--size-touch) shrink-0 items-center justify-center text-ink-faint active:text-ink"
               :aria-label="t('member.followList.moreLabel', { name: nameOf(row) })"
               data-testid="member.followRowMore"
               @click="openMemberSheet(row)"
             >
               <UiIcon
                 name="more"
-                :size="20"
+                :size="22"
               />
             </button>
           </li>
@@ -435,3 +450,86 @@ function chooseRow(row: MemberFollow) {
     @changed="memberChanged"
   />
 </template>
+
+<style scoped>
+.subtitle {
+  line-height: calc(var(--text-caption--line-height) - var(--stroke-rule));
+}
+
+.follow-list {
+  --size-row: calc(var(--size-touch) + var(--spacing-inset));
+  --size-avatar: calc(var(--size-button-sm) + var(--spacing-xxs));
+}
+
+.follow-list :deep([data-member-avatar]) {
+  --avatar-fs: var(--text-caption);
+  font-family: var(--font-sans);
+  color: color-mix(in srgb, var(--color-ink) 70%, var(--avatar-tint));
+  background-color: color-mix(in srgb, var(--avatar-tint) 17%, transparent);
+}
+
+.follow {
+  height: auto;
+  min-height: var(--size-button-sm);
+  padding-inline: var(--spacing-inset);
+}
+
+.more {
+  margin-right: calc(-1 * (var(--spacing-sm) + var(--stroke-rule)));
+}
+</style>
+
+<style>
+/* UiSheet teleports the fixed header. Keep its native grabber, close control and scrolling body. */
+[data-testid='member.followSheet'][data-header-mode='fixed'][role='dialog'] {
+  max-height: min(85dvh, calc(var(--sheet-room, 100dvh) - var(--bar-top) - var(--spacing-sm)));
+  box-shadow: var(--shadow-sheet), inset 0 var(--stroke-rule) var(--color-hairline-strong);
+}
+
+[data-testid='member.followSheet.header'] {
+  padding-top: calc(var(--spacing-ml) + var(--spacing-sm));
+  padding-bottom: var(--spacing-xxs);
+  background: transparent;
+}
+
+[data-testid='member.followSheet.header'] > span:first-child {
+  top: calc(var(--spacing-bar) - var(--stroke-rule));
+}
+
+[data-testid='member.followSheet.header'] > .rule,
+[data-testid='member.followSheet.sheetTitle'] + :empty {
+  display: none;
+}
+
+[data-testid='member.followSheet.sheetTitle'] {
+  order: -1;
+  margin-inline-end: var(--size-touch);
+  font-size: var(--text-title);
+  font-weight: var(--text-title--font-weight);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+[data-testid='member.followSheet.close'] {
+  position: absolute;
+  top: calc(var(--stroke-rule) - var(--spacing-sm));
+  right: calc(-1 * var(--spacing-xs));
+}
+
+[data-testid='member.followSheet.close'] .round {
+  width: var(--size-button-sm);
+  height: var(--size-button-sm);
+  background-color: var(--color-fill-strong);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-testid='member.followSheet.close'] svg {
+  width: var(--spacing-sheet-card);
+  height: var(--spacing-sheet-card);
+}
+</style>
