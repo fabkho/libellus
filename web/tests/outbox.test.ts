@@ -423,6 +423,24 @@ describe('applyWrite / applyWrites', () => {
     expect(applyWrite(own as LibraryEntry, w('update_progress', 'a', { p_set_page_count: true, p_page_count: 300 }))).toMatchObject({ pageCountOverride: null })
   })
 
+  it('applies a finished add\'s page count to the entry it will make, and the edition\'s own count as none', () => {
+    const add = (args: Record<string, unknown>) => ({
+      action: 'add_to_library' as const,
+      args: { p_book: {}, p_status: 'finished', ...args },
+      about: '',
+      queuedAt: '2026-01-05T10:00:00Z',
+      book: { ...book('q', 300), id: 'book-q', createdAt: '2026-01-01T00:00:00Z' },
+      creates: { entry_id: 'local-e', session_id: 'local-s' },
+      entryId: 'local-e',
+    })
+    expect(applyWrite(null, add({ p_page_count: 220 }))).toMatchObject({ status: 'finished', pageCountOverride: 220 })
+    expect(applyWrite(null, add({ p_page_count: 300 }))).toMatchObject({ status: 'finished', pageCountOverride: null })
+    expect(applyWrite(null, add({}))).toMatchObject({ status: 'finished', pageCountOverride: null })
+    expect(applyWrite(null, add({ p_page_count: 0 }))).toBe('progress_invalid')
+    expect(applyWrite(null, add({ p_page_count: 100_000 }))).toBe('progress_invalid')
+    expect(applyWrite(null, add({ p_page_count: 220, p_status: 'reading' }))).toBe('session_invalid')
+  })
+
   it('lays the waiting writes over a Library, each list in its order, and skips what no longer fits', () => {
     const lists = { want_to_read: [entry('a', 'want_to_read')], reading: [entry('b', 'reading')], finished: [] as LibraryEntry[] }
     const writes = [

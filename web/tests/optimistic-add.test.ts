@@ -118,6 +118,45 @@ describe('an optimistic add', () => {
     expect(entries.map((entry) => entry.status).sort()).toEqual(['finished', 'reading'])
   })
 
+  it('shows her page count on a finished add at once, normalizes the edition\'s, and syncs it', async () => {
+    const member = await signUpMember()
+    const phone = device(member)
+    const own = phone.keep(await phone.library.addToLibrary(result('Kindred'), { status: 'finished', endedOn: today, pageCount: 132 }, { optimistic: true }))
+    expect(own.error).toBeNull()
+    expect(own.data).toMatchObject({ status: 'finished', pageCountOverride: 132, latestSession: { outcome: 'finished' } })
+    const same = phone.keep(await phone.library.addToLibrary(result('Dawn'), { status: 'finished', endedOn: today, pageCount: 288 }, { optimistic: true }))
+    expect(same.error).toBeNull()
+    expect(same.data).toMatchObject({ status: 'finished', pageCountOverride: null })
+    const none = phone.keep(await phone.library.addToLibrary(result('Imago'), { status: 'finished', endedOn: today }, { optimistic: true }))
+    expect(none.data).toMatchObject({ status: 'finished', pageCountOverride: null })
+    expect(await phone.library.addToLibrary(result('Clay\'s Ark'), { status: 'finished', endedOn: today, pageCount: 0 }, { optimistic: true })).toEqual({
+      data: null,
+      error: 'progress_invalid',
+    })
+    expect(phone.outbox.items()).toHaveLength(3)
+
+    expect(await phone.outbox.flush()).toMatchObject({ refused: [], waiting: 0 })
+    const entries = await onServer(member)
+    expect(entries.find((entry) => entry.book.title === own.data?.book.title)).toMatchObject({ pageCountOverride: 132, book: { pageCount: 288 } })
+    expect(entries.find((entry) => entry.book.title === same.data?.book.title)).toMatchObject({ pageCountOverride: null, book: { pageCount: 288 } })
+    expect(entries.find((entry) => entry.book.title === none.data?.book.title)).toMatchObject({ pageCountOverride: null, book: { pageCount: 288 } })
+  })
+
+  it('keeps her page count on a finished add that waits offline, and syncs it', async () => {
+    const member = await signUpMember()
+    const phone = device(member)
+    phone.state.offline = true
+    const added = phone.keep(
+      await phone.library.addToLibrary(result('Lilith\'s Brood'), { status: 'finished', endedOn: today, pageCount: 132 }, { optimistic: true }),
+    )
+    expect(added.error).toBeNull()
+    expect(added.data).toMatchObject({ status: 'finished', pageCountOverride: 132 })
+    expect(await onServer(member)).toEqual([])
+    phone.state.offline = false
+    expect(await phone.outbox.flush()).toMatchObject({ refused: [], waiting: 0 })
+    expect((await onServer(member))[0]).toMatchObject({ status: 'finished', pageCountOverride: 132, book: { pageCount: 288 } })
+  })
+
   it('refuses a locally known duplicate at once, and a double tap puts one write in the line', async () => {
     const member = await signUpMember()
     const phone = device(member)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BookSnapshot } from '@/data/books'
 import {
+  addWithArguments,
   addWithFromDraft,
   checkAddDraft,
   chooseAddStatus,
@@ -223,7 +224,9 @@ describe('addManualBook with a Status', () => {
 
 describe('the Add sheets\' draft', () => {
   it('starts on Want to read with nothing chosen', () => {
-    expect(newAddDraft()).toEqual({ status: 'want_to_read', startedOn: '', endedOn: '', rating: null, review: '', reviewSpoilers: false })
+    expect(newAddDraft()).toEqual({ status: 'want_to_read', startedOn: '', endedOn: '', pageCount: '', rating: null, review: '', reviewSpoilers: false })
+    expect(newAddDraft(264)).toMatchObject({ status: 'want_to_read', pageCount: '264' })
+    expect(newAddDraft(null).pageCount).toBe('')
     expect(addWithFromDraft(newAddDraft())).toEqual({ status: 'want_to_read' })
   })
 
@@ -234,12 +237,13 @@ describe('the Add sheets\' draft', () => {
     expect(draft).toMatchObject({ status: 'reading', startedOn: '2026-10-03', endedOn: '' })
 
     chooseAddStatus(draft, 'finished', '2026-10-03')
-    expect(draft).toMatchObject({ status: 'finished', startedOn: '', endedOn: '2026-10-03' })
+    expect(draft).toMatchObject({ status: 'finished', startedOn: '', endedOn: '2026-10-03', pageCount: '' })
     draft.rating = 17
     draft.review = 'Loved it'
+    draft.pageCount = '212'
 
     chooseAddStatus(draft, 'want_to_read', '2026-10-03')
-    expect(draft).toMatchObject({ status: 'want_to_read', startedOn: '', endedOn: '', rating: 17, review: 'Loved it' })
+    expect(draft).toMatchObject({ status: 'want_to_read', startedOn: '', endedOn: '', rating: 17, review: 'Loved it', pageCount: '212' })
     expect(addWithFromDraft(draft)).toEqual({ status: 'want_to_read' })
   })
 
@@ -268,6 +272,125 @@ describe('the Add sheets\' draft', () => {
     expect(on({ status: 'finished', startedOn: '2026-10-04', endedOn: '2026-10-03' })).toBe('date_in_future')
     expect(on({ status: 'finished', startedOn: '2026-09-02', endedOn: '2026-09-01' })).toBe('ended_before_started')
     expect(on({ status: 'finished', startedOn: '2026-09-01', endedOn: '2026-09-01' })).toBeNull()
+  })
+
+  it('carries a finished read page count as text and sends it only when set', () => {
+    const draft = { ...newAddDraft(264), status: 'finished' as const, endedOn: '2026-10-03' }
+    expect(addWithFromDraft(draft)).toMatchObject({ pageCount: 264 })
+    expect(addWithFromDraft({ ...draft, pageCount: ' 132 ' })).toMatchObject({ pageCount: 132 })
+    expect(addWithFromDraft({ ...draft, pageCount: '' })).not.toHaveProperty('pageCount')
+    expect(addWithFromDraft({ ...draft, status: 'reading', startedOn: '2026-10-03' })).not.toHaveProperty('pageCount')
+  })
+
+  it('sends a page count unless it is blank or the edition\'s own', () => {
+    const finished = { status: 'finished' as const, endedOn: '2026-10-03' }
+    expect(addWithArguments({ ...finished, pageCount: 212 }, 264)).toMatchObject({ p_page_count: 212 })
+    expect(addWithArguments({ ...finished, pageCount: 264 }, 264)).not.toHaveProperty('p_page_count')
+    expect(addWithArguments({ ...finished, pageCount: null }, 264)).not.toHaveProperty('p_page_count')
+    expect(addWithArguments(finished, 264)).not.toHaveProperty('p_page_count')
+    expect(addWithArguments({ ...finished, pageCount: 212 }, null)).toMatchObject({ p_page_count: 212 })
+  })
+
+  it('refuses a page count that is not a whole number from 1 to 99999 when finished', () => {
+    const on = (pageCount: string) => checkAddDraft({ ...newAddDraft(), status: 'finished', endedOn: '2026-10-03', pageCount }, '2026-10-03')
+    expect(on('')).toBeNull()
+    expect(on('1')).toBeNull()
+    expect(on('99999')).toBeNull()
+    expect(on(' 212 ')).toBeNull()
+    expect(on('00212')).toBeNull()
+    for (const bad of ['0', '-1', '1.5', '99999.5', '100000', 'abc', '1e3', '0x10', '+12']) {
+      expect(on(bad), bad).toBe('progress_invalid')
+    }
+    const reading = { ...newAddDraft(), status: 'reading' as const, startedOn: '2026-10-03', pageCount: '0' }
+    expect(checkAddDraft(reading, '2026-10-03')).toBeNull()
+  })
+})
+
+describe('a finished add with her own page count', () => {
+  it('stores her override on the entry and leaves the edition and the read alone', async () => {
+    const member = await signUpMember()
+    const library = createLibrary(member.client)
+
+    const { data: entry, error } = await library.addToLibrary(book('Counted'), {
+      status: 'finished',
+      startedOn: '2021-03-02',
+      endedOn: '2021-03-19',
+      rating: 17,
+      review: 'Fine.',
+      pageCount: 412,
+    })
+
+    expect(error).toBeNull()
+    expect(entry).toMatchObject({
+      status: 'finished',
+      pageCountOverride: 412,
+      book: { pageCount: 264 },
+      latestSession: { startedOn: '2021-03-02', endedOn: '2021-03-19', outcome: 'finished', rating: 17, review: 'Fine.' },
+    })
+    expect(need((await library.entry(need(entry).id)).data)).toMatchObject({ pageCountOverride: 412, book: { pageCount: 264 } })
+  })
+
+  it('normalizes a count equal to the edition to none, and leaves no count unchanged', async () => {
+    const member = await signUpMember()
+    const library = createLibrary(member.client)
+
+    const equal = await library.addToLibrary(book('Same count'), { status: 'finished', endedOn: today, pageCount: 264 })
+    expect(equal.error).toBeNull()
+    expect(need(equal.data).pageCountOverride).toBeNull()
+
+    const none = await library.addToLibrary(book('No count'), { status: 'finished', endedOn: today })
+    expect(none.error).toBeNull()
+    expect(need(none.data).pageCountOverride).toBeNull()
+
+    const uncounted = await library.addToLibrary(
+      { ...book('No edition count'), pageCount: null },
+      { status: 'finished', endedOn: today, pageCount: 212 },
+    )
+    expect(uncounted.error).toBeNull()
+    expect(need(uncounted.data)).toMatchObject({ pageCountOverride: 212, book: { pageCount: null } })
+  })
+
+  it('refuses a count out of range or with another Status, and keeps nothing', async () => {
+    const member = await signUpMember()
+    const library = createLibrary(member.client)
+    const refusals: [AddWith, string][] = [
+      [{ status: 'finished', endedOn: today, pageCount: 0 }, 'progress_invalid'],
+      [{ status: 'finished', endedOn: today, pageCount: 100_000 }, 'progress_invalid'],
+      [{ status: 'reading', startedOn: today, pageCount: 212 }, 'session_invalid'],
+      [{ status: 'want_to_read', pageCount: 212 }, 'session_invalid'],
+    ]
+
+    for (const [options, code] of refusals) {
+      const snapshot = book('Refused count')
+      expect(await library.addToLibrary(snapshot, options), JSON.stringify(options)).toEqual({ data: null, error: code })
+      expect((await library.catalogueBook({ appleId: need(snapshot.appleId) })).data).toBeNull()
+    }
+    for (const status of ['want_to_read', 'reading', 'finished'] as const) {
+      expect((await library.entries(status)).data).toEqual([])
+    }
+  })
+
+  it('keeps a finished Manual book following its own Pages field', async () => {
+    const member = await signUpMember()
+    const manual = createManualBooks(member.client)
+
+    const withPages = await manual.addManualBook(
+      { title: runTitle('Manual count'), author: 'Ida Beispiel', pageCount: '312' },
+      { status: 'finished', endedOn: today },
+    )
+    expect(withPages).toMatchObject({
+      error: null,
+      data: { status: 'finished', pageCountOverride: null, book: { pageCount: 312 } },
+    })
+
+    const withoutPages = await manual.addManualBook(
+      { title: runTitle('Manual none'), author: 'Ida Beispiel' },
+      { status: 'finished', endedOn: today },
+    )
+    expect(withoutPages).toMatchObject({
+      error: null,
+      data: { status: 'finished', pageCountOverride: null, book: { pageCount: null } },
+    })
   })
 })
 

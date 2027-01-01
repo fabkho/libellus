@@ -71,7 +71,8 @@ export function createManualBooks(client: SupabaseClient, { online = () => true 
         p_authors: [input.author],
         p_isbn: input.isbn?.trim() || null,
         p_page_count: pages ? Number(pages) : null,
-        ...addWithArguments(options),
+        // A Manual book's own pages are the edition's count; the finished-read override is not offered here.
+        ...addWithArguments({ ...options, pageCount: undefined }),
       })
       // No answer at all (data/network.ts): the member is offline as far as writes go.
       if (isNoAnswer(added)) return { data: null, error: 'offline' }

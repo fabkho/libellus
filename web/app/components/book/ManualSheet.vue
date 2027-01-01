@@ -125,6 +125,7 @@ async function submit() {
         <BookAddStatusFields
           v-model="manual.draft"
           testid="manual"
+          :show-page-count="false"
           :error="manual.error"
           :busy="manual.busy"
         />

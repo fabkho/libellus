@@ -413,7 +413,7 @@ export const useLibraryStore = defineStore('library', () => {
   function openAdd(book: BookSnapshot | Book, { optimistic = false }: { optimistic?: boolean } = {}) {
     addOptimistic = optimistic
     adding.value = book
-    Object.assign(addDraft, newAddDraft())
+    Object.assign(addDraft, newAddDraft(book.pageCount))
     addError.value = null
   }
 
