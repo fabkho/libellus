@@ -2,9 +2,9 @@
  * The copy, deep links and tags of push notifications (docs/plans/push-notifications.md §5).
  *
  * Pure: the database decides which event a member gets and whether it is still wanted; this maps an event to the
- * short notification (first name only, never note/review text, never a book title) in English or German, and a
- * same-origin path for the tap. Tests pin every kind in both languages and that no message carries more than the
- * actor's first name.
+ * short notification (actor display name only, never note/review text, never a book title) in English or German,
+ * and a same-origin path for the tap. Tests pin every kind in both languages and that no message carries more than
+ * the actor's display name.
  */
 
 export const PUSH_KINDS = [
@@ -29,6 +29,7 @@ export type Delivery = {
   subject_id?: string | null
   subject_date?: string | null
   wanted: boolean
+  /** The actor's display name; the wire field keeps its historical name for compatibility. */
   actor_first_name?: string | null
   url?: string | null
   ttl_seconds?: number | null
@@ -57,11 +58,10 @@ export function isPushKind(value: unknown): value is PushKind {
   return typeof value === 'string' && (PUSH_KINDS as readonly string[]).includes(value)
 }
 
-/** A first name only: trimmed, first token, 40 characters at most; never an email or a full name. */
-export function firstNameOf(value: unknown): string {
+/** The actor's display name: trimmed, inner whitespace collapsed, 80 characters at most; never an email. */
+export function displayNameOf(value: unknown): string {
   if (typeof value !== 'string') return ''
-  const first = value.trim().split(/\s+/)[0] ?? ''
-  return first.slice(0, 40)
+  return value.trim().replace(/\s+/g, ' ').slice(0, 80).trim()
 }
 
 /** An app path only: starts with one slash, not a protocol-relative or backslash path, 200 characters at most. */
@@ -134,7 +134,7 @@ export function messageFor(delivery: Pick<Delivery, 'kind' | 'actor_first_name' 
   const lang = localeOf(locale)
   const kind = isPushKind(delivery.kind) ? delivery.kind : 'like'
   const copy = COPY[kind][lang]
-  const name = firstNameOf(delivery.actor_first_name) || (lang === 'de' ? 'Jemand' : 'Someone')
+  const name = displayNameOf(delivery.actor_first_name) || (lang === 'de' ? 'Jemand' : 'Someone')
   const url = safePath(delivery.url, defaultPath(kind))
   return {
     kind,

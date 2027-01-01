@@ -1,6 +1,6 @@
 import { assert, assertEquals } from '@std/assert'
 import { createHandler } from './handler.ts'
-import { defaultPath, endpointAllowed, firstNameOf, messageFor, safePath, threadOf, type Delivery, type Subscription } from './payload.ts'
+import { defaultPath, displayNameOf, endpointAllowed, messageFor, safePath, threadOf, type Delivery, type Subscription } from './payload.ts'
 import { createPush, type PushStore } from './push.ts'
 
 const decoder = new TextDecoder()
@@ -54,7 +54,7 @@ function world(delivery: Delivery | null = EVENT(), claim: string | null = 'tok-
   return { calls, store }
 }
 
-Deno.test('copy: every kind in English and German, first name only and no book or note text', () => {
+Deno.test('copy: every kind in English and German, full display name and no book or note text', () => {
   const cases: Array<[Delivery['kind'], string, string, string]> = [
     ['follow_request', 'New follow request', 'Neue Anfrage', 'wants to follow you'],
     ['follow_accepted', 'Follow request accepted', 'Anfrage angenommen', 'accepted your follow request'],
@@ -68,9 +68,8 @@ Deno.test('copy: every kind in English and German, first name only and no book o
     const de = messageFor(EVENT({ kind, actor_first_name: 'Bea Smith', url: null }), 'de')
     assertEquals(en.title, enTitle)
     assertEquals(de.title, deTitle)
-    assertEquals(en.body, `Bea ${enBody}.`)
-    assert(!en.body.includes('Smith'), 'never the surname')
-    assert(!de.body.includes('Smith'), 'never the surname')
+    assertEquals(en.body, `Bea Smith ${enBody}.`)
+    assert(de.body.startsWith('Bea Smith '), 'the German copy carries the full display name too')
     assert(!JSON.stringify([en, de]).includes('member-secret-id'), 'never the member id')
     assertEquals(en.lang, 'en')
     assertEquals(de.lang, 'de')
@@ -81,9 +80,15 @@ Deno.test('copy: every kind in English and German, first name only and no book o
   assertEquals(goalEn, { kind: 'reading_goal', title: 'Time to read', body: 'Your reading goal for today is still open — read a few pages?', url: '/', tag: 'reading-goal', lang: 'en' })
   assertEquals(goalDe.title, 'Zeit zum Lesen')
   assertEquals(messageFor(EVENT({ kind: 'like', actor_first_name: null }), 'fr').lang, 'en', 'unknown locale falls back to English')
-  assertEquals(messageFor(EVENT({ kind: 'like', actor_first_name: 'Bea Smith' }), 'en').body, 'Bea liked your finished book.', 'only the first token is ever used')
-  assertEquals(firstNameOf('  Bea   Smith '), 'Bea')
-  assertEquals(firstNameOf(null), '')
+  assertEquals(messageFor(EVENT({ kind: 'like', actor_first_name: 'Bea Smith' }), 'en').body, 'Bea Smith liked your finished book.', 'the full display name is used')
+  assertEquals(messageFor(EVENT({ kind: 'like', actor_first_name: 'Mr. Wasgehtsiedasan' }), 'en').body, 'Mr. Wasgehtsiedasan liked your finished book.')
+  assertEquals(messageFor(EVENT({ kind: 'like', actor_first_name: 'Mr. Wasgehtsiedasan' }), 'de').body, 'Mr. Wasgehtsiedasan gefällt dein beendetes Buch.')
+  assertEquals(displayNameOf('  Bea   Smith '), 'Bea Smith')
+  assertEquals(displayNameOf('Mr.\n\tWasgehtsiedasan'), 'Mr. Wasgehtsiedasan')
+  assertEquals(displayNameOf('   '), '')
+  assertEquals(displayNameOf(null), '')
+  assertEquals(displayNameOf('a'.repeat(120)).length, 80)
+  assertEquals(displayNameOf('x'.repeat(79) + ' y'), 'x'.repeat(79))
 })
 
 Deno.test('paths, tags and endpoints: own paths only, one thread per object, push services only', () => {

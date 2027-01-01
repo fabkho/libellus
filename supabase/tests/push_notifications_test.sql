@@ -7,7 +7,7 @@
 -- Assertions ask about rows this test made; nothing here sends a real push.
 
 begin;
-select plan(136);
+select plan(140);
 
 create schema if not exists tests;
 
@@ -132,11 +132,15 @@ grant usage on schema tests to authenticated, service_role;
 grant execute on all functions in schema tests to authenticated, service_role;
 
 select tests.member('ana@push-notify.pgtap.test', 'Ana Lind') as ana \gset
-select tests.member('bea@push-notify.pgtap.test', 'Bea') as bea \gset
+select tests.member('bea@push-notify.pgtap.test', 'Mr. Wasgehtsiedasan') as bea \gset
 select tests.member('cleo@push-notify.pgtap.test', 'Cleo') as cleo \gset
 select tests.member('dora@push-notify.pgtap.test', 'Dora') as dora \gset
 select tests.member('eva@push-notify.pgtap.test', 'Eva') as eva \gset
 select tests.member('fay@push-notify.pgtap.test', 'Fay') as fay \gset
+select tests.member('multi@push-notify.pgtap.test', E'  Bea \n  Smith  ') as multi \gset
+select tests.member('blank@push-notify.pgtap.test', '   ') as blank \gset
+select tests.member('null@push-notify.pgtap.test', null) as nullname \gset
+select tests.member('long@push-notify.pgtap.test', repeat('Long ', 20)) as long \gset
 
 delete from vault.secrets where name in ('push_function_url', 'push_webhook_secret');
 
@@ -414,6 +418,14 @@ insert into private.push_events (member_id, kind, actor_id, dedupe_key, attempts
 values (:'ana', 'like', :'bea', 'exhausted-1', 5, now() - interval '2 minutes') returning id as exhausted_event \gset
 insert into private.push_events (member_id, kind, actor_id, dedupe_key, created_at)
 values (:'ana', 'like', :'bea', 'fresh-1', now() - interval '30 seconds') returning id as fresh_event \gset
+insert into private.push_events (member_id, kind, actor_id, dedupe_key)
+values (:'ana', 'like', :'multi', 'name-multi') returning id as name_multi_event \gset
+insert into private.push_events (member_id, kind, actor_id, dedupe_key)
+values (:'ana', 'like', :'blank', 'name-blank') returning id as name_blank_event \gset
+insert into private.push_events (member_id, kind, actor_id, dedupe_key)
+values (:'ana', 'like', :'nullname', 'name-null') returning id as name_null_event \gset
+insert into private.push_events (member_id, kind, actor_id, dedupe_key)
+values (:'ana', 'like', :'long', 'name-long') returning id as name_long_event \gset
 update private.push_settings set function_url = 'https://example.supabase.test/functions/v1/push' where id;
 select is(private.push_events_resend(), 1, 'the minute sweep re-kicks a due unsent event');
 select is((select count(*)::int from net.http_request_queue q where convert_from(q.body, 'utf8')::jsonb = jsonb_build_object('event_id', :'sweep_event')), 1, 'the sweep posts that event');
@@ -429,9 +441,13 @@ set local role service_role;
 select public.push_event_claim(:'sweep_event') as sweep_token \gset
 select ok(:'sweep_token'::uuid is not null, 'the function claims an unsent event with a lease token');
 select ok(public.push_event_claim(:'sweep_event') is null, 'a second claim while leased is refused');
-select is((public.push_event_delivery(:'sweep_event') ->> 'actor_first_name'), 'Bea', 'delivery hands over the actor''s first name only');
+select is((public.push_event_delivery(:'sweep_event') ->> 'actor_first_name'), 'Mr. Wasgehtsiedasan', 'delivery hands over the actor''s full display name');
 select is(jsonb_array_length(public.push_event_delivery(:'sweep_event') -> 'subscriptions'), 1, 'and the recipient''s devices');
-select ok(position('Bea' in public.push_event_delivery(:'sweep_event')::text) > 0 and position('@push-notify' in public.push_event_delivery(:'sweep_event')::text) = 0, 'never her email address');
+select ok(position('Mr. Wasgehtsiedasan' in public.push_event_delivery(:'sweep_event')::text) > 0 and position('@push-notify' in public.push_event_delivery(:'sweep_event')::text) = 0, 'never her email address');
+select is((public.push_event_delivery(:'name_multi_event') ->> 'actor_first_name'), 'Bea Smith', 'multi-word display names are kept whole with inner whitespace and newlines collapsed');
+select is((public.push_event_delivery(:'name_blank_event') ->> 'actor_first_name'), null, 'a blank display name stays absent');
+select is((public.push_event_delivery(:'name_null_event') ->> 'actor_first_name'), null, 'a missing display name stays absent');
+select ok(char_length(public.push_event_delivery(:'name_long_event') ->> 'actor_first_name') between 1 and 80, 'a long display name is capped at most 80 characters');
 -- An expired lease can be reclaimed; the old token's release and delivered are no-ops.
 select tests.reset_role();
 update private.push_events set claimed_at = now() - interval '6 minutes' where id = :'sweep_event';

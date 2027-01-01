@@ -11,7 +11,7 @@ AS $function$
     'subject_id', e.subject_id,
     'subject_date', e.subject_date,
     'wanted', private.push_wanted(e.member_id, e.actor_id, e.kind, e.subject_id, e.subject_date, now()),
-    'actor_first_name', left(nullif((regexp_split_to_array(btrim(coalesce(private.member_name(e.actor_id), '')), '\s+'))[1], ''), 40),
+    'actor_first_name', nullif(btrim(left(btrim(regexp_replace(coalesce(private.member_name(e.actor_id), ''), '\s+', ' ', 'g')), 80)), ''),
     'url', private.push_event_url(e.kind, e.subject_id, e.subject_date, e.member_id),
     'ttl_seconds', case when e.kind = 'reading_goal' then private.push_goal_ttl_seconds(e.member_id) else 86400 end,
     'subscriptions', coalesce((
@@ -24,4 +24,4 @@ AS $function$
   where e.id = p_event and e.sent_at is null and e.error is null
 $function$
 ;
-comment on function public.push_event_delivery(p_event uuid) is 'For the push Edge Function (service role only): one event as it is to be sent now: kind, url, ttl seconds, whether the rules still allow it, the actor''s first name only, and the recipient''s general-opt-in subscriptions. Null for unknown or handled events.';
+comment on function public.push_event_delivery(p_event uuid) is 'For the push Edge Function (service role only): one event as it is to be sent now: kind, url, ttl seconds, whether the rules still allow it, the actor''s full display name (trimmed, collapsed whitespace, at most 80 characters; wire field actor_first_name kept for compatibility), and the recipient''s general-opt-in subscriptions. Null for unknown or handled events.';
