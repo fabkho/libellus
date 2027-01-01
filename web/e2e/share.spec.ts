@@ -4,7 +4,7 @@ import { createLibrary } from '../app/data/library'
 import { buildEpub, MOBY_DICK_GUTENBERG, type EpubSpec } from '../tests/support/epub'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
-import { goto, recordedApple, signedIn, untilStill } from './support'
+import { expectNoSideScroll, goto, recordedApple, signedIn, untilStill } from './support'
 
 /**
  * The share target (#91, #131, security round F4): `POST /share` is answered by the service
@@ -18,6 +18,7 @@ import { goto, recordedApple, signedIn, untilStill } from './support'
 test.use({
   browserName: 'chromium',
   serviceWorkers: 'allow',
+  viewport: { width: 390, height: 844 },
   // The attacker's page has no address of its own the local stack could be reached from.
   launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] },
 })
@@ -145,14 +146,20 @@ test('a share asks first: it lists the files, and only Add takes them in', async
   await shareFromTheOs(page, [
     { name: 'moby.epub', bytes: epub('Moby-Dick') },
     { name: 'dracula.epub', bytes: epub('Dracula') },
+    { name: 'notes.txt', bytes: Array.from(new TextEncoder().encode('hello')) },
   ])
-  await expect(page.getByTestId('share.confirm')).toBeVisible()
+  const confirm = page.getByTestId('share.confirm')
+  await expect(confirm).toBeVisible()
+  expect((await confirm.boundingBox())?.width ?? 0).toBeGreaterThan(300)
   await expect(page.getByTestId('share.confirmTitle')).toHaveText('Add 2 ebooks shared to BetterReads?')
   await expect(page.getByTestId('share.file')).toHaveCount(2)
+  await expect(page.getByTestId('share.skipped')).toBeVisible()
+  await expect(page.getByTestId('share.match').first()).toBeVisible()
   await expect(page.getByTestId('share.files')).toContainText('moby.epub')
   await expect(page.getByTestId('share.files')).toContainText('dracula.epub')
   // The preview says, before the tap, that neither fits a Book in her Library yet.
   await expect(page.getByTestId('share.match')).toHaveText(['Not in your Library yet', 'Not in your Library yet'])
+  await expectNoSideScroll(page, 'Share confirmation at 390 px')
   // Nothing is in her library before the tap: the files only wait.
   await expect(page).toHaveURL(/\/share\?ebooks=/)
   expect(await deviceFiles(page)).toEqual({ shared: 3, copies: 0 })
@@ -164,15 +171,20 @@ test('a share asks first: it lists the files, and only Add takes them in', async
 })
 
 test('one EPUB that fits a Book says so; Add opens that Book', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
   const member = await signedIn(page)
-  const title = runTitle('Moby-Dick')
+  const title = runTitle(`Moby-Dick ${'Uninterrupted'.repeat(7)}`)
   const added = await createLibrary(member.client).addToLibrary(bookSnapshot(title), { status: 'want_to_read' })
   if (added.error) throw new Error(`seed add failed: ${added.error}`)
   await ready(page)
 
-  await shareFromTheOs(page, [{ name: 'moby.epub', bytes: epub(title) }])
+  await shareFromTheOs(page, [{ name: `${'very-long-file-name-'.repeat(5)}moby.epub`, bytes: epub(title) }])
   await expect(page.getByTestId('share.confirm')).toBeVisible()
-  await expect(page.getByTestId('share.match')).toHaveText(`Links to ${title}`)
+  const match = page.getByTestId('share.match')
+  await expect(match).toBeVisible()
+  await expect(match).toHaveText(`Links to ${title}`)
+  await expect(match).toHaveAttribute('data-kind', 'linked')
+  await expectNoSideScroll(page, 'Share confirmation with long names at 360 px')
   // The preview only read the file: nothing is copied or linked before the tap.
   expect(await deviceFiles(page)).toEqual({ shared: 2, copies: 0 })
 

@@ -122,7 +122,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="screen-inset flex min-h-dvh flex-col items-center justify-center gap-ms px-lg text-center">
+  <main class="screen-inset flex min-h-dvh flex-col items-center justify-center gap-lg text-center">
     <p
       class="font-serif text-wordmark font-regular lowercase italic"
       data-testid="share.brand"
@@ -131,64 +131,74 @@ onMounted(async () => {
     </p>
     <section
       v-if="confirming && !takingEbooks"
-      class="flex w-full max-w-sm flex-col gap-md"
+      class="flex w-full max-w-(--size-max-content) flex-col gap-md"
       data-testid="share.confirm"
     >
-      <h1
-        class="text-title"
-        data-testid="share.confirmTitle"
-      >
-        {{ t('share.confirmTitle', { count: confirming.files.length }, confirming.files.length) }}
-      </h1>
-      <p class="text-subhead text-ink-muted">
-        {{ t('share.confirmText') }}
-      </p>
-      <ul
-        class="flex flex-col gap-sm rounded-lg bg-surface-raised px-inset py-ms text-left edge-faint"
-        data-testid="share.files"
-      >
-        <li
-          v-for="file in confirming.files"
-          :key="file.index"
-          class="flex flex-col gap-xs text-body text-ink"
-          data-testid="share.file"
+      <header class="flex flex-col gap-sm">
+        <h1
+          class="text-balance text-title"
+          data-testid="share.confirmTitle"
         >
-          <div class="flex items-baseline justify-between gap-sm">
-            <span class="min-w-0 truncate">{{ file.name }}</span>
-            <span class="figures shrink-0 text-caption text-ink-muted">{{ sizeLabel(file.size) }}</span>
-          </div>
-          <p
-            v-if="matchFor(file.index)"
-            class="text-caption text-ink-muted"
-            :data-kind="matchFor(file.index)?.kind"
-            data-testid="share.match"
+          {{ t('share.confirmTitle', { count: confirming.files.length }, confirming.files.length) }}
+        </h1>
+        <p class="text-balance text-subhead text-ink-muted">
+          {{ t('share.confirmText') }}
+        </p>
+      </header>
+      <div class="flex flex-col gap-sm">
+        <ul
+          class="rounded-lg bg-surface-raised px-inset text-left edge-faint"
+          role="list"
+          data-testid="share.files"
+        >
+          <li
+            v-for="file in confirming.files"
+            :key="file.index"
+            class="flex flex-col gap-xxs border-hairline py-ms not-first:border-t-(length:--stroke-hairline)"
+            data-testid="share.file"
           >
-            {{ matchLabel(matchFor(file.index)) }}
-          </p>
-        </li>
-      </ul>
-      <p
-        v-if="confirming.skipped"
-        class="text-caption text-ink-muted"
-        data-testid="share.skipped"
-      >
-        {{ t('share.skipped', { count: confirming.skipped }, confirming.skipped) }}
-      </p>
-      <UiButton
-        block
-        data-testid="share.add"
-        @click="addShared"
-      >
-        {{ t('share.add') }}
-      </UiButton>
-      <UiButton
-        tone="plain"
-        block
-        data-testid="share.notNow"
-        @click="dropShared"
-      >
-        {{ t('share.notNow') }}
-      </UiButton>
+            <div class="flex items-baseline justify-between gap-sm">
+              <span
+                class="min-w-0 truncate text-body"
+                :title="file.name"
+              >{{ file.name }}</span>
+              <span class="figures shrink-0 text-caption text-ink-muted">{{ sizeLabel(file.size) }}</span>
+            </div>
+            <p
+              v-if="matchFor(file.index)"
+              class="text-caption text-ink-muted wrap-anywhere"
+              :data-kind="matchFor(file.index)?.kind"
+              data-testid="share.match"
+            >
+              {{ matchLabel(matchFor(file.index)) }}
+            </p>
+          </li>
+        </ul>
+        <p
+          v-if="confirming.skipped"
+          class="text-caption text-ink-faint"
+          data-testid="share.skipped"
+        >
+          {{ t('share.skipped', { count: confirming.skipped }, confirming.skipped) }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-sm">
+        <UiButton
+          block
+          data-testid="share.add"
+          @click="addShared"
+        >
+          {{ t('share.add') }}
+        </UiButton>
+        <UiButton
+          tone="plain"
+          block
+          data-testid="share.notNow"
+          @click="dropShared"
+        >
+          {{ t('share.notNow') }}
+        </UiButton>
+      </div>
     </section>
     <p
       v-else
