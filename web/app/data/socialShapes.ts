@@ -326,7 +326,7 @@ export function memberFollowFromJson(json: MemberFollowJson): MemberFollow {
   }
 }
 
-/** One row of `member_reading_log`: a day a Book moved, in the stored unit and the effective page total. */
+/** One row of `member_reading_log`: a day a Book moved (or a finished read's finish-day event), in the stored unit and the effective page total. */
 export type MemberReadingLogRow = {
   day: string
   book: SocialBook
@@ -335,6 +335,8 @@ export type MemberReadingLogRow = {
   endPage: number | null
   endPercent: number | null
   total: number | null
+  /** True when the read finished (a progress day of a finished read or a finish-day event). */
+  finished: boolean
 }
 
 export type MemberReadingLogRowJson = {
@@ -345,6 +347,8 @@ export type MemberReadingLogRowJson = {
   endPage?: number | null
   endPercent?: number | null
   total?: number | null
+  /** Optional for tolerance with an older server that sends no finished flag. */
+  finished?: boolean | null
 }
 
 export function memberReadingLogRowFromJson(json: MemberReadingLogRowJson): MemberReadingLogRow {
@@ -356,6 +360,7 @@ export function memberReadingLogRowFromJson(json: MemberReadingLogRowJson): Memb
     endPage: json.endPage ?? null,
     endPercent: json.endPercent ?? null,
     total: json.total ?? null,
+    finished: json.finished === true,
   }
 }
 

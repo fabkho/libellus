@@ -517,6 +517,56 @@ test('Privacy switches save, progress/follows gating hides the sections, and a p
   expect(back).toEqual({ show_progress: true, show_follows: true })
 })
 
+test('a finished read shows on its finish day with a Finished label, no +0 amount and its end, and follows show_finished', async ({ page }) => {
+  test.slow()
+  const anna = await signedIn(page)
+  await name(anna.id, 'Anna')
+  const ida = await signUpMember()
+  await name(ida.id, 'Ida')
+  await follow(anna.id, ida.id, true, 1)
+
+  const today = isoDay()
+  const finished = await createLibrary(ida.client).addToLibrary(book('The Man Who Fell to Earth', 300), {
+    status: 'finished',
+    startedOn: addDays(today, -9),
+    endedOn: today,
+  })
+  if (finished.error) throw new Error(`Could not add The Man Who Fell to Earth: ${finished.error}`)
+  await sql('update public.reading_sessions set progress_page = 135, progress_updated_at = now() where entry_id = $1', [finished.data.id])
+  await sql(
+    `insert into public.reading_progress_days (session_id, day, start_page, end_page)
+     select id, $2, 100, 120 from public.reading_sessions where entry_id = $1`,
+    [finished.data.id, addDays(today, -2)],
+  )
+
+  await goto(page, `/friends/${ida.id}`)
+  const leaf = page.getByTestId('member.logLeaf')
+  await expect(page.getByTestId('member.logSection')).toBeVisible()
+  await expect(page.getByTestId('member.logHeading')).toHaveAttribute('data-day', today)
+  await expect(page.getByTestId('member.logBook')).toHaveCount(1)
+  await expect(leaf).toContainText(runTitle('The Man Who Fell to Earth'))
+  await expect(leaf.getByTestId('member.logOutcome')).toHaveText(en.status.finished)
+  await expect(leaf.getByTestId('member.logAmount')).toHaveCount(0)
+  await expect(leaf.getByTestId('member.logEnd')).toHaveText('p. 135')
+
+  // An earlier progress day of the finished read keeps its movement and is labelled Finished too.
+  const earlier = addDays(today, -2)
+  await page.locator(`[data-testid="member.logDay"][data-day="${earlier}"]`).click()
+  await expect(page.getByTestId('member.logHeading')).toHaveAttribute('data-day', earlier)
+  await expect(leaf.getByTestId('member.logOutcome')).toHaveText(en.status.finished)
+  await expect(leaf.getByTestId('member.logAmount')).toHaveText('+20')
+  await expect(leaf.getByTestId('member.logEnd')).toHaveText('p. 120')
+
+  await sql(
+    `insert into public.social_settings (member_id, follow_token, show_progress, show_finished, private)
+     values ($1, private.reading_page_token(), true, false, false)
+     on conflict (member_id) do update set show_progress = true, show_finished = false, private = false, updated_at = now()`,
+    [ida.id],
+  )
+  await goto(page, `/friends/${ida.id}`)
+  await expect(page.getByTestId('member.logSection')).toHaveCount(0)
+})
+
 test.describe('Friends Days log motion', () => {
   test.use({ reducedMotion: 'no-preference' })
 

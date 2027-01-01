@@ -221,6 +221,7 @@ describe('member_reading_log', () => {
           endPage: 124,
           endPercent: null,
           total: 300,
+          finished: true,
         },
         {
           day: '2026-12-29',
@@ -258,6 +259,7 @@ describe('member_reading_log', () => {
         endPage: 124,
         endPercent: null,
         total: 300,
+        finished: true,
       },
       {
         day: '2026-12-29',
@@ -279,6 +281,7 @@ describe('member_reading_log', () => {
         endPage: null,
         endPercent: 42,
         total: null,
+        finished: false,
       },
     ])
   })

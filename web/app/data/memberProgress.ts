@@ -62,9 +62,11 @@ export type MemberLogEntry = {
   size: number
   /** The day went back (a correction or re-read): shown as a quiet negative. */
   back: boolean
-  /** Where the read ended that day, in `unit`; null when it cannot be told. */
+  /** Where the read ended that day, in `unit`; null when it cannot be told or there is no progress value. */
   end: number | null
   unit: ProgressMode
+  /** True for a finished read: a progress day of it or its finish-day event (which may have no movement). */
+  finished: boolean
 }
 
 /** Today, yesterday, or an earlier date in the seven-place strip. */
@@ -103,21 +105,26 @@ export function memberProgressDayOf(row: MemberReadingLogRow): ProgressDay {
 /**
  * One log row as the Days strip's line, with the existing day rules (`amountOf`, `valueIn`): pages when the
  * read has a `total`, else percent; a row that moved nothing (0, or a page with no total it cannot convert)
- * is left out, as the owner's own log leaves it out. Null when there is nothing to draw.
+ * is left out, as the owner's own log leaves it out — except a finished row, which is kept even at 0 so a
+ * finish-day event shows in the log. A finish-day event without a progress value has no end (never `p. 0`).
+ * Null when there is nothing to draw.
  */
 export function memberLogEntryOf(row: MemberReadingLogRow): MemberLogEntry | null {
   const day = memberProgressDayOf(row)
   const unit = unitOf(row.total)
   const amount = amountOf(day, row.total)
-  if (amount === 0) return null
+  const finished = row.finished === true
+  if (amount === 0 && !finished) return null
+  const hasEnd = row.endPage != null || row.endPercent != null
   return {
     day: row.day,
     book: row.book,
     amount,
     size: Math.abs(amount),
     back: amount < 0,
-    end: valueIn(day.end, unit, row.total),
+    end: hasEnd ? valueIn(day.end, unit, row.total) : null,
     unit,
+    finished,
   }
 }
 
