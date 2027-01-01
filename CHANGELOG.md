@@ -5,18 +5,19 @@
 
 ### Features
 
-* **add:** set her page count when adding as Finished ([#910](https://github.com/fabkho/libellus/issues/910)) ([4f4c691](https://github.com/fabkho/libellus/commit/4f4c691b00d577d2af4860541363323236aaa9d1))
-* **notifications:** add Good to know intro sheet ([#905](https://github.com/fabkho/libellus/issues/905)) ([3ded948](https://github.com/fabkho/libellus/commit/3ded948cd4e228ac79ea8107131298665ea81054))
+* **notifications:** A one-time "Good to know" intro on Home introduces notifications and takes you straight to Settings → Notifications, where you turn them on for this device and choose what you get.
+* **library:** When you add a book straight as Finished, you can now enter the page count of your copy right there — no need to edit the reading log afterwards.
 
 
 ### Fixes
 
-* **book-sheet:** make Collections row one tappable row without chips ([#911](https://github.com/fabkho/libellus/issues/911)) ([d72f31a](https://github.com/fabkho/libellus/commit/d72f31ade0f3dec877a431331c5890f476613568))
-* **book-sheet:** steady cold cover open and single dark handoff shadow ([#906](https://github.com/fabkho/libellus/issues/906)) ([58c3306](https://github.com/fabkho/libellus/commit/58c3306cccdf1438c692d1ba8c4d9db32385ebe4))
-* **friends:** show finished books in reading log ([#903](https://github.com/fabkho/libellus/issues/903)) ([8fe28eb](https://github.com/fabkho/libellus/commit/8fe28eb6bb66277ce6228df6a5090e28edd47a41))
-* **library:** veil the status-bar strip above pinned year headings ([#907](https://github.com/fabkho/libellus/issues/907)) ([91bba42](https://github.com/fabkho/libellus/commit/91bba42e8f852e1acda93096ab4d3f6dbcb75007))
-* **notifications:** show full display name in pushes and wrap device action ([#908](https://github.com/fabkho/libellus/issues/908)) ([e7e1547](https://github.com/fabkho/libellus/commit/e7e154731fb29b46a938596121a02d61ccc3099c))
-* **push:** reliable Android TWA notification permission and device state ([#909](https://github.com/fabkho/libellus/issues/909)) ([7e60314](https://github.com/fabkho/libellus/commit/7e60314b4beb26a0daf4824c3caebfc20a6a038b))
+* **notifications:** Notifications now show the sender's full display name instead of cutting it off at the first space (e.g. "Mr. …" stays whole).
+* **notifications:** On Android, turning on notifications now opens Android's own permission prompt; after one "Don't allow" you can try again, and the Notifications screen no longer flips back to Enable or says blocked after the permission was allowed.
+* **notifications:** The enable/disable button on the Notifications screen now fits narrow phones and large text without overflowing.
+* **friends:** "Reading this week" now includes books finished that day even when no pages were logged on the finish day.
+* **book-sheet:** Opening a book whose cover is not cached yet no longer flickers or jumps, and swiping between books no longer flashes a dark shadow behind the cover.
+* **book-sheet:** The Collections row on the book sheet is now tappable anywhere, and the duplicate collection chips underneath are gone.
+* **library:** Pinned year headings in Finished now have a soft blur above them so scrolling books no longer show behind the status bar, while the year and count stay below it.
 
 ## [1.84.0](https://github.com/fabkho/libellus/compare/v1.83.2...v1.84.0) (2027-01-01)
 
