@@ -117,8 +117,14 @@ export async function encryptPayload(
   const ephemeral = fresh.ephemeral ?? (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']))
   const salt = fresh.salt ?? crypto.getRandomValues(new Uint8Array(16))
   const sender = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey))
-  const receiverKey = await crypto.subtle.importKey('raw', receiver, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
-  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, ephemeral.privateKey, 256))
+  let receiverKey: CryptoKey
+  let shared: Bytes
+  try {
+    receiverKey = await crypto.subtle.importKey('raw', receiver, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+    shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, ephemeral.privateKey, 256))
+  } catch {
+    throw new Error('subscription_invalid')
+  }
   // RFC 8291 §3.4: the input keying material mixes the browser's auth secret with both public keys.
   const keyMaterial = await hkdf(authSecret, shared, concat(encoder.encode('WebPush: info\0'), receiver, sender), 256)
   const contentKey = await hkdf(salt, keyMaterial, encoder.encode('Content-Encoding: aes128gcm\0'), 128)
@@ -144,11 +150,15 @@ export type SendOptions = {
   urgency?: 'very-low' | 'low' | 'normal' | 'high'
   fetch?: typeof fetch
   now?: () => number
+  /** How long one POST to the push service may take before it counts as unreachable (status 0). */
+  timeoutMs?: number
 }
+
+const FETCH_TIMEOUT_MS = 10_000
 
 /** Sends one message to one browser. Never throws for the push service's answer; a network failure is status 0. */
 export async function sendPush(target: PushTarget, payload: Uint8Array, options: SendOptions): Promise<PushAnswer> {
-  const { vapid, ttl = 24 * 60 * 60, urgency = 'normal' } = options
+  const { vapid, ttl = 24 * 60 * 60, urgency = 'normal', timeoutMs = FETCH_TIMEOUT_MS } = options
   const doFetch = options.fetch ?? fetch
   let request: { headers: Record<string, string>; body: Bytes }
   try {
@@ -167,7 +177,12 @@ export async function sendPush(target: PushTarget, payload: Uint8Array, options:
     return { status: 400, error: error instanceof Error ? error.message : String(error) }
   }
   try {
-    const answer = await doFetch(target.endpoint, { method: 'POST', headers: request.headers, body: request.body })
+    const answer = await doFetch(target.endpoint, {
+      method: 'POST',
+      headers: request.headers,
+      body: request.body,
+      signal: AbortSignal.timeout(timeoutMs),
+    })
     // The answer's body is read and dropped so the connection is freed.
     await answer.body?.cancel()
     return { status: answer.status }

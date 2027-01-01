@@ -176,7 +176,80 @@
     "back": "Back",
     "intro": "Your friends, what you share, and your account.",
     "owner": "Owner",
-    "customizationHeading": "Customization"
+    "customizationHeading": "Customization",
+    "notificationsHeading": "Notifications"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "back": "Back",
+    "intro": "What this device tells you, and which updates you get.",
+    "privacy": "Notifications travel through your browser's push service (Apple, Google or Mozilla) encrypted, so it cannot read them. They carry a first name, the event type and an internal app link/identifier — never a note, review, book title or message text. ",
+    "privacyLink": "Privacy notice",
+    "error": {
+      "offline": "You're offline. Changes are not saved until you're back online.",
+      "timezone": "That timezone isn't supported.",
+      "quiet_overlap": "The reminder time falls inside your quiet hours. Pick a time outside them.",
+      "time_invalid": "Enter a time as HH:MM.",
+      "not_signed_in": "You're signed out. Sign in again and try once more.",
+      "failed": "Your settings could not be saved. Try again."
+    },
+    "device": {
+      "title": "This device",
+      "label": "Notifications on this device",
+      "state": {
+        "on": "On",
+        "off": "Off",
+        "blocked": "Blocked",
+        "install": "Install first",
+        "unsupported": "Not supported",
+        "unconfigured": "Unavailable"
+      },
+      "note": {
+        "on": "This device gets push notifications for the categories below.",
+        "off": "This device is not subscribed to push notifications yet.",
+        "blocked": "Notifications are blocked for BetterReads in your browser or system settings. Allow them there, then come back here.",
+        "install": "On an iPhone or iPad, notifications only work in the installed app: open Share → Add to Home Screen, open BetterReads from there, then enable notifications here.",
+        "unsupported": "This browser cannot receive push notifications.",
+        "unconfigured": "Push notifications are not configured on this server yet."
+      },
+      "enable": "Enable notifications on this device",
+      "disable": "Turn off on this device",
+      "said": {
+        "on": "Notifications turned on for this device.",
+        "off": "Notifications turned off for this device."
+      },
+      "problem": {
+        "failed": "Notifications could not be turned on. Try again.",
+        "offline": "You're offline. Nothing changed."
+      }
+    },
+    "categories": {
+      "title": "What I get",
+      "all": "All notifications",
+      "intro": "These apply to every device where you turned notifications on. Turn any one off without turning off the rest.",
+      "offHint": "Notifications are off for this account. Turn on All notifications to choose what you get.",
+      "goalNeedsGoal": "Set a daily reading goal in Reading goal to use the daily reminder.",
+      "labels": {
+        "follow_requests": "Follow requests",
+        "follow_accepted": "Accepted follow requests",
+        "likes": "Likes on my finished books",
+        "note_replies": "Replies to my notes",
+        "buddy_invites": "Buddy read invitations",
+        "buddy_replies": "Replies in my buddy reads",
+        "reading_goal": "Daily reading goal reminder"
+      }
+    },
+    "reminder": {
+      "title": "Reading goal reminder",
+      "intro": "Once a day at your reminder time we nudge you if today's reading goal is still open. Checks your daily page goal, timezone and quiet hours.",
+      "time": "Reminder time",
+      "quietStart": "Quiet hours start",
+      "quietEnd": "Quiet hours end",
+      "timezone": "Local time in {timezone}.",
+      "timezoneUnknown": "your device's timezone",
+      "noGoal": "No daily reading goal is set. Add one under Reading goal in Settings, Account to turn the reminder on.",
+      "save": "Save reminder"
+    }
   },
   "customization": {
     "title": "Customization",

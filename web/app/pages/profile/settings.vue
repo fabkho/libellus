@@ -50,6 +50,7 @@ const naming = ref(false)
       >
         <ProfileFriends />
         <ProfileSharing />
+        <ProfileNotifications />
         <ProfileAccount
           @photo="photo?.start()"
           @name="naming = true"

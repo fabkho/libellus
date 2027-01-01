@@ -26,6 +26,7 @@ const env = {
   // The import's Web Push ("Notify me when it's done", e2e/import-push.spec.ts): a build without the key
   // hides the button (stores/importPush.ts), and the key is the build's to bake, not the stack's.
   NUXT_PUBLIC_VAPID_PUBLIC_KEY: E2E_VAPID_PUBLIC_KEY,
+  NUXT_PUBLIC_NOTIFICATIONS: 'all',
 }
 console.log("Building the flows' app")
 execFileSync('./node_modules/.bin/nuxt', ['generate'], {

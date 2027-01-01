@@ -116,3 +116,203 @@ describe('a tap on the notification', () => {
     expect(w.opened).toEqual([`${ORIGIN}/import`, `${ORIGIN}/import`])
   })
 })
+
+type StoredNotification = {
+  title: string
+  options: Record<string, unknown>
+  data: Record<string, unknown>
+  tag: string
+  close: () => void
+}
+
+/** A worker whose registration keeps shown notifications (getNotifications/close), as iOS 18.3+ and Android Chrome do. */
+function threadWorker(windows: (FakeWindow & { postMessage?: (message: unknown) => void })[] = [], rejectFullOnce = false) {
+  const listeners: Record<string, Listener> = {}
+  const shown: StoredNotification[] = []
+  const opened: string[] = []
+  const subscribed: Uint8Array[] = []
+  let showCalls = 0
+  const scope = {
+    self: {
+      location: { origin: ORIGIN },
+      addEventListener: (type: string, listener: Listener) => void (listeners[type] = listener),
+      registration: {
+        async showNotification(title: string, options: Record<string, unknown>) {
+          if (rejectFullOnce && ++showCalls === 1) throw new TypeError('options refused')
+          const data = (options.data ?? {}) as Record<string, unknown>
+          const stored: StoredNotification = {
+            title,
+            options,
+            data,
+            tag: String(options.tag ?? ''),
+            close() {
+              const index = shown.indexOf(stored)
+              if (index >= 0) shown.splice(index, 1)
+            },
+          }
+          shown.push(stored)
+        },
+        async getNotifications() {
+          return shown
+        },
+        pushManager: {
+          subscribe: async (opts: { applicationServerKey: ArrayBuffer }) => {
+            subscribed.push(new Uint8Array(opts.applicationServerKey))
+            return {
+              toJSON: () => ({
+                endpoint: 'https://push.example.test/renewed',
+                keys: { p256dh: 'C'.repeat(87), auth: 'n'.repeat(22) },
+              }),
+            }
+          },
+        },
+      },
+      clients: {
+        matchAll: async () => windows,
+        openWindow: async (url: string) => void opened.push(url),
+      },
+    },
+    URL,
+    setTimeout,
+    clearTimeout,
+  } as Record<string, unknown>
+  runInNewContext(readFileSync(new URL('../public/sw-push.js', import.meta.url), 'utf8'), scope)
+  async function push(data: Record<string, unknown>) {
+    const waits: Promise<unknown>[] = []
+    listeners.push?.({ data: { json: () => data, text: () => JSON.stringify(data) }, waitUntil: (done: Promise<unknown>) => void waits.push(done) })
+    await Promise.all(waits)
+  }
+  async function tap(url: string | undefined, extra: Record<string, unknown> = {}) {
+    const waits: Promise<unknown>[] = []
+    listeners.notificationclick?.({
+      notification: { close: () => undefined, data: url === undefined ? extra : { url, ...extra } },
+      waitUntil: (done: Promise<unknown>) => void waits.push(done),
+    })
+    await Promise.all(waits)
+  }
+  async function message(data: Record<string, unknown>) {
+    const waits: Promise<unknown>[] = []
+    listeners.message?.({ data, waitUntil: (done: Promise<unknown>) => void waits.push(done) })
+    await Promise.all(waits)
+  }
+  async function subscriptionChange() {
+    const waits: Promise<unknown>[] = []
+    listeners.pushsubscriptionchange?.({
+      oldSubscription: { endpoint: 'https://push.example.test/old', options: { applicationServerKey: new Uint8Array(65).fill(4).buffer } },
+      waitUntil: (done: Promise<unknown>) => void waits.push(done),
+    })
+    await Promise.all(waits)
+  }
+  return { push, tap, message, subscriptionChange, shown, opened, subscribed, listeners }
+}
+
+const LIKE = (tag = 'like:s1', over: Record<string, unknown> = {}) => ({
+  kind: 'like',
+  title: 'New like',
+  body: 'Bea liked your finished book.',
+  url: '/friends',
+  tag,
+  lang: 'en',
+  ...over,
+})
+
+describe('notifications v2: threads, kinds and deep links', () => {
+  it('shows a social push on its own path and replaces the older one in the same thread, counting likes', async () => {
+    const w = threadWorker()
+    await w.push(LIKE())
+    expect(w.shown).toHaveLength(1)
+    expect(w.shown[0]).toMatchObject({ title: 'New like', tag: 'like:s1' })
+    expect(w.shown[0]?.options).toMatchObject({ body: 'Bea liked your finished book.', lang: 'en', data: { url: '/friends', thread: 'like:s1', kind: 'like', count: 1 } })
+    await w.push(LIKE('like:s1', { body: 'Cleo liked your finished book.' }))
+    expect(w.shown).toHaveLength(1)
+    expect(w.shown[0]?.title).toBe('2 new likes')
+    expect(w.shown[0]?.options.data).toMatchObject({ count: 2, thread: 'like:s1', url: '/friends' })
+    await w.push(LIKE('like:s2'))
+    expect(w.shown).toHaveLength(2)
+    expect(w.shown.map((one) => one.tag).sort()).toEqual(['like:s1', 'like:s2'])
+  })
+
+  it('retries with minimal iOS-safe options when WebKit refuses the full notification options', async () => {
+    const w = threadWorker([], true)
+    await w.push(LIKE())
+    expect(w.shown).toHaveLength(1)
+    expect(w.shown[0]?.title).toBe('New like')
+    expect(w.shown[0]?.options).toMatchObject({
+      body: 'Bea liked your finished book.',
+      tag: 'like:s1',
+      lang: 'en',
+      data: { url: '/friends', thread: 'like:s1', kind: 'like', count: 1 },
+    })
+    expect(w.shown[0]?.options.icon).toBeUndefined()
+    expect(w.shown[0]?.options.badge).toBeUndefined()
+  })
+
+  it('counts German likes and follow requests in the payload language, and keeps single events uncounted', async () => {
+    const w = threadWorker()
+    await w.push(LIKE('like:s3', { lang: 'de', title: 'Neues Like', body: 'Bea gefällt dein beendetes Buch.' }))
+    await w.push(LIKE('like:s3', { lang: 'de', title: 'Neues Like' }))
+    expect(w.shown[0]?.title).toBe('2 neue Likes')
+    await w.push({ kind: 'follow_request', title: 'Neue Anfrage', body: 'Bea möchte dir folgen.', url: '/friends/people', tag: 'follow-request', lang: 'de' })
+    await w.push({ kind: 'follow_request', title: 'Neue Anfrage', body: 'Cleo möchte dir folgen.', url: '/friends/people', tag: 'follow-request', lang: 'de' })
+    const request = w.shown.find((one) => one.tag === 'follow-request')
+    expect(request?.title).toBe('2 neue Anfragen')
+  })
+
+  it('a tap closes the thread and opens the notification’s deep link; invalid links fall back by kind', async () => {
+    const calls: string[] = []
+    const w = threadWorker([
+      { url: `${ORIGIN}/library`, focus: async () => void calls.push('focus'), navigate: async (url) => void calls.push(`navigate ${url}`), postMessage: (message) => void calls.push(`post ${JSON.stringify(message)}`) },
+    ])
+    await w.push({ kind: 'reading_goal', title: 'Time to read', body: 'Read a few pages?', url: '/', tag: 'reading-goal:2026-06-15', lang: 'en' })
+    await w.push({ kind: 'reading_goal', title: 'Time to read', body: 'Read a few pages?', url: '/', tag: 'reading-goal:2026-06-16', lang: 'en' })
+    calls.length = 0
+    await w.tap('/', { kind: 'reading_goal', thread: 'reading-goal:2026-06-15' })
+    expect(calls).toEqual(['focus', `navigate ${ORIGIN}/`, 'post {"type":"libellus:push-open","url":"/"}'])
+    expect(w.shown.map((one) => one.tag)).toEqual(['reading-goal:2026-06-16'])
+    const bad = threadWorker()
+    await bad.tap('https://evil.example/phish', { kind: 'follow_request', thread: 'follow-request' })
+    expect(bad.opened).toEqual([`${ORIGIN}/friends/people`])
+  })
+
+  it('closing an unknown social link falls back to the kind path, while legacy import pushes still use /import', async () => {
+    const w = threadWorker()
+    await w.tap(undefined, { kind: 'like' })
+    await w.tap(undefined)
+    expect(w.opened).toEqual([`${ORIGIN}/friends`, `${ORIGIN}/import`])
+  })
+
+  it('the app can close notifications by kind or thread', async () => {
+    const w = threadWorker()
+    await w.push(LIKE('like:a'))
+    await w.push({ kind: 'reading_goal', title: 'Time to read', body: 'Read?', url: '/', tag: 'reading-goal:2026-06-15', lang: 'en' })
+    await w.message({ type: 'libellus:push-clear', kinds: ['like'] })
+    expect(w.shown.map((one) => one.data.kind)).toEqual(['reading_goal'])
+    await w.message({ type: 'libellus:push-clear', threads: ['reading-goal:2026-06-15'] })
+    expect(w.shown).toHaveLength(0)
+    await w.push(LIKE('like:all'))
+    await w.message({ type: 'libellus:push-clear', all: true })
+    expect(w.shown).toHaveLength(0)
+  })
+
+  it('a renewed subscription from pushsubscriptionchange uses the old key and tells an open window', async () => {
+    const posted: unknown[] = []
+    const w = threadWorker([{ url: `${ORIGIN}/`, focus: async () => undefined, postMessage: (message) => void posted.push(message) }])
+    await w.subscriptionChange()
+    expect(w.subscribed).toHaveLength(1)
+    expect(w.subscribed[0]?.[0]).toBe(4)
+    expect(posted).toEqual([{ type: 'libellus:push-resubscribed', oldEndpoint: 'https://push.example.test/old', subscription: { endpoint: 'https://push.example.test/renewed', p256dh: 'C'.repeat(87), auth: 'n'.repeat(22) } }])
+  })
+
+
+  it('a window whose navigate returns null falls back to opening a new window', async () => {
+    const w = threadWorker([{ url: `${ORIGIN}/library`, focus: async () => undefined, navigate: async () => null }])
+    await w.tap('/friends', { kind: 'like' })
+    expect(w.opened).toEqual([`${ORIGIN}/friends`])
+  })
+
+  it('rejects paths that could normalize to another origin', async () => {
+    const w = threadWorker()
+    await w.tap('/\t/evil.example', { kind: 'like' })
+    expect(w.opened).toEqual([`${ORIGIN}/friends`])
+  })
+})

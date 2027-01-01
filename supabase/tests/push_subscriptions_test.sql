@@ -3,7 +3,7 @@
 -- turns done or failed. See 20261106010000_push_subscriptions.sql.
 
 begin;
-select plan(39);
+select plan(41);
 
 create schema if not exists tests;
 insert into public.invite_codes (code, label, max_uses) values ('T-PUSH', 'push test', 10);
@@ -80,8 +80,16 @@ reset role;
 select tests.act_as(:'bo');
 select is((select count(*)::int from public.push_subscriptions), 0, 'another member reads nothing of it');
 select is(public.delete_push_subscription('https://push.example.test/ada-phone'), false, 'and drops nothing of it');
--- Signed in on ada's browser after her: the browser's subscription is bo's now.
+-- Knowing the address is not enough: with other keys the row stays Ada's, silently.
 select public.save_push_subscription('https://push.example.test/ada-phone', tests.p256dh('C'), tests.auth('c'), 'en');
+select is((select count(*)::int from public.push_subscriptions), 0, 'another member with other keys takes nothing over');
+reset role;
+select tests.act_as(:'ada');
+select is((select left(p256dh, 1) from public.push_subscriptions where endpoint = 'https://push.example.test/ada-phone'), 'B', 'the row stays the first member''s');
+reset role;
+select tests.act_as(:'bo');
+-- Signed in on ada's browser after her with the same browser keys: the subscription is bo's now.
+select public.save_push_subscription('https://push.example.test/ada-phone', tests.p256dh('B'), tests.auth('b'), 'en');
 select is((select count(*)::int from public.push_subscriptions), 1, 'a browser two members used belongs to the one who agreed last');
 reset role;
 select tests.act_as(:'ada');

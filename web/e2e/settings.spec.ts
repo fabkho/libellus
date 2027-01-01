@@ -51,6 +51,7 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   for (const [testid, copy] of [
     ['settings.friendsHeading', en.friends.section],
     ['settings.shareHeading', en.sharing.title],
+    ['settings.notificationsHeading', en.settings.notificationsHeading],
     ['settings.accountHeading', en.profile.account.title],
     ['settings.customizationHeading', en.settings.customizationHeading],
   ] as const) {
@@ -59,7 +60,7 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   }
 
   // No Owner section exists at all for another member.
-  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.customization', 'settings.session'])
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.notifications', 'settings.account', 'settings.customization', 'settings.session'])
   await expect(page.getByTestId('settings.owner')).toHaveCount(0)
   for (const testid of ['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glass', 'profile.readingLayout']) await expect(page.getByTestId(testid)).toHaveCount(0)
   await expect(page.getByTestId('settings.customizationHeading')).toHaveText(en.settings.customizationHeading)
@@ -67,6 +68,7 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
 
   expect(await rowIds(page, 'settings.friends')).toEqual(['profile.friendsRow', 'profile.people', 'profile.followLink', 'profile.privacy', 'profile.friendsTab'])
   expect(await rowIds(page, 'settings.share')).toEqual(['profile.readingPage', 'profile.links', 'profile.socialLinks'])
+  expect(await rowIds(page, 'settings.notifications')).toEqual(['profile.notifications'])
   expect(await rowIds(page, 'settings.session')).toEqual(['profile.signOut', 'profile.delete'])
 
   const account = await rowIds(page, 'settings.account')
@@ -147,12 +149,13 @@ test('the Settings launcher opens the device controls; native arrow keys and Res
   await expect(launcher).toBeVisible()
 })
 
-test('direct Ebooks, Import and Customization entries fall back to Settings', async ({ page }) => {
+test('direct ebooks, import, notifications and customization entries fall back to Settings', async ({ page }) => {
   await signedIn(page)
   for (const [path, title, back] of [
     ['/ebooks', 'ebooks.title', 'ebooks.back'],
     ['/import', 'import.title', 'import.back'],
     ['/profile/customization', 'customization.title', 'customization.back'],
+    ['/profile/notifications', 'notifications.title', 'notifications.back'],
   ]) {
     await expectDirectBack(page, path, title, back)
   }
@@ -165,7 +168,7 @@ test('the owner gets the Owner group between Customization and the session rows'
   await page.goto('/profile/settings')
   await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)
 
-  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.customization', 'settings.owner', 'settings.session'])
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.notifications', 'settings.account', 'settings.customization', 'settings.owner', 'settings.session'])
   await expect(page.getByTestId('settings.ownerHeading')).toHaveText(en.settings.owner)
   await expect(page.getByTestId('settings.ownerHeading')).toHaveJSProperty('tagName', 'H2')
   expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback'])

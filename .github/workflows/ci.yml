@@ -97,6 +97,7 @@ jobs:
       enrich: ${{ steps.decide.outputs.enrich }}
       invite: ${{ steps.decide.outputs.invite }}
       importjob: ${{ steps.decide.outputs.importjob }}
+      push: ${{ steps.decide.outputs.push }}
       coverstore: ${{ steps.decide.outputs.coverstore }}
       voicesweep: ${{ steps.decide.outputs.voicesweep }}
       klipy: ${{ steps.decide.outputs.klipy }}
@@ -183,6 +184,10 @@ jobs:
               - 'supabase/functions/_shared/**'
               - 'web/app/data/**'
               - 'web/app/utils/**'
+            push:
+              - *ci
+              - 'supabase/functions/push/**'
+              - 'supabase/functions/_shared/**'
             coverstore:
               - *ci
               - 'supabase/functions/cover-store/**'
@@ -216,6 +221,7 @@ jobs:
           FILTER_ENRICH: ${{ steps.filter.outputs.enrich }}
           FILTER_INVITE: ${{ steps.filter.outputs.invite }}
           FILTER_IMPORTJOB: ${{ steps.filter.outputs.importjob }}
+          FILTER_PUSH: ${{ steps.filter.outputs.push }}
           FILTER_COVERSTORE: ${{ steps.filter.outputs.coverstore }}
           FILTER_VOICESWEEP: ${{ steps.filter.outputs.voicesweep }}
           FILTER_KLIPY: ${{ steps.filter.outputs.klipy }}
@@ -239,6 +245,7 @@ jobs:
           enrich=$(on "$FILTER_ENRICH")
           invite=$(on "$FILTER_INVITE")
           importjob=$(on "$FILTER_IMPORTJOB")
+          push=$(on "$FILTER_PUSH")
           coverstore=$(on "$FILTER_COVERSTORE")
           voicesweep=$(on "$FILTER_VOICESWEEP")
           klipy=$(on "$FILTER_KLIPY")
@@ -253,12 +260,12 @@ jobs:
           shards=$(seq -s, 1 "$INPUT_SHARDS" | sed 's/^/[/; s/$/]/')
 
           statics=false
-          for v in "$web" "$tokens" "$goodreads" "$dnb" "$google" "$regal" "$og" "$enrich" "$invite" "$importjob" "$coverstore" "$voicesweep" "$klipy"; do [ "$v" = true ] && statics=true; done
+          for v in "$web" "$tokens" "$goodreads" "$dnb" "$google" "$regal" "$og" "$enrich" "$invite" "$importjob" "$push" "$coverstore" "$voicesweep" "$klipy"; do [ "$v" = true ] && statics=true; done
 
           {
             echo "backend=$backend"; echo "e2e=$e2e"; echo "shards=$shards"
             echo "statics=$statics"; echo "web=$web"; echo "tokens=$tokens"
-            echo "goodreads=$goodreads"; echo "dnb=$dnb"; echo "google=$google"; echo "openlibrary=$openlibrary"; echo "regal=$regal"; echo "og=$og"; echo "enrich=$enrich"; echo "invite=$invite"; echo "importjob=$importjob"; echo "coverstore=$coverstore"; echo "voicesweep=$voicesweep"; echo "klipy=$klipy"
+            echo "goodreads=$goodreads"; echo "dnb=$dnb"; echo "google=$google"; echo "openlibrary=$openlibrary"; echo "regal=$regal"; echo "og=$og"; echo "enrich=$enrich"; echo "invite=$invite"; echo "importjob=$importjob"; echo "push=$push"; echo "coverstore=$coverstore"; echo "voicesweep=$voicesweep"; echo "klipy=$klipy"
           } | tee -a "$GITHUB_OUTPUT"
 
   # Database rules (pgTAP), the web data layer (Vitest) and the backup round trip
@@ -472,14 +479,14 @@ jobs:
           ! grep -q 'libellus-shelf' .output/public/sw.js
 
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        if: needs.changes.outputs.goodreads == 'true' || needs.changes.outputs.dnb == 'true' || needs.changes.outputs.google == 'true' || needs.changes.outputs.openlibrary == 'true' || needs.changes.outputs.regal == 'true' || needs.changes.outputs.og == 'true' || needs.changes.outputs.enrich == 'true' || needs.changes.outputs.invite == 'true' || needs.changes.outputs.importjob == 'true' || needs.changes.outputs.coverstore == 'true' || needs.changes.outputs.voicesweep == 'true' || needs.changes.outputs.klipy == 'true'
+        if: needs.changes.outputs.goodreads == 'true' || needs.changes.outputs.dnb == 'true' || needs.changes.outputs.google == 'true' || needs.changes.outputs.openlibrary == 'true' || needs.changes.outputs.regal == 'true' || needs.changes.outputs.og == 'true' || needs.changes.outputs.enrich == 'true' || needs.changes.outputs.invite == 'true' || needs.changes.outputs.importjob == 'true' || needs.changes.outputs.push == 'true' || needs.changes.outputs.coverstore == 'true' || needs.changes.outputs.voicesweep == 'true' || needs.changes.outputs.klipy == 'true'
         with:
           deno-version: v2.x
 
       # The edge functions' shared modules: who is calling (caller.ts: the service-role key on `apikey`, production's
       # `sb_secret_…` key, or as the bearer token; a member's access token) and the shared pace (pace.ts).
       - name: shared function modules (Deno lint, check, test)
-        if: ${{ !cancelled() && (needs.changes.outputs.goodreads == 'true' || needs.changes.outputs.dnb == 'true' || needs.changes.outputs.google == 'true' || needs.changes.outputs.openlibrary == 'true') }}
+        if: ${{ !cancelled() && (needs.changes.outputs.goodreads == 'true' || needs.changes.outputs.dnb == 'true' || needs.changes.outputs.google == 'true' || needs.changes.outputs.openlibrary == 'true' || needs.changes.outputs.push == 'true' || needs.changes.outputs.importjob == 'true') }}
         working-directory: supabase/functions/_shared
         run: deno lint && deno check *.ts && deno task test
 
@@ -560,6 +567,14 @@ jobs:
       - name: import-job function (Deno lint, check, test)
         if: ${{ !cancelled() && needs.changes.outputs.importjob == 'true' }}
         working-directory: supabase/functions/import-job
+        run: deno lint && deno check *.ts && deno task test
+
+      # The push edge function (docs/plans/push-notifications.md): event fan-out, copy in both languages,
+      # endpoint allow-list, 404/410 pruning, retry/refusal and log redaction, on a stub store and sender.
+      # It shares _shared/webpush.ts with import-job, so changes there run both.
+      - name: push function (Deno lint, check, test)
+        if: ${{ !cancelled() && needs.changes.outputs.push == 'true' }}
+        working-directory: supabase/functions/push
         run: deno lint && deno check *.ts && deno task test
 
       # The cover-store edge function (docs/plans/owned-covers.md): the covers of Books in a Library, stored in R2, on

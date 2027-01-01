@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { createAuth, type Auth, type AuthErrorCode, type DeleteAccountError, type MailLocale, type Member } from '~/data/auth'
 import { readSavedMember } from '~/data/deviceLibrary'
 import { clearLocalFiles, forgetMemberData, otherMemberHere } from '~/data/localData'
-import { browserPort, disablePush, readPushChoice } from '~/data/pushSubscription'
+import { browserPort, clearShownNotifications, disablePush, readDeviceEndpoint, readPushChoice, writeDeviceEndpoint } from '~/data/pushSubscription'
 import { isOnline } from '~/composables/useOnline'
 import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSyncStore } from '~/stores/sync'
@@ -200,7 +200,10 @@ export const useSessionStore = defineStore('session', () => {
   async function signedInAs(next: Member) {
     if (import.meta.client) {
       // The buddy read link she opened to get here is hers, not the last member's: it stays.
-      if (otherMemberHere(window.localStorage, next.id, readSavedMember(window.localStorage)?.id ?? null)) await forgetDevice({ keepForNext: [PENDING_LINK_KEY.buddyRead] })
+      if (otherMemberHere(window.localStorage, next.id, readSavedMember(window.localStorage)?.id ?? null)) {
+        await dropPushLocally()
+        await forgetDevice({ keepForNext: [PENDING_LINK_KEY.buddyRead] })
+      }
     }
     adopt(next)
   }
@@ -219,6 +222,7 @@ export const useSessionStore = defineStore('session', () => {
       adopt(null)
       return
     }
+    await dropPushLocally()
     await forgetDevice({ sessionEnded: true })
   }
 
@@ -399,12 +403,36 @@ export const useSessionStore = defineStore('session', () => {
    * This browser stops telling her ("Notify me when it's done", data/pushSubscription.ts): the push subscription is hers while she is
    * signed in, so it ends before the session does (the server's row is deleted with her session; a few seconds at most).
    */
+  /** A session that ended without her sign-out has no auth to delete the row: unsubscribe the browser and forget it. */
+  async function dropPushLocally() {
+    if (typeof window === 'undefined') return
+    const storage = window.localStorage
+    const memberId = member.value?.id ?? readSavedMember(storage)?.id ?? null
+    if (!readPushChoice(storage) && !(memberId && readDeviceEndpoint(storage, memberId))) return
+    const port = browserPort()
+    if (port) {
+      try {
+        await Promise.race([port.unsubscribe(), new Promise<void>((done) => setTimeout(done, 1500))])
+      } catch {
+        // the browser refuses: nothing more to do locally
+      }
+    }
+    if (memberId) writeDeviceEndpoint(storage, memberId, null)
+    clearShownNotifications()
+  }
+
   async function stopPush() {
-    if (typeof window === 'undefined' || !readPushChoice(window.localStorage)) return
+    if (typeof window === 'undefined') return
+    const storage = window.localStorage
+    const memberId = member.value?.id ?? null
+    const remembered = memberId ? readDeviceEndpoint(storage, memberId) : null
+    if (!readPushChoice(storage) && !remembered) return
     const client = useBackend()
     const port = browserPort()
     if (!client || !port) return
-    await Promise.race([disablePush(client, port), new Promise<void>((done) => setTimeout(done, 3000))])
+    await Promise.race([disablePush(client, port, remembered), new Promise<void>((done) => setTimeout(done, 3000))])
+    if (memberId) writeDeviceEndpoint(storage, memberId, null)
+    clearShownNotifications()
   }
 
   /** Readies the ebooks/comics stores for a device forget: sets the gate synchronously, then closes and cleans the comic database. */

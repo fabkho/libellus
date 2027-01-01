@@ -30,6 +30,9 @@
 
     
 
+    <!-- Android 13+ runtime permission for Chrome's notification delegation (enableNotifications: true). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name="Application"
         android:allowBackup="true"

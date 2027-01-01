@@ -54,6 +54,29 @@ database and then copied to a Linear issue in the EU workspace `BetterReads` (te
 - **Secrets:** `LINEAR_API_KEY` (Create and update issues, team ENG only), `FEEDBACK_LINEAR_TOKEN` + its Vault twin
   `feedback_linear_token`; setup in docs/SETUP.md, Optional pieces.
 
+### Browser push services (Web Push)
+
+If a member turns notifications on (Settings → Notifications, or "Notify me when it's done" on an import), the browser or
+installed Home Screen app creates a Web Push subscription. Notification delivery then goes through the browser vendor's
+push service: **Apple (APNs)**, **Google (FCM / Chrome push)** or **Mozilla (autopush)**, depending on the browser. The
+subscription address (an unguessable https URL at that service), the device's two public encryption keys (`p256dh`,
+`auth`), the browser language and the last confirmation time are stored in `public.push_subscriptions`; the member
+switches, reminder time, quiet hours and IANA timezone in `public.notification_prefs`; allowed notifications pass a private
+`private.push_events` outbox (deleted after 7 days). The message is encrypted for the device's keys (RFC 8291) and signed
+with our VAPID key, so the push service carries an encrypted payload it cannot read plus the VAPID contact address
+(`mailto:` of the operator), delivery timing and normal connection metadata (such as IP address during delivery). It
+receives no member email address, name, account id or notification text from us. Payloads are encrypted for the
+device's keys; the notification data the service worker shows carries the actor's first name, the event kind (or a
+reading-goal reminder) and an app-internal link and thread tag needed to open and group the notification — a
+same-origin path such as `/friends` or `/together/…`, plus a thread tag that may include the related item's identifier
+or the local goal date — and never a note, review, book title or message text; the function's logs carry event ids,
+kinds and counts only. Subscriptions and preferences are deleted with the account; turning off this device deletes its
+row. Permanent subscription failures prune the row: push-service 404/410 answers and our own 400
+`subscription_invalid` / `endpoint_not_allowed` checks for malformed keys or disallowed endpoint hosts. Transient
+failures (unreachable, 429, 5xx) stay queued for the minute retry sweep; push-service 401/403 refusals are recorded as
+refused without pruning the subscription. There is no FCM SDK or OneSignal in the app or on the server: the Web Push
+sender is in `supabase/functions/_shared/webpush.ts`, used by `import-job` and `push`.
+
 ## Test fixtures: test-only recordings
 
 The recordings under `web/tests/fixtures/` (`apple`, `openlibrary`, `goodreads`, `hardcover`, `barcode`, `ebooks`) and

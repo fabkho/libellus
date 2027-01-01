@@ -40,7 +40,9 @@ const manifest = {
   navigationDividerColor: '#F4F0E9',
   navigationDividerColorDark: NIGHT,
   backgroundColor: NIGHT,
-  enableNotifications: false,
+  // Chrome's notification delegation: notifications use BetterReads' app name/icon and Android 13+ asks for
+  // the app's own POST_NOTIFICATIONS permission; delivery is still Chrome's standard Web Push connection.
+  enableNotifications: true,
   startUrl: '/',
   iconUrl: `${origin}/icon-512.png`,
   maskableIconUrl: `${origin}/icon-maskable-512.png`,

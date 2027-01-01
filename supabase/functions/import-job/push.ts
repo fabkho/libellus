@@ -9,7 +9,7 @@
  * reached for a reason that may pass (a timeout, a 429, a 5xx) the claim is given back, so the next kick (pg_cron, a minute
  * later) tries again. The words are the app's own (`import.ambient.done` …), in the language she agreed in.
  */
-import type { PushAnswer, PushTarget } from './webpush.ts'
+import type { PushAnswer, PushTarget } from '../_shared/webpush.ts'
 
 /** What the job came to (`import_job_claim_push`). */
 export type PushJob = { member_id: string; state: 'done' | 'failed'; added: number; kept: number; failed: number }

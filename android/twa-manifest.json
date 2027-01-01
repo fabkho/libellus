@@ -11,7 +11,7 @@
   "navigationDividerColor": "#F4F0E9",
   "navigationDividerColorDark": "#0E0C0A",
   "backgroundColor": "#0E0C0A",
-  "enableNotifications": false,
+  "enableNotifications": true,
   "startUrl": "/",
   "iconUrl": "https://betterreads.de/icon-512.png",
   "maskableIconUrl": "https://betterreads.de/icon-maskable-512.png",
