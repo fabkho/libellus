@@ -181,13 +181,13 @@ html[data-glass='off'] *::after {
 }
 
 /*
- * An icon button in the column at a row's right edge (social v2a: Want to read, the heart; the owner's choice of
- * the three layouts he was shown). Drawn at --size-target (24 px, WCAG 2.2 AA 2.5.8). Its touch box, the ::after, is
- * --size-touch wide (the app's 44 px rule) and as tall as the icon plus `--hit-up` above and `--hit-down` below
- * (10 px each by default: 44 px, centred, for an icon alone). The pair of icons sit a small gap apart; their boxes
- * split at the midpoint between them (`RowActions` sets `--hit-up` and `--hit-down` on each) and reach outward, so
- * they never overlap each other or the row above and below. The column is as narrow as the icon.
- * `aria-disabled` keeps focus where a disabled button would drop it.
+ * An icon button in the action column at a row's right edge (social v2a: Want to read above the UiPulseHeart pill;
+ * the owner's choice of the three layouts he was shown). Drawn at --size-target (24 px, WCAG 2.2 AA 2.5.8). Its touch
+ * box, the ::after, is --size-touch wide (the app's 44 px rule) and as tall as the icon plus `--hit-up` above and
+ * `--hit-down` below (10 px each by default: 44 px, centred, for an icon alone). In the pair `RowActions` sets
+ * `--hit-up: var(--reach)` and `--hit-down: calc(var(--spacing-xs) / 2)` on the bookmark only: the heart is the real
+ * `UiPulseHeart` button from the gap's midpoint down, so their targets never overlap. `aria-disabled` keeps focus where
+ * a disabled button would drop it.
  */
 @utility icon-action {
   position: relative;

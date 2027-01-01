@@ -61,6 +61,11 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Press.** Buttons scale to 0.97 over `instant`; no colour flash. Rows darken to `fillStrong`
   while pressed. Safari on iOS applies `:active` only under a touch listener: one passive no-op
   `touchstart` on the document does it (the UI base's `plugins/touch-active.client.ts`).
+- **Friends heart** (`components/friends/LikeButton.vue`, the shared `UiPulseHeart` pill): a pointer like swells the
+  glyph from its centre with a small overshoot (560 ms), beats the pill in 3 % and rolls the changed count cell
+  (350 ms); the idle heart is an outline in the faint ink, the liked one filled in the accent. Keyboard activation and
+  Reduce Motion flip state, count and fill at once, with no pop, beat or roll; offline and busy are `aria-disabled`
+  and never animate a tap away. (`e2e/friends-pulse-heart.spec.ts`.)
 - **Tab.** The new tab's icon goes full ink and its lamp dot fades in over `quick`; the old one
   recedes. The page itself swaps without a transition (tabs are places, not a sequence), at the
   place it was left. The tab already showing, tapped again, scrolls smoothly to its top (at once

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One compact feed entry (social v1, §C 15 and 18): cover at `sm` (40 px, as in the batch sheet), avatar (22 px) and name link with what she did, serif title (two lines max), authors with her stars when any, review folded at two lines with `More`. Cover and title open the Book (UiPressLink, cover flies); a Manual book opens nothing, a follower cannot read it but still sees title and stars; the cover is decorative since the title is written beside it.
 // A row has 14 px (`--spacing-inset`) above and below its content for the 44 px icon touch boxes (`--row-pad`, read by FriendsRowActions), avatar line 8 px (`--spacing-sm`) above title and authors 2 px (`--spacing-xxs`) below; the placeholder matches so nothing moves. `compact` is Home's (no review), `bare` the batch sheet's (no repeated avatar line), `dayLabel` the line-end day word, `testid` the row's (parts add Member, Book, Review, More, WantToRead, Like).
-// Right edge: narrow column centred on the cover (FriendsRowActions, same on Home's card and member rows) with Want to read on top (finished, reviewed or started; not Manual), heart below (finished read); a spoiler-flagged review she may not read yet is folded behind *Show anyway* (FriendsReviewFold), stars stay.
+// Right edge: action column centred on the cover (FriendsRowActions, same on Home's card and member rows), 56 px wide with the compact 24 px `UiPulseHeart` pill under Want to read (finished, reviewed or started; not Manual), the heart on finished reads only; a spoiler-flagged review she may not read yet is folded behind *Show anyway* (FriendsReviewFold), stars stay.
 import type { FeedEntry } from '~/data/feed'
 import { useBookStore } from '~/stores/book'
 import { likeable } from '~/utils/likes'
