@@ -231,6 +231,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   a new one saved) fades in over `standard` on the initials under it; one the avatar opens with is
   simply there. The crop's picture follows the finger 1:1 and never animates; its sheet rises and
   falls like every sheet.
+- **Collection cover.** The cover and crop sheets rise and fall like every `UiSheet`; the crop picture
+  follows the finger 1:1 and never animates. A saved or removed cover swaps the custom image and the
+  mosaic in place at the same 92 × 132 size (rows, header, fan, picker), so nothing moves; with Reduce
+  Motion the same.
 - **Profile** (#78). The year pills
   change the figures in place; the columns grow or shrink to their new height over `standard`
   (at once with Reduce Motion). Flipping the theme in the account rows crossfades nothing — the

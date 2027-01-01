@@ -2,7 +2,8 @@
 // The collection picker: the Book, then every Collection as a row (first cover, name, count) with a lamp check on
 // the ones it is on. A tap adds or removes at once (one call each). At the end, a new Collection by name and Create.
 // For a Book not in the Library yet, a line says adding it to a Collection puts it on Want to read.
-import { NAME_MAX } from '~/data/collections'
+import { coverPathOf, NAME_MAX } from '~/data/collections'
+import { useCollectionCoverStore } from '~/stores/collectionCover'
 import { useCollectionsStore } from '~/stores/collections'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -10,6 +11,7 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
 
 const { t } = useI18n()
 const collections = useCollectionsStore()
+const coverStore = useCollectionCoverStore()
 // Adds/removals for a Book in the Library work offline too: they wait to sync (#93). A Book not in the Library
 // yet, and a new Collection, need the connection: offline those rows stay, disabled, and say why (#15).
 const online = useOnline()
@@ -25,6 +27,17 @@ const open = computed({
 // Collection, which would send it to the top under her finger. The order is taken as the sheet opens;
 // a Collection made here goes to the end for now (docs/MOTION.md, "A list changes"; utils/editedOrder.ts).
 const ordered = useEditedOrder(() => collections.list, { arrival: 'last', entered: () => open.value })
+
+// Each row's face: her custom cover when loaded (cache-first; the mosaic/book fallback meanwhile),
+// else its first Book or the outline.
+watch(
+  [open, () => collections.list],
+  ([isOpen, list]) => {
+    if (!isOpen) return
+    for (const collection of list) void coverStore.load(collection.id, coverPathOf(collection))
+  },
+  { immediate: true },
+)
 
 // Kept while the sheet slides away, so it does not empty mid-exit.
 const picking = ref(collections.picking)
@@ -109,20 +122,11 @@ async function startCreating() {
           data-testid="picker.collection"
           @click="collections.toggle(collection.id)"
         >
-          <UiBookCover
-            v-if="collection.covers[0]"
-            decorative
-            :title="collection.covers[0].title"
-            :authors="collection.covers[0].authors"
-            v-bind="coverImage(collection.covers[0], 'xs', coverHosts)"
-            :thumbhash="collection.covers[0].coverThumbhash"
-            :colors="collection.covers[0].coverColors"
+          <CollectionsFace
+            :covers="collection.covers"
+            :url="coverStore.urlOf(collection.id)"
             size="xs"
-          />
-          <span
-            v-else
-            class="empty w-(--size-cover-xs) shrink-0 rounded-cover-sm"
-            aria-hidden="true"
+            testid="picker.collectionCover"
           />
           <span class="flex min-w-0 flex-1 flex-col">
             <span
@@ -214,11 +218,6 @@ async function startCreating() {
   height: var(--stroke-hairline);
   content: '';
   background: var(--color-hairline-strong);
-}
-
-.empty {
-  aspect-ratio: 2 / 3;
-  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
 }
 
 /* D's check: a hairline ring; on, a lamp-lit disc with the tick in it. */

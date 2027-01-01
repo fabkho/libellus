@@ -5,6 +5,9 @@ import { useCollectionsStore } from '~/stores/collections'
 import { useSearchStore } from '~/stores/search'
 import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 import CollectionUndoNote from '~/components/collections/CollectionUndoNote.vue'
+import CollectionsCoverSheet from '~/components/collections/CoverSheet.vue'
+import { coverPathOf, MOSAIC_SIZE } from '~/data/collections'
+import { useCollectionCoverStore } from '~/stores/collectionCover'
 
 definePageMeta({ layout: 'tabs', screen: 'collection', pushed: true })
 
@@ -21,6 +24,24 @@ const collection = computed(() => page.value?.collection ?? null)
 const entries = computed(() => collection.value?.entries ?? [])
 
 watch(id, (value) => void collections.loadCollection(value), { immediate: true })
+
+// The Collection's custom cover (when it has one) loads cache-first; the header face and cover
+// sheet show the image when loaded, the mosaic while loading/failed/offline uncached.
+const coverStore = useCollectionCoverStore()
+const coverOpen = ref(false)
+const coverPath = computed(() => coverPathOf(collection.value))
+const coverUrl = computed(() => coverStore.stateOf(id.value).url)
+const mosaicCovers = computed(() => {
+  if (entries.value.length) return entries.value.slice(0, MOSAIC_SIZE).map((entry) => entry.book)
+  return collections.list.find((summary) => summary.id === id.value)?.covers ?? []
+})
+watch(
+  collection,
+  (value) => {
+    if (value) void coverStore.load(value.id, coverPathOf(value))
+  },
+  { immediate: true },
+)
 
 // ------------------------------------------------------------------- sort
 
@@ -82,6 +103,11 @@ function rename() {
   collections.openRename(id.value)
 }
 
+function openCover() {
+  optionsOpen.value = false
+  coverOpen.value = true
+}
+
 async function confirmDelete() {
   if (deleting.value) return
   deleting.value = true
@@ -92,6 +118,7 @@ async function confirmDelete() {
     deleteError.value = failed
     return
   }
+  await coverStore.forget(id.value)
   optionsOpen.value = false
   // Back to the list it was opened from; a Collection opened from a link puts the list in its place.
   if (window.history.state?.back === '/collections') router.back()
@@ -136,28 +163,39 @@ async function confirmDelete() {
 
     <template v-if="collection">
       <header class="relative px-screen pt-bar">
-        <h1
-          class="book-title text-large-title text-balance wrap-anywhere"
-          data-testid="collection.title"
-        >
-          {{ collection.name }}
-        </h1>
-        <p
-          class="mt-xs text-caption text-ink-muted"
-          data-testid="collection.summary"
-        >
-          {{ t('collection.count', { count: entries.length }, entries.length) }}
-          <template v-if="entries.length > 1 && !sorted">
-            · {{ t('collection.order') }}
-          </template>
-        </p>
-        <p
-          v-if="sorted && entries.length > 1"
-          class="mt-xs text-caption text-ink-muted"
-          data-testid="collection.sortedHint"
-        >
-          {{ t('collection.sortedHint') }}
-        </p>
+        <div class="flex items-start gap-md">
+          <CollectionsFace
+            v-if="coverPath"
+            :covers="mosaicCovers"
+            :url="coverUrl"
+            class="mt-xs"
+            testid="collection.cover"
+          />
+          <div class="min-w-0 flex-1">
+            <h1
+              class="book-title text-large-title text-balance wrap-anywhere"
+              data-testid="collection.title"
+            >
+              {{ collection.name }}
+            </h1>
+            <p
+              class="mt-xs text-caption text-ink-muted"
+              data-testid="collection.summary"
+            >
+              {{ t('collection.count', { count: entries.length }, entries.length) }}
+              <template v-if="entries.length > 1 && !sorted">
+                · {{ t('collection.order') }}
+              </template>
+            </p>
+            <p
+              v-if="sorted && entries.length > 1"
+              class="mt-xs text-caption text-ink-muted"
+              data-testid="collection.sortedHint"
+            >
+              {{ t('collection.sortedHint') }}
+            </p>
+          </div>
+        </div>
       </header>
 
       <p
@@ -241,6 +279,13 @@ async function confirmDelete() {
             />
             <UiRow
               as="button"
+              icon="stack"
+              :label="t('collection.cover')"
+              data-testid="collectionOptions.cover"
+              @click="openCover"
+            />
+            <UiRow
+              as="button"
               icon="close"
               tone="danger"
               :label="t('collection.delete')"
@@ -288,6 +333,12 @@ async function confirmDelete() {
       @choose="collections.setSort"
     />
     <CollectionsNameSheet />
+    <CollectionsCoverSheet
+      v-model:open="coverOpen"
+      :collection-id="id"
+      :cover-path="coverPath"
+      :covers="mosaicCovers"
+    />
     <CollectionUndoNote :collection-id="id" />
   </div>
 </template>
