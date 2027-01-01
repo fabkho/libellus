@@ -28,16 +28,17 @@ const announcement = ref('')
 const list = useTemplateRef<HTMLOListElement>('list')
 
 /**
- * Each row's top and height in page coordinates, as laid out now: the `<ol>`'s own rows, nothing inside
- * them. The composable reads this once, at the lift, and keeps it (see its own note on the drift that
- * comes with it).
+ * Each row's layout top and height in page coordinates, ignoring the drag's transforms: the `<ol>`'s
+ * own rows, so measuring while rows are lifted or shifted still reports where they belong.
  */
 function rowRects() {
-  const rows = list.value ? [...list.value.querySelectorAll<HTMLElement>(':scope > li')] : []
-  return rows.map((row) => {
-    const rect = row.getBoundingClientRect()
-    return { top: rect.top + window.scrollY, height: rect.height }
-  })
+  const listEl = list.value
+  if (!listEl) return []
+  const top = listEl.getBoundingClientRect().top + window.scrollY
+  return [...listEl.querySelectorAll<HTMLElement>(':scope > li')].map((row) => ({
+    top: top + row.offsetTop,
+    height: row.offsetHeight,
+  }))
 }
 
 const { drag, settling, still, gripDown, rowDown, contextmenu, clickCapture, rowTouchmove } = useDragReorder({
