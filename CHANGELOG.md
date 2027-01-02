@@ -5,7 +5,7 @@
 
 ### Fixes
 
-* **flows:** repair 1.89.0 release flow failures ([#957](https://github.com/fabkho/libellus/issues/957)) ([df20046](https://github.com/fabkho/libellus/commit/df2004623846d74e8196ac37c308a7811bcdb86a))
+* **Collections Undo after the Book sheet:** Removing a Book from a Collection via its Book sheet now keeps the Undo message for the full 5 seconds once you return to the Collection (it pauses while a sheet covers it). Book-link new-tab behaviour and the buddy-read setup flow from direct Book links were hardened and their checks stabilized. ([#957](https://github.com/fabkho/libellus/issues/957)) ([df20046](https://github.com/fabkho/libellus/commit/df2004623846d74e8196ac37c308a7811bcdb86a))
 
 ## [1.89.0](https://github.com/fabkho/libellus/compare/v1.88.1...v1.89.0) (2027-01-02)
 
