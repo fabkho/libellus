@@ -93,6 +93,8 @@ function done() {
 
   <UiSheet
     v-model:open="copyOpen"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('together.title')"
     testid="buddyInvitesCopy"
   >

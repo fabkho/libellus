@@ -105,7 +105,7 @@ test('the unrated sheet rates in place: rows leave, figures follow, Undo takes o
   await expect(page.getByTestId('profileReads.empty')).toHaveText(en.profile.sheet.emptyRated)
 
   // Closed: the figures are the rated ones (5 + 3 + 2 stars), and nothing is left to open.
-  await page.getByTestId('profileReads.cancel').click()
+  await page.getByTestId('profileReads.close').click()
   await expect(page.getByTestId('profile.average')).toHaveText('3.3')
   await expect(page.getByTestId('profile.unrated')).toHaveCount(0)
 })
@@ -164,7 +164,7 @@ test('the pagesMissing sheet sets her own page count: the row leaves and the lin
   await last.getByTestId('profileReads.total').fill('120')
   await last.getByTestId('profileReads.total').press('Enter')
   await expect(rows).toHaveCount(0)
-  await page.getByTestId('profileReads.cancel').click()
+  await page.getByTestId('profileReads.close').click()
   await expect(page.getByTestId('profile.pagesMissing')).toHaveCount(0)
 })
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Host's buddy-read invite (W3): link on/off, Share, Copy, New link behind confirm (old dies at once), and followed non-members (`TogetherPicker`) invited in one go; skipped members (blocked in the read) are named, never why.
 // Read from stores/buddyRead.ts (loaded by the room); non-hosts see nothing to do (not_host database refusal). Props `readId`, v-model:open.
-// Test ids: `buddyInvite` (+ `.cancel`, `.action`), `.linkOn`, `.link.*`, `.renew`, `.picker`, `.send`, `.error`, `.skipped`; confirm `buddyRenew`.
+// Test ids: `buddyInvite` (+ `.close`), `.linkOn`, `.link.*`, `.renew`, `.picker`, `.send`, `.error`, `.skipped`; confirm `buddyRenew`.
 import { useBuddyReadStore } from '~/stores/buddyRead'
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import { buddyErrorKey } from '~/utils/buddyRead'
@@ -80,11 +80,10 @@ async function send() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('together.invite.title')"
-    :action="t('together.setup.done')"
-    :cancel="false"
     testid="buddyInvite"
-    @action="open = false"
   >
     <div
       v-if="read"

@@ -69,7 +69,7 @@ test('Ida starts a buddy read, Anna joins, a message arrives live, a Section sta
     await expect(ida.getByTestId('together.marker')).toBeVisible()
     await ida.getByTestId('together.marker.section').nth(2).click()
     await expect(ida.getByTestId('together.marker.status')).toContainText(en.together.marker.saved.replace('{where}', en.together.marker.section.replace('{n}', '3')))
-    await ida.getByTestId('together.marker.action').click()
+    await ida.getByTestId('together.marker.close').click()
     await expect(ida.getByTestId('together.marker')).toBeHidden()
     await expect(ida.getByTestId('together.track.you')).toHaveText(en.together.track.you.replace('{n}', '3').replace('{total}', '3'))
 
@@ -191,14 +191,36 @@ test('Read together on a Book that is not in her Library adds it as Currently re
   await expect(page.getByTestId('book.together.start')).toContainText(en.together.entry.start)
   await expectAccessible(page, 'a Book that is not in her Library, with Read together')
 
-  // The sheet says so plainly; Cancel adds nothing.
+  // The sheet says so plainly; ✕ adds nothing.
   await page.getByTestId('book.together.start').click()
   await expect(page.getByTestId('buddySetup')).toBeVisible()
   await expect(page.getByTestId('buddySetup.adds')).toHaveText(en.together.setup.adds)
   await expectAccessible(page, 'the setup sheet, which adds the Book')
-  await page.getByTestId('buddySetup.cancel').click()
+  await page.getByTestId('buddySetup.close').click()
   await expect(page.getByTestId('buddySetup')).toBeHidden()
   await expect(page.getByTestId('book.notInLibrary')).toBeVisible()
+  await goto(page, '/')
+  await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
+
+  // Later steps: Back keeps the draft (the Sections count), and ✕ exits without adding the Book or making a read.
+  await goto(page, `/book/${bookId}`)
+  await page.getByTestId('book.together.start').click()
+  await expect(page.getByTestId('buddySetup')).toBeVisible()
+  await page.getByTestId('buddySetup.next').click()
+  await expect(page.getByTestId('buddySetup.count')).toBeVisible()
+  await page.getByTestId('buddySetup.count').fill('7')
+  await page.getByTestId('buddySetup.next').click()
+  await expect(page.getByTestId('buddySetup.picker')).toBeVisible()
+  await expect(page.getByTestId('buddySetup.back')).toHaveText(en.together.setup.back)
+  await page.getByTestId('buddySetup.back').click()
+  await expect(page.getByTestId('buddySetup.count')).toBeVisible()
+  await expect(page.getByTestId('buddySetup.count')).toHaveValue('7')
+  await page.getByTestId('buddySetup.next').click()
+  await expect(page.getByTestId('buddySetup.picker')).toBeVisible()
+  await page.getByTestId('buddySetup.close').click()
+  await expect(page.getByTestId('buddySetup')).toBeHidden()
+  await expect(page.getByTestId('book.notInLibrary')).toBeVisible()
+  await expect(page.getByTestId('book.together.start')).toBeVisible()
   await goto(page, '/')
   await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
 

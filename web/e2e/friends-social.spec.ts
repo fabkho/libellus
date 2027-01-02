@@ -527,6 +527,15 @@ test('Privacy switches save, progress/follows gating hides the sections, and a p
     [anna.id],
   )
   expect(back).toEqual({ show_progress: true, show_follows: true })
+
+  // The blocked list is a nested sheet over Privacy, kept mounted: Escape closes only the top one.
+  await page.getByTestId('privacy.blocked').click()
+  await expect(page.getByTestId('blocked')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('blocked')).toBeHidden()
+  await expect(page.getByTestId('privacy')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('privacy')).toBeHidden()
 })
 
 test('a finished read shows on its finish day with a Finished label, no +0 amount and its end, and follows show_finished', async ({ page }) => {

@@ -178,7 +178,7 @@ test('Weeks open on the newest thirteen weeks with their figures; a bar opens it
   await expect(page.getByTestId('book.title')).toBeVisible()
   await page.goBack()
   await expect(page.getByTestId('profileReads.row')).toHaveCount(2)
-  await page.getByTestId('profileReads.cancel').click()
+  await page.getByTestId('profileReads.close').click()
   await untilStill(page)
   await expect(page.getByTestId('profile.chart.caption')).toBeVisible()
   await expect(next).toBeDisabled()

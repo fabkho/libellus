@@ -43,6 +43,8 @@ const error = computed(() => (social.errors.unblock && social.errors.unblock !==
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('blocked.title')"
     testid="blocked"
   >

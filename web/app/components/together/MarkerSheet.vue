@@ -51,11 +51,10 @@ const noAuto = computed(() => props.read.me.auto === null)
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('together.marker.title')"
-    :cancel="false"
-    :action="t('together.done')"
     testid="together.marker"
-    @action="open = false"
   >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <p

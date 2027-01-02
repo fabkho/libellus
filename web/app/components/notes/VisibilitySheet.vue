@@ -57,11 +57,10 @@ function pick(level: NoteLevel) {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('notes.visibilitySheet.title')"
-    :cancel="false"
-    :action="t('notes.done')"
     testid="notes.visibilitySheet"
-    @action="open = false"
   >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <UiRowGroup>

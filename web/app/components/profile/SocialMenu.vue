@@ -52,6 +52,8 @@ function show(event: MouseEvent) {
     </button>
     <UiSheet
       v-model:open="open"
+      header-mode="fixed"
+      header-layout="title"
       :title="t('socialLinks.menu')"
       :testid="`${testid}Sheet`"
     >

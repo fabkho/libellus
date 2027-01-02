@@ -48,6 +48,8 @@ async function save() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('notes.editCount.title')"
     :action="busy ? t('notes.editCount.saving') : t('notes.editCount.action')"
     :action-disabled="count === null || busy || !online"

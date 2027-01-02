@@ -46,11 +46,10 @@ async function pick(c: { key: string; kind: 'auto' | 'chapter' | 'finished'; cha
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('notes.chapterSheet.title')"
-    :cancel="false"
-    :action="t('notes.done')"
     testid="notes.chapterSheet"
-    @action="open = false"
   >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <p

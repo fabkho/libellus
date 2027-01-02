@@ -59,6 +59,8 @@ const title = computed(() => t(props.kind === 'reading' ? 'social.friends.sheetR
 
     <UiSheet
       v-model:open="open"
+      header-mode="fixed"
+      header-layout="title"
       :title="title"
       testid="alsoAvatars.sheet"
     >

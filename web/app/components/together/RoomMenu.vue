@@ -61,6 +61,8 @@ function marker() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('together.menu.title')"
     testid="together.menu"
   >

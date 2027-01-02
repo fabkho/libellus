@@ -170,6 +170,8 @@ const emptyText = computed(() => props.empty ?? (rateable.value ? t('profile.she
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     :testid="testid"
     :restore="restore"

@@ -41,6 +41,8 @@ async function add() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('notes.add.title')"
     :action="busy ? t('notes.add.adding') : t('notes.add.action')"
     :action-disabled="count === null || busy || !online"

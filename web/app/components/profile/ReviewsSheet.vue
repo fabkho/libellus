@@ -15,6 +15,8 @@ const { t } = useI18n()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('profile.reviews.title')"
     testid="profileReviews"
   >

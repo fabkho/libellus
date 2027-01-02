@@ -94,7 +94,7 @@ test('a refused send keeps the text and tries again; offline sends nothing', asy
   expect(await rowsOf(member.id)).toHaveLength(0)
 
   // Closed and opened again: the draft is still there.
-  await page.getByTestId('contact.cancel').click()
+  await page.getByTestId('contact.close').click()
   await expect(page.getByTestId('contact')).toBeHidden()
   await page.getByTestId('profile.contact').click()
   await expect(page.getByTestId('contact.text')).toHaveValue(text)
