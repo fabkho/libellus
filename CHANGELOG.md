@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.1](https://github.com/fabkho/libellus/compare/v1.89.0...v1.89.1) (2027-01-02)
+
+
+### Fixes
+
+* **flows:** repair 1.89.0 release flow failures ([#957](https://github.com/fabkho/libellus/issues/957)) ([df20046](https://github.com/fabkho/libellus/commit/df2004623846d74e8196ac37c308a7811bcdb86a))
+
 ## [1.89.0](https://github.com/fabkho/libellus/compare/v1.88.1...v1.89.0) (2027-01-02)
 
 
