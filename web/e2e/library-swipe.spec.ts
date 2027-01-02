@@ -11,7 +11,7 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The Library's horizontal swipe between its three Status tabs (pages/library.vue, utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions still work; the filter/sort pills outside the surface still open their sheets and a swipe over the list under a sheet does nothing; a swipe does not also open the row it ended on.
+ * The Library's horizontal swipe between its three Status tabs (pages/library.vue, utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions still work; the quiet view button and chips outside the surface stay theirs and a swipe over the list under a sheet does nothing; a swipe does not also open the row it ended on.
  * The pure thresholds are in web/tests/library-swipe.test.ts.
  */
 
@@ -141,31 +141,32 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await swipe(page.getByTestId('library.readingCard').first(), 90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
 
-    // The Filter and Sort round buttons (in the tabs row) are outside the swipe surface: tapping them opens their sheets.
-    await page.getByTestId('library.view.filter').tap()
+    // The quiet view button (in the tabs row) is outside the swipe surface: tapping it opens the Filter & sort sheet.
+    await page.getByTestId('library.view').tap()
     await expect(page.getByTestId('libraryFilter')).toBeVisible()
     await untilStill(page)
     // Under the open sheet the list is inert: swiping over it does nothing and the sheet stays.
     await swipe(page.getByTestId('library.entry').first(), -90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('libraryFilter')).toBeVisible()
-    await page.getByTestId('libraryFilter.cancel').tap()
+    await page.getByTestId('libraryFilter.close').tap()
     await expect(page.getByTestId('libraryFilter')).toBeHidden()
     await untilStill(page)
-    await page.getByTestId('library.view.sort').tap()
-    await expect(page.getByTestId('librarySort')).toBeVisible()
+    await page.getByTestId('library.view').tap()
+    await expect(page.getByTestId('libraryFilter')).toBeVisible()
     await untilStill(page)
-    await page.getByTestId('librarySort.title').tap()
-    await expect(page.getByTestId('librarySort')).toBeHidden()
+    await page.getByTestId('libraryFilter.sort.title').tap()
+    await page.getByTestId('libraryFilter.action').tap()
+    await expect(page.getByTestId('libraryFilter')).toBeHidden()
     await untilStill(page)
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
     // The sort chosen on Want to read stays with that list across a swipe away and back; Currently reading keeps its own.
     await swipe(page.getByTestId('library.entry').first(), -90)
     await expect(tab('reading')).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'false')
     await swipe(page.getByTestId('library.readingCard').first(), 90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
   } finally {
     for (const id of ids) await library.removeFromLibrary(id)
   }
@@ -186,7 +187,7 @@ test('swipe reaches empty and no-match states, never starts on the chips row, an
     await expect(tab('want_to_read')).toContainText('1')
 
     // Filter Want to read down to nothing: its no-match state is inside the surface and swipes.
-    await page.getByTestId('library.view.filter').tap()
+    await page.getByTestId('library.view').tap()
     await expect(page.getByTestId('libraryFilter')).toBeVisible()
     await untilStill(page)
     await page.getByTestId('libraryFilter.pagesMin').fill('500')
@@ -195,7 +196,7 @@ test('swipe reaches empty and no-match states, never starts on the chips row, an
     await untilStill(page)
     await expect(page.getByTestId('library.viewEmpty')).toBeVisible()
     await expect(page.getByTestId('library.view.chips')).toBeVisible()
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
 
     await swipe(page.getByTestId('library.viewEmpty'), -90)
     await expect(tab('reading')).toHaveAttribute('aria-selected', 'true')
@@ -203,7 +204,7 @@ test('swipe reaches empty and no-match states, never starts on the chips row, an
     await swipe(page.getByTestId('library.segmentEmpty.reading'), 90)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('library.viewEmpty')).toBeVisible()
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
 
     // The chips row scrolls sideways and is outside the surface: a swipe starting on it never switches tabs.
     await swipe(page.getByTestId('library.view.chips'), -90)

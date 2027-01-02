@@ -5,10 +5,10 @@ import { collectionEntryDelay, entryDelay } from '../app/composables/useEntryLis
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 /**
- * The Library's collection-grade list motion and its icon-only view actions in the tabs row
+ * The Library's collection-grade list motion and its quiet view action in the sticky tabs row
  * (docs/MOTION.md, Collection rows; docs/parity.md, Library and Library filters and sort): the pure
- * stagger helper plus source contracts for the shared composable/CSS, the list markup, the toolbar
- * and the copy keys.
+ * stagger helper plus source contracts for the shared composable/CSS, the list markup, the toolbar,
+ * chip motion and the copy keys.
  */
 
 describe('Library list entrance stagger', () => {
@@ -68,38 +68,46 @@ describe('Library list motion contract', () => {
     expect(card).toContain('entry-book')
   })
 
-  it('keeps the Library internal toggles in the tabs row, separate from the tabs', () => {
+  it('keeps the one quiet view button in the sticky tabs row, separate from the tabs', () => {
     expect(library).toContain('role="tablist"')
+    expect(library).toContain('data-testid="library.toolbar"')
     expect(library).toContain('data-testid="library.view"')
-    expect(library).toContain('data-testid="library.view.filter"')
-    expect(library).toContain('data-testid="library.view.sort"')
-    expect(library).toContain(':pressed="chips.length > 0"')
-    expect(library).toContain(':pressed="sortChanged"')
+    expect(library).not.toContain('data-testid="library.view.filter"')
+    expect(library).not.toContain('data-testid="library.view.sort"')
+    expect(library).toContain(':aria-label="filterLabel"')
+    expect(library).toContain(':aria-pressed="chips.length > 0 || sortChanged"')
     expect(library).toContain('data-testid="library.view.filterCount"')
     expect(library).toContain('<svg')
     expect(library).toContain('stroke-width="2"')
     expect(library).toContain('aria-hidden="true"')
-    // The round actions are siblings after the tablist, not buttons inside role=tablist.
+    // The view button is a sibling after the tablist, never a button inside role=tablist.
     const tablist = library.indexOf('role="tablist"')
-    const actions = library.indexOf('data-testid="library.view.filter"')
-    expect(library.slice(tablist, actions)).toContain('</div>')
+    const view = library.indexOf('data-testid="library.view"')
+    expect(view).toBeGreaterThan(tablist)
+    expect(library.slice(tablist, view)).toContain('</div>')
     expect(library).toContain('v-model:filter-open="filterOpen"')
-    expect(library).toContain('v-model:sort-open="sortOpen"')
-    expect(library).toContain('const sortName = computed(')
+    expect(library).not.toContain('sortOpen')
   })
 
-  it('removes the result count row and keeps chips directly under the tabs with no empty gap', () => {
+  it('animates the chips row outside the sticky toolbar, with no border and no result count', () => {
     const viewBar = read('../app/components/library/ViewBar.vue')
     expect(library).not.toContain('library.view.count')
     expect(viewBar).not.toContain('library.view.count')
     expect(viewBar).not.toContain('library.view.countOf')
-    expect(viewBar).not.toContain('library.view.sortBy')
-    expect(viewBar).toContain('v-if="chips.length"')
+    expect(viewBar).not.toContain('LibrarySortSheet')
+    expect(viewBar).toContain('<UiListMotion')
+    expect(viewBar).toContain('class="view-chips-motion"')
     expect(viewBar).toContain('data-testid="library.view.chips"')
+    expect(viewBar).toContain('<TransitionGroup')
+    expect(viewBar).toContain('name="chip"')
     expect(viewBar).toContain('data-testid="library.view.chip"')
     expect(viewBar).toContain('data-testid="library.view.clear"')
     expect(viewBar).toContain('<LibraryFilterSheet')
-    expect(viewBar).toContain('<LibrarySortSheet')
+    expect(viewBar).not.toContain('border-b')
+    expect(viewBar).not.toContain('border-hairline')
+    // The chips row sits outside the sticky toolbar (in the page's panel, under the tabs).
+    expect(library.indexOf('<LibraryViewBar')).toBeGreaterThan(library.indexOf('data-testid="library.toolbar"'))
+    expect(library.indexOf('data-testid="library.view.chips"')).toBe(-1)
     const en = JSON.parse(read('../i18n/locales/en.json')) as { library: { view: Record<string, unknown> } }
     const de = JSON.parse(read('../i18n/locales/de.json')) as { library: { view: Record<string, unknown> } }
     for (const messages of [en, de]) {
@@ -107,6 +115,7 @@ describe('Library list motion contract', () => {
       expect(messages.library.view.countOf).toBeUndefined()
       expect(messages.library.view.filterCount).toBeTruthy()
       expect(messages.library.view.filter).toBe('Filter')
+      expect(messages.library.view.label).toBeTruthy()
       expect(messages.library.view.sort).toBeTruthy()
     }
   })
