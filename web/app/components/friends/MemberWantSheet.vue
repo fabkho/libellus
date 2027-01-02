@@ -20,6 +20,8 @@ const { formatDay } = useDays()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     testid="memberWant"
   >

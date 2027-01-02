@@ -46,10 +46,10 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('privacy.title')"
-    :action="t('privacy.done')"
     testid="privacy"
-    @action="open = false"
   >
     <div class="flex flex-col gap-lg pt-xs pb-lg">
       <div class="flex flex-col gap-sm">

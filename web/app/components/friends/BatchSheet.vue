@@ -15,6 +15,8 @@ const title = computed(() => (props.batch.kind ? t('feed.batchTitle', { name: na
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     testid="friendsBatch"
     :restore="restore"

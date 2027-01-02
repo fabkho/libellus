@@ -568,13 +568,13 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await page.getByTestId('notes.change').click()
     await expect(page.getByTestId('notes.chapterSheet')).toBeVisible()
     await expectAccessible(page, 'the chapter sheet')
-    await page.getByTestId('notes.chapterSheet.action').click()
+    await page.getByTestId('notes.chapterSheet.close').click()
     await page.getByTestId('notes.more').click()
     await expect(page.getByTestId('notes.menu')).toBeVisible()
     await page.getByTestId('notes.menu.add').click()
     await expect(page.getByTestId('notes.add')).toBeVisible()
     await expectAccessible(page, 'the add chapters sheet')
-    await page.getByTestId('notes.add.cancel').click()
+    await page.getByTestId('notes.add.close').click()
 
     // A chapter after hers: the quiet hidden screen and its confirmation.
     await goto(page, `/notes/${bookId}/9`)
@@ -626,7 +626,7 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await page.getByTestId('notesThread.reactionAction.visibility').click()
     await expect(page.getByTestId('notes.visibilitySheet')).toBeVisible()
     await expectAccessible(page, 'the visibility sheet')
-    await page.getByTestId('notes.visibilitySheet.action').click()
+    await page.getByTestId('notes.visibilitySheet.close').click()
 
 
     // The Book page's section (the friend's note is counted there for her), and the pair it sits in: one box under About, Notes above Read

@@ -113,6 +113,8 @@ function submit() {
   </UiRow>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('readingGoal.title')"
     testid="readingGoal"
     :action="online ? t('account.save') : t('common.offline')"

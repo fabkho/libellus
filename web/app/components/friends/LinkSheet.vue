@@ -48,10 +48,10 @@ const error = computed(() => (social.errors.link && social.errors.link !== 'offl
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('followLink.title')"
-    :action="t('privacy.done')"
     testid="followLink"
-    @action="open = false"
   >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <p class="text-body text-ink">

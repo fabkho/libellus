@@ -72,6 +72,8 @@ const baseId = useId()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('socialLinks.title')"
     testid="socialLinks"
     :action="online ? t('socialLinks.save') : t('common.offline')"

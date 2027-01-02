@@ -194,7 +194,7 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     await expect(ida.getByTestId('notes.visibilitySheet.friends')).toBeVisible()
     await expect(ida.getByTestId('notes.visibilitySheet.public')).toHaveCount(0)
     await expect(ida.getByTestId('notes.visibilitySheet.voiceOnly')).toHaveText(en.notes.visibilitySheet.voiceOnly)
-    await ida.getByTestId('notes.visibilitySheet.action').click()
+    await ida.getByTestId('notes.visibilitySheet.close').click()
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
     expect((await notesOf(idaMember).setVisibility(defined(stored).id, 'public')).error).toBe('voice_private_only')
     expect(defined((await voiceRows(idaMember.id))[0]).visibility).toBe('private')

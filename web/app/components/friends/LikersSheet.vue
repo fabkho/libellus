@@ -13,6 +13,8 @@ const nameOf = (member: MemberCard) => member.name?.trim() || t('member.someone'
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('social.likers.title')"
     testid="likers"
   >

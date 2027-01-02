@@ -142,7 +142,7 @@ test('Ida makes the chapters and writes to her friends, Anna sees them veiled un
     await ida.getByTestId('notes.change').click()
     await ida.locator('[data-testid="notes.chapterSheet.chapter"][data-choice="c5"]').click()
     await expect(ida.getByTestId('notes.chapterSheet.status')).toContainText(en.notes.chapterSheet.saved.replace('{where}', chapter(5)))
-    await ida.getByTestId('notes.chapterSheet.action').click()
+    await ida.getByTestId('notes.chapterSheet.close').click()
     await expect(ida.getByTestId('notes.youreOn')).toHaveText(en.notes.page.youreOn.replace('{n}', '5'))
 
     // Chapter 5: no notes yet, Friends is the control's choice; her note is at Friends, no mark on it.
@@ -318,7 +318,7 @@ test('with Everyone paused the menu has two choices, a public note counts as Fri
     await expect(ida.getByTestId('notesThread.public')).toHaveCount(0)
     await bar(ida, 'Said to everyone before the pause', 'visibility')
     await expect(ida.getByTestId('notes.visibilitySheet.public')).toHaveCount(0)
-    await ida.getByTestId('notes.visibilitySheet.action').click()
+    await ida.getByTestId('notes.visibilitySheet.close').click()
     // Friends still see it, a member with no relation does not, and the Public row is gone from his Book page.
     await goto(anna, `/notes/${bookId}/2`)
     await expect(bubble(anna, 'Said to everyone before the pause')).toBeVisible()

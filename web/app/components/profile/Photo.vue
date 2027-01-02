@@ -171,6 +171,8 @@ const hintId = useId()
 
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="mode === 'crop' ? t('photo.cropTitle') : t('photo.title')"
     testid="photo"
     :action="mode === 'crop' ? (!online ? t('common.offline') : busy ? t('photo.saving') : t('photo.save')) : undefined"

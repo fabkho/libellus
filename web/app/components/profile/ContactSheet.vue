@@ -30,6 +30,8 @@ const hintId = useId()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('contact.title')"
     testid="contact"
   >
