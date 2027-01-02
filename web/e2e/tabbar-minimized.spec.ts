@@ -19,11 +19,6 @@ test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference'
 
 const SHOT_DIR = fileURLToPath(new URL('../test-results/tabbar-minimized/', import.meta.url))
 
-const need = <T>(value: T | null | undefined): T => {
-  if (value == null) throw new Error('expected a value')
-  return value
-}
-
 type Box = { x: number; y: number; width: number; height: number; right: number; bottom: number }
 
 type BarGeometry = {
@@ -444,8 +439,7 @@ test('fits 320 and 390 px and follows the Friends tab off and on', async ({ page
 
 test('scroll-away still works and a Book opened while the bar is away restores it minimized', async ({ page }) => {
   test.setTimeout(150_000)
-  const { entries } = await seedManyBooks(page, 20)
-  const key = need(entries[entries.length - 1]).book.id
+  await seedManyBooks(page, 20)
   await toLibrary(page)
   await expect(page.getByTestId('library.entry')).toHaveCount(20)
   const rest = await barGeometry(page)
@@ -463,8 +457,18 @@ test('scroll-away still works and a Book opened while the bar is away restores i
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
   await untilStill(page)
   await expect(page.getByTestId('shell.tabs')).toHaveAttribute('data-away', /.*/)
-  const row = page.locator(`[data-testid="library.entry"][href="/book/${key}"]`)
-  await row.scrollIntoViewIfNeeded()
+  const href = await page.evaluate(() => {
+    const viewport = window.innerHeight
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="library.entry"]'))
+    const shown = rows.filter((row) => {
+      const box = row.getBoundingClientRect()
+      return box.top >= 0 && box.bottom <= viewport
+    })
+    return shown.at(-1)?.getAttribute('href') ?? ''
+  })
+  if (!href) throw new Error('expected a Library row in the viewport')
+  const row = page.locator(`[data-testid="library.entry"][href="${href}"]`)
+  await expect(row).toBeInViewport({ ratio: 1 })
   await expect(page.getByTestId('shell.tabs')).toHaveAttribute('data-away', /.*/)
   await row.click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()

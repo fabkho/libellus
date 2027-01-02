@@ -41,8 +41,8 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   workers: CI ? CI_WORKERS : undefined,
   timeout: CI ? 60_000 : 30_000,
-  // A run that hangs is ended here, by the run itself, not by the job: a job timeout kills it with no blob report. A shard runs about 4 minutes of flows, but `E2E_SHARDS=1` (docs/TESTING.md) puts the whole release suite in one job: about 24–26 minutes with the current flows and a retried test. Thirty leaves headroom under the job's 45 and still bounds a hang.
-  globalTimeout: CI ? 30 * 60_000 : 0,
+  // A run that hangs is ended here, by the run itself, not by the job: a job timeout kills it with no blob report. A shard runs about 4 minutes of flows, but `E2E_SHARDS=1` (docs/TESTING.md) puts the whole release suite in one job: about 24–29 minutes with the current flows and a retried test. Thirty-five plus setup (~5 min) stays under the job's 45 and still bounds a hang.
+  globalTimeout: CI ? 35 * 60_000 : 0,
   expect: { timeout: CI ? 10_000 : 5_000 },
   reporter: CI ? [['list'], ['github'], ['blob']] : 'list',
   use: {
