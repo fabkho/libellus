@@ -79,7 +79,7 @@ test.beforeEach(async ({ page }) => {
   await recordedApple(page)
 })
 
-test('a real drag to the end commits once, shows the pending lock, closes with no spark canvas, and a downward swipe on it does not dismiss the sheet', async ({ page }) => {
+test('a real drag to the end commits once, shows the pending lock, and closes with no spark canvas', async ({ page }) => {
   const { member } = await openFinish(page, { title: 'Slide Drag' })
   let calls = 0
   await page.route('**/rest/v1/rpc/finish_reading', async (route) => {
@@ -108,15 +108,6 @@ test('a real drag to the end commits once, shows the pending lock, closes with n
   expect(order).toContain('finish.submit.handle')
   expect(order.indexOf('finish.submit.handle')).toBeGreaterThan(order.indexOf('finish.review'))
 
-  // A downward drag that starts on the slider never starts the sheet's swipe down (`data-no-swipe`).
-  const trackBox = await settledBox(page.getByTestId('finish.submit.track'))
-  await page.mouse.move(trackBox.x + 26, trackBox.y + trackBox.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(trackBox.x + 26, trackBox.y + trackBox.height / 2 + 150, { steps: 8 })
-  await page.mouse.up()
-  await expect(sheet).toBeVisible()
-  await expect(sheet).not.toHaveAttribute('data-dragging')
-  await expect(handle).toHaveAttribute('aria-valuenow', '0')
 
   await expect(page.locator('canvas')).toHaveCount(0)
   await dragSlideToEnd(page)
@@ -131,6 +122,20 @@ test('a real drag to the end commits once, shows the pending lock, closes with n
   await expect(page.locator('canvas')).toHaveCount(0)
   expect(calls).toBe(1)
   expect(await outcomeOf(member.email)).toBe('finished')
+})
+
+test('a downward swipe starting on the slider does not dismiss the finish sheet', async ({ page }) => {
+  await openFinish(page, { title: 'Slide Down' })
+  const sheet = page.getByTestId('finish')
+  const handle = page.getByTestId('finish.submit.handle')
+  const trackBox = await settledBox(page.getByTestId('finish.submit.track'))
+  await page.mouse.move(trackBox.x + 26, trackBox.y + trackBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(trackBox.x + 26, trackBox.y + trackBox.height / 2 + 150, { steps: 8 })
+  await page.mouse.up()
+  await expect(sheet).toBeVisible()
+  await expect(sheet).not.toHaveAttribute('data-dragging')
+  await expect(handle).toHaveAttribute('aria-valuenow', '0')
 })
 
 test('a refused finish shows the error alert and slider error state, stays open, and a keyboard retry finishes', async ({ page }) => {

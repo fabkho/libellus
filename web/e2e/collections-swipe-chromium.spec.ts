@@ -63,7 +63,7 @@ test('touch pointer swipes a row open and taps the Remove rail; a vertical touch
   const removeBox = must(await remove.boundingBox())
   expect(removeBox.width).toBeGreaterThanOrEqual(44)
   expect(removeBox.height).toBeGreaterThanOrEqual(44)
-  await page.touchscreen.tap(removeBox.x + removeBox.width / 2, removeBox.y + removeBox.height / 2)
+  await remove.tap()
   await expect(page.getByTestId('collection.entry')).toHaveCount(7)
   await expectOrder(page, [must(titles[0]), must(titles[2]), must(titles[3]), must(titles[4]), must(titles[5]), must(titles[6]), must(titles[7])])
   await expect(page.getByTestId('collection.announcement')).toHaveText(en.collection.removedRow.replace('{title}', must(titles[1])))

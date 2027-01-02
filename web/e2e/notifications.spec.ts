@@ -81,10 +81,14 @@ const prefsRow = async (memberId: string) =>
     [memberId],
   ))[0]
 
-async function expectDeviceActionFits(page: Page, id: 'notifications.device.enable' | 'notifications.device.disable', where: string) {
+async function expectDeviceActionFits(page: Page, id: 'notifications.device.enable' | 'notifications.device.disable', where: string, scale: '100%' | '200%') {
   const button = page.getByTestId(id)
   await expect(button).toBeVisible()
-  await expect(button).toHaveCSS('height', '44px')
+  // The 0.20+ BellToggle scales its metrics with the root font size and wraps rather than clips.
+  const expectedHeight = scale === '200%' ? 88 : 44
+  await expect(button).toHaveCSS('min-height', `${expectedHeight}px`)
+  const height = (await button.boundingBox())?.height ?? 0
+  expect.soft(height, `${where}: button is at least its minimum height`).toBeGreaterThanOrEqual(expectedHeight - 0.5)
   const active = id === 'notifications.device.enable' ? '.label-off' : '.label-on'
   await expect(button.locator(active)).toHaveCSS('opacity', '1')
   const found = await button.evaluate((el, activeClass) => {
@@ -120,7 +124,7 @@ async function expectDeviceActionFits(page: Page, id: 'notifications.device.enab
   expect.soft(found.pill.left, `${where}: pill left`).toBeGreaterThanOrEqual(-0.5)
   expect.soft(found.visibleRight, `${where}: pill right`).toBeLessThanOrEqual(viewportWidth + 0.5)
   expect.soft(found.scrollWidth, `${where}: button content fits`).toBeLessThanOrEqual(found.clientWidth + 1)
-  expect.soft(found.whiteSpace, `${where}: button label stays on one line`).toBe('nowrap')
+  expect.soft(found.whiteSpace, `${where}: button label wraps instead of clipping`).toBe('normal')
   expect.soft(found.ariaPressed, `${where}: aria-pressed`).toBe(id === 'notifications.device.enable' ? 'false' : 'true')
   expect.soft(found.label, `${where}: active label exists`).not.toBeNull()
   if (!found.label) return
@@ -369,7 +373,7 @@ test('the device bell toggle fits at 320/360/390 px, 200% text, both themes and 
       await page.setViewportSize({ width, height: 844 })
       for (const scale of ['100%', '200%']) {
         await page.evaluate((value) => { document.documentElement.style.fontSize = value }, scale)
-        await expectDeviceActionFits(page, 'notifications.device.enable', `enable ${theme} ${width}px ${scale}`)
+        await expectDeviceActionFits(page, 'notifications.device.enable', `enable ${theme} ${width}px ${scale}`, scale)
         if (scale === '100%' || (width === 360 && scale === '200%')) await expectNoSideScroll(page, `Notifications enable ${theme} ${width}px ${scale}`)
         await shots('notifications.device.enable', theme, width, scale)
       }
@@ -387,7 +391,7 @@ test('the device bell toggle fits at 320/360/390 px, 200% text, both themes and 
       await page.setViewportSize({ width, height: 844 })
       for (const scale of ['100%', '200%']) {
         await page.evaluate((value) => { document.documentElement.style.fontSize = value }, scale)
-        await expectDeviceActionFits(page, 'notifications.device.disable', `disable ${theme} ${width}px ${scale}`)
+        await expectDeviceActionFits(page, 'notifications.device.disable', `disable ${theme} ${width}px ${scale}`, scale)
         if (scale === '100%' || (width === 360 && scale === '200%')) await expectNoSideScroll(page, `Notifications disable ${theme} ${width}px ${scale}`)
         await shots('notifications.device.disable', theme, width, scale)
       }
