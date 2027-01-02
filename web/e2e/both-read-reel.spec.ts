@@ -47,12 +47,18 @@ async function tapFrontBook(page: import('@playwright/test').Page) {
     } catch {
       // The reel was moving: it is Manual now, and it stands still for the next tap. A tap that lands between two Books
       // (it hit no Book) takes the reel over where it is, which can be halfway between two (Regal's `takeOver`, no snap):
-      // an arrow key steps it onto a Book, as a member would swipe it.
+      // an arrow key steps it onto a Book, then Enter takes it out, as the card's arrow-key instructions say.
       await page.waitForTimeout(600)
       await reel.focus()
       await page.keyboard.press('ArrowRight')
-      await page.waitForTimeout(1200)
-    }
+      await page.waitForTimeout(400)
+      await page.keyboard.press('Enter')
+      try {
+        await expect(reel).toHaveAttribute('data-mode', 'detail', { timeout: 3000 })
+        return
+      } catch {
+        await page.waitForTimeout(400)
+      }
   }
   await expect(reel).toHaveAttribute('data-mode', 'detail')
   // The sheet's own content settles once: while the caption morphs into its title Regal draws it twice.
