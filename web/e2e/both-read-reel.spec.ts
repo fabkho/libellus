@@ -59,6 +59,7 @@ async function tapFrontBook(page: import('@playwright/test').Page) {
       } catch {
         await page.waitForTimeout(400)
       }
+    }
   }
   await expect(reel).toHaveAttribute('data-mode', 'detail')
   // The sheet's own content settles once: while the caption morphs into its title Regal draws it twice.
