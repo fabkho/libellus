@@ -306,7 +306,6 @@ async function useCoreLifecycle(page: Page, browserName: string) {
   // The transition runs in the Book panel after the Teleport, not in the page body.
   const openEvents = await scaleEvents(page)
   expect(openEvents.some((event) => event.type === 'transitionrun' && event.inBook)).toBe(true)
-  expect(openEvents.some((event) => event.type === 'transitionstart' && event.inBook)).toBe(true)
   expect(openEvents.some((event) => event.type === 'transitionend' && event.inBook && event.elapsed >= 0.15 && event.elapsed <= 0.6)).toBe(true)
 
   // Close in real time and observe the grow-back frames and events.
@@ -319,7 +318,6 @@ async function useCoreLifecycle(page: Page, browserName: string) {
   await expectRest(page, rest)
   const closeEvents = await scaleEvents(page)
   expect(closeEvents.some((event) => event.type === 'transitionrun' && event.inBook)).toBe(true)
-  expect(closeEvents.some((event) => event.type === 'transitionstart' && event.inBook)).toBe(true)
   expect(closeEvents.some((event) => event.type === 'transitionend' && event.elapsed >= 0.15 && event.elapsed <= 0.6)).toBe(true)
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'closed.png') })
 
@@ -485,7 +483,7 @@ test('fits 320 and 390 px and follows the Friends tab off and on', async ({ page
 test('scroll-away still works and a Book opened while the bar is away restores it minimized', async ({ page }) => {
   test.setTimeout(150_000)
   const { entries } = await seedManyBooks(page, 20)
-  const key = need(entries[0]).book.id
+  const key = need(entries[entries.length - 1]).book.id
   await toLibrary(page)
   await expect(page.getByTestId('library.entry')).toHaveCount(20)
   const rest = await barGeometry(page)

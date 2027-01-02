@@ -785,6 +785,10 @@ html[data-glass='off'] .toolbar-veil__fallback {
   .library-tablist {
     column-gap: var(--spacing-md);
   }
+  /* Slightly wider touch clearance at 341–380 px where Chromium's German metrics reach the target's edge. */
+  .view-button {
+    margin-right: calc(-1 * var(--spacing-ms) - var(--spacing-xxs));
+  }
 }
 @media (max-width: 340px) {
   .library-tablist {
