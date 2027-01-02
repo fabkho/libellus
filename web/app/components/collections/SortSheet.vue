@@ -24,6 +24,8 @@ function choose(key: CollectionSortKey) {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('collection.sort.title')"
     testid="collectionSort"
   >

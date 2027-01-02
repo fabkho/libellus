@@ -40,6 +40,8 @@ async function save() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t(mode === 'create' ? 'collections.new' : 'collections.rename')"
     testid="collectionName"
     :action="createOffline ? t('common.offline') : t(mode === 'create' ? 'collections.create' : 'collections.save')"

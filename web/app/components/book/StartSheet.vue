@@ -40,6 +40,8 @@ const label = computed(() =>
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t(TITLE_KEYS[kind])"
     testid="start"
   >

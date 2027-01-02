@@ -188,6 +188,8 @@ async function remove() {
 
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="mode === 'crop' ? t('collectionCover.cropTitle') : t('collectionCover.title')"
     testid="coverSheet"
     :action="sheetAction"

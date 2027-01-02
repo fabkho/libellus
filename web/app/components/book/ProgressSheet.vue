@@ -230,6 +230,8 @@ watch(
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     testid="progress"
     :action="action"
