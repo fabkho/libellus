@@ -27,6 +27,7 @@ const code = (source: string) =>
   )
 const counts = code(read('../app/components/friends/MemberFollowsCounts.vue'))
 const sheet = code(read('../app/components/friends/MemberFollowsSheet.vue'))
+const memberSheet = code(read('../app/components/friends/MemberSheet.vue'))
 
 describe('MemberFollowsCounts', () => {
   it('gates the row through followCountSides with counts, visible and follows', () => {
@@ -63,14 +64,20 @@ describe('MemberFollowsCounts', () => {
 })
 
 describe('MemberFollowsSheet', () => {
-  it('is one UiSheet reused for following/followers with the target name as quiet title line', () => {
+  it('is one base fixed UiSheet reused for following/followers with the target name as a sibling subtitle', () => {
     expect(sheet).toContain('import type { FollowsList, MemberFollow } from \'~/data/socialShapes\'')
     expect(sheet).toContain('memberId: string; list: FollowsList; name?: string')
+    expect(sheet).toContain('const displayName = computed(() =>props.name.trim())')
     expect(sheet).toContain('testid="member.followSheet"')
     expect(sheet).toContain(':title="title"')
     expect(sheet).toContain('t(`member.followsTitle.${props.list}`)')
-    expect(sheet).toContain('data-testid="member.followSheet.title"')
+    expect(sheet).toContain('header-mode="fixed"')
+    expect(sheet).toContain('header-layout="title"')
+    expect(sheet).toContain(':subtitle="displayName"')
+    expect(sheet).toContain('max-height="85dvh"')
     expect(sheet).toContain('data-testid="member.followSheet.list"')
+    expect(sheet).not.toContain('<template #title>')
+    expect(sheet).not.toContain('data-testid="member.followSheet.title"')
   })
 
   it('pages the F1 follow-list store, appends near the end and offers Show more', () => {
@@ -110,6 +117,14 @@ describe('MemberFollowsSheet', () => {
     expect(sheet).toContain(':follower="sheetRelation.follower"')
     expect(sheet).toContain('@changed="memberChanged"')
     expect(sheet).toContain('members.load(memberId)')
+    expect(sheet).toContain('@click="openMemberSheet(row, $event)"')
+    expect(sheet).toContain('(opener.currentTarget as HTMLElement | null)?.focus()')
+    expect(sheet).not.toContain('v-if="sheetMember"')
+    const openAt = sheet.indexOf('function openMemberSheet')
+    expect(openAt).toBeGreaterThan(-1)
+    const open = sheet.slice(openAt, openAt + 420)
+    expect(open.indexOf('opener.currentTarget')).toBeGreaterThan(-1)
+    expect(open.indexOf('opener.currentTarget')).toBeLessThan(open.indexOf('memberSheetOpen.value = true'))
   })
 
   it('calls social.follow with offline disabled/Offline and refreshes after the action', () => {
@@ -159,21 +174,39 @@ describe('MemberFollowsSheet', () => {
       expect(sheet).toContain(key)
     }
   })
-  it('matches the mock sheet: fixed header with name subtitle, 58 px rows, 34 px avatars and quiet Follow pills', () => {
+  it('uses the base title layout and keeps the mock rows: 58 px rows, 34 px avatars and quiet Follow pills', () => {
     expect(sheet).toContain('header-mode="fixed"')
-    expect(sheet).toContain('<template #title>')
-    expect(sheet).toContain('class="subtitle mt-xs block truncate text-caption font-regular text-ink-muted"')
+    expect(sheet).toContain('header-layout="title"')
+    expect(sheet).toContain(':subtitle="displayName"')
+    expect(sheet).toContain('max-height="85dvh"')
+    expect(sheet).not.toContain('<template #title>')
+    expect(sheet).not.toContain('data-testid="member.followSheet.title"')
+    expect(sheet).not.toContain("data-testid='member.followSheet")
+    expect(sheet).not.toContain('max-height: min(85dvh')
+    expect(sheet).not.toContain('font-size: var(--text-title)')
     expect(sheet).toContain('class="follow-list flex flex-col gap-sm pb-inset"')
     expect(sheet).toContain('--size-row: calc(var(--size-touch) + var(--spacing-inset))')
     expect(sheet).toContain('--size-avatar: calc(var(--size-button-sm) + var(--spacing-xxs))')
     expect(sheet).toContain('tone="quiet"')
     expect(sheet).toContain('class="follow"')
     expect(sheet).toContain('class="more flex size-(--size-touch)')
-    expect(sheet).toContain('data-testid=\'member.followSheet.header\'')
-    expect(sheet).toContain('data-testid=\'member.followSheet.sheetTitle\'')
-    expect(sheet).toContain('data-testid=\'member.followSheet.close\'')
-    expect(sheet).toContain('max-height: min(85dvh')
-    expect(sheet).toContain('font-size: var(--text-title)')
   })
 
+})
+
+describe('MemberSheet', () => {
+  it('uses the base fixed title layout, named by the member alone with the base close control', () => {
+    expect(memberSheet).toContain('<UiSheet v-model:open="open" :title="name" header-mode="fixed" header-layout="title" testid="memberSheet">')
+    expect(memberSheet).not.toContain('memberSheet.cancel')
+    expect(memberSheet).not.toContain('memberSheet.title')
+  })
+
+  it('keeps the Unfollow / Remove / Block rows, the sheet note, the error and the block confirmation', () => {
+    for (const id of ['memberSheet.unfollow', 'memberSheet.remove', 'memberSheet.block', 'memberSheet.error']) {
+      expect(memberSheet).toContain(`data-testid="${id}"`)
+    }
+    expect(memberSheet).toContain('people.sheetNote')
+    expect(memberSheet).toContain('testid="blockConfirm"')
+    expect(memberSheet).toContain('@confirm="run(\'block\')"')
+  })
 })

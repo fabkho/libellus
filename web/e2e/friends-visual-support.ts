@@ -160,13 +160,15 @@ export function visualSpec() {
       await expect(sheet).toBeVisible()
       await untilStill(page)
       await expect(sheet.getByTestId('member.followRow')).toHaveCount(9)
-      await expect(sheet.getByTestId('member.followSheet.title')).toHaveText('Ida')
+      await expect(sheet.getByTestId('member.followSheet.subtitle')).toHaveText('Ida')
+      await expect(sheet).toHaveAccessibleDescription('Ida')
+      await expect(sheet).toHaveAccessibleName(en.member.followsTitle.following)
 
-      const heading = sheet.getByRole('heading', { level: 2, name: new RegExp('^' + en.member.followsTitle.following) })
+      const heading = sheet.getByRole('heading', { level: 2, name: en.member.followsTitle.following })
       await expect(heading).toBeVisible()
       const close = sheet.getByRole('button', { name: en.common.close })
       await expect(close).toBeVisible()
-      await expect(close).toHaveAttribute('data-testid', /member\.followSheet\.(close|cancel)/)
+      await expect(close).toHaveAttribute('data-testid', 'member.followSheet.close')
 
       const row = (text: string) => sheet.getByTestId('member.followRow').filter({ hasText: text })
       const ben = row('Ben')
@@ -183,8 +185,8 @@ export function visualSpec() {
         const cs = (el: Element) => getComputedStyle(el)
         const px = (el: Element, prop: string) => Number.parseFloat(getComputedStyle(el)[prop as 'width'])
         const heading = panel.querySelector('h2') as HTMLElement
-        const subtitle = panel.querySelector('[data-testid="member.followSheet.title"]') as HTMLElement
-        const close = panel.querySelector('[data-testid="member.followSheet.close"], [data-testid="member.followSheet.cancel"]') as HTMLElement
+        const subtitle = panel.querySelector('[data-testid="member.followSheet.subtitle"]') as HTMLElement
+        const close = panel.querySelector('[data-testid="member.followSheet.close"]') as HTMLElement
         const rows = [...panel.querySelectorAll('[data-testid="member.followRow"]')] as HTMLElement[]
         const first = rows[0] as HTMLElement
         const second = rows[1] as HTMLElement
@@ -238,12 +240,11 @@ export function visualSpec() {
       expect(measured.headingLeft).toBeLessThan(40)
       expect(measured.headingCentered).toBeGreaterThan(20)
       expect(measured.subtitleSize).toBe(13)
-      expect(measured.subtitleLine).toBe(17)
+      expect(measured.subtitleLine).toBe(18)
       expect(measured.closeBox.width).toBeGreaterThanOrEqual(44)
       expect(measured.closeBox.height).toBeGreaterThanOrEqual(44)
-      expect(measured.closeBox.right).toBeLessThan(40)
-      expect(measured.closeBox.top).toBeGreaterThanOrEqual(16)
-      expect(measured.closeBox.top).toBeLessThanOrEqual(28)
+      expect(measured.closeBox.right).toBeCloseTo(12, 0)
+      expect(measured.closeBox.top).toBeCloseTo(20, 0)
       expect(measured.rowHeight).toBeGreaterThanOrEqual(58)
       expect(measured.rowMinHeight).toBeGreaterThanOrEqual(58)
       expect(measured.rowGap).toBeGreaterThanOrEqual(8)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Another member's Following/Followers list, one UiSheet reused (social follow graph, F4): PersonRow grammar,
 // self non-link, row closes then routes, F1 store pages 30 with Show more/sentinel, states. Props memberId, list, name.
-// Test ids: member.followSheet(.close/.title/.list/.empty/.loading/.loadMore/.loadError/.retry/.offline/.unavailable/.actionError), member.followRow.*.
+// Test ids: member.followSheet(.close/.subtitle/.list/.empty/.loading/.loadMore/.loadError/.retry/.offline/.unavailable/.actionError), member.followRow.*.
 import { clothOf } from '#layers/ui/app/utils/cloth'
 import type { FollowsList, MemberFollow } from '~/data/socialShapes'
 import { useMemberProfileStore } from '~/stores/memberProfile'
@@ -194,9 +194,11 @@ function follow(row: MemberFollow) {
   })
 }
 
-function openMemberSheet(row: MemberFollow) {
+function openMemberSheet(row: MemberFollow, opener: Event) {
   const actions = actionsOf(row)
   if (!actions.more) return
+  // Pointer taps do not focus a button in every browser: focus it first so the nested sheet gives focus back to it.
+  ;(opener.currentTarget as HTMLElement | null)?.focus()
   sheetMember.value = row
   sheetRelation.value = actions.relation
   memberSheetOpen.value = true
@@ -235,17 +237,11 @@ function chooseRow(row: MemberFollow) {
     v-model:open="open"
     :title="title"
     header-mode="fixed"
+    header-layout="title"
+    :subtitle="displayName"
+    max-height="85dvh"
     testid="member.followSheet"
   >
-    <template #title>
-      {{ title }}
-      <span
-        v-if="displayName"
-        class="subtitle mt-xs block truncate text-caption font-regular text-ink-muted"
-        data-testid="member.followSheet.title"
-      >{{ displayName }}</span>
-    </template>
-
     <div class="follow-list flex flex-col gap-sm pb-inset">
       <!-- Refused (her Follows switch went off, or the profile closed): quiet, not a dead list. -->
       <FriendsNote
@@ -360,7 +356,7 @@ function chooseRow(row: MemberFollow) {
               class="more flex size-(--size-touch) shrink-0 items-center justify-center text-ink-faint active:text-ink"
               :aria-label="t('member.followList.moreLabel', { name: nameOf(row) })"
               data-testid="member.followRowMore"
-              @click="openMemberSheet(row)"
+              @click="openMemberSheet(row, $event)"
             >
               <UiIcon
                 name="more"
@@ -441,8 +437,8 @@ function chooseRow(row: MemberFollow) {
     </div>
   </UiSheet>
 
+  <!-- Mounted up front: its modal layer and Escape listener must exist before the first row tap opens it. -->
   <FriendsMemberSheet
-    v-if="sheetMember"
     v-model:open="memberSheetOpen"
     :member="sheetMember"
     :following="sheetRelation.following"
@@ -452,10 +448,6 @@ function chooseRow(row: MemberFollow) {
 </template>
 
 <style scoped>
-.subtitle {
-  line-height: calc(var(--text-caption--line-height) - var(--stroke-rule));
-}
-
 .follow-list {
   --size-row: calc(var(--size-touch) + var(--spacing-inset));
   --size-avatar: calc(var(--size-button-sm) + var(--spacing-xxs));
@@ -476,60 +468,5 @@ function chooseRow(row: MemberFollow) {
 
 .more {
   margin-right: calc(-1 * (var(--spacing-sm) + var(--stroke-rule)));
-}
-</style>
-
-<style>
-/* UiSheet teleports the fixed header. Keep its native grabber, close control and scrolling body. */
-[data-testid='member.followSheet'][data-header-mode='fixed'][role='dialog'] {
-  max-height: min(85dvh, calc(var(--sheet-room, 100dvh) - var(--bar-top) - var(--spacing-sm)));
-  box-shadow: var(--shadow-sheet), inset 0 var(--stroke-rule) var(--color-hairline-strong);
-}
-
-[data-testid='member.followSheet.header'] {
-  padding-top: calc(var(--spacing-ml) + var(--spacing-sm));
-  padding-bottom: var(--spacing-xxs);
-  background: transparent;
-}
-
-[data-testid='member.followSheet.header'] > span:first-child {
-  top: calc(var(--spacing-bar) - var(--stroke-rule));
-}
-
-[data-testid='member.followSheet.header'] > .rule,
-[data-testid='member.followSheet.sheetTitle'] + :empty {
-  display: none;
-}
-
-[data-testid='member.followSheet.sheetTitle'] {
-  order: -1;
-  margin-inline-end: var(--size-touch);
-  font-size: var(--text-title);
-  font-weight: var(--text-title--font-weight);
-  line-height: var(--text-title--line-height);
-  letter-spacing: var(--text-title--letter-spacing);
-  overflow-wrap: anywhere;
-  text-align: start;
-  white-space: normal;
-}
-
-[data-testid='member.followSheet.close'] {
-  position: absolute;
-  top: calc(var(--stroke-rule) - var(--spacing-sm));
-  right: calc(-1 * var(--spacing-xs));
-}
-
-[data-testid='member.followSheet.close'] .round {
-  width: var(--size-button-sm);
-  height: var(--size-button-sm);
-  background-color: var(--color-fill-strong);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-[data-testid='member.followSheet.close'] svg {
-  width: var(--spacing-sheet-card);
-  height: var(--spacing-sheet-card);
 }
 </style>

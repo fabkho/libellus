@@ -422,9 +422,8 @@ Base components the design relies on (use them, do not restyle them):
 - `UiButton`: every pill button. Tones and sizes in Storybook; the touch target never drops below 44 px. Offline (#15):
   an action that cannot work without a connection (search, imports, Change edition, a new Collection) stays in place,
   disabled, and reads "Offline" with the offline icon instead of its label. The other writes wait to sync (#93).
-- `UiSheet`: every bottom sheet (Add, Finish, Abandon, Manual book, Collection picker). Text Cancel at the top left, the
-  action at the right in the accent. Geometry is measured from an iOS 26 sheet (#62), with two deliberate departures:
-  the corner stays `sheet` (30, near Material's 28) and the sheet is attached to the edge, as Material sheets are.
+- `UiSheet`: every bottom sheet (Add, Finish, Abandon, Manual book, Collection picker). The default (legacy) header has a text Cancel at the top left and the action at the right in the accent. Base components also offer the standard header (`header-mode="fixed"`): `header-layout="centered"` (the Book sheet pins it: compact glass, round ✕, centred title) or `header-layout="title"` (the Friends style, used by `MemberFollowsSheet` and `MemberSheet`): transparent header, 24/27 left title wrapping anywhere, an optional sibling subtitle (never concatenated into the heading), and a round ✕ at the top right in a 44 px hit box. Geometry is measured from an iOS 26 sheet (#62), with two deliberate departures:
+  the corner stays `sheet` (30, near Material's 28) and the sheet is attached to the edge, as Material sheets are. Rollout and exceptions: [plans/bottom-sheet-unification.md](plans/bottom-sheet-unification.md).
 - `UiCover`: every cover, 2:3. No image or a broken one shows the Placeholder cover (cloth by title). `decorative` where
   the title is written beside it, so nothing is read twice. `tilt` on the Book page's hero only (MOTION.md).
 - `UiIcon`: the shared base's set, Lucide icons through `@nuxt/icon`, bundled offline in the layer's client bundle
@@ -485,7 +484,7 @@ in `web/i18n/locales/en.json`.
 
 - No hex values, raw colours or one-off pixel values in components; no Tailwind default palette.
 - No colour for decoration: the accent marks what is lit, the covers bring the rest.
-- Serif is the default for book titles (Sans only through the member's Book titles setting), no round ✕ on sheets, no search page, no text summaries of the reading.
+- Serif is the default for book titles (Sans only through the member's Book titles setting), no search page, no text summaries of the reading.
 - No theme-specific components or `dark:` variants: a role has a value per theme.
 - No prototype code: nothing in production imports `components/proto/` (it does not exist on
   `main`).
