@@ -292,7 +292,7 @@ test('a refusal stays in the sheet and Save tries again, a refused Remove stays 
   await page.getByTestId('removeDay.cancel').click()
   await expect(page.getByTestId('removeDay')).toBeHidden()
   expect(await daysOf(session)).toHaveLength(3)
-  await page.getByTestId('progress.cancel').click()
+  await page.getByTestId('progress.close').click()
   await expect(page.getByTestId('progress')).toBeHidden()
 })
 

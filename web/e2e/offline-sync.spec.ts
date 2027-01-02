@@ -166,7 +166,7 @@ test('"Sync first" sends the waiting changes, then signs out; if they cannot go,
   // as the installed app's service worker precache would have them.
   await page.getByTestId('home.update').click()
   await expect(page.getByTestId('progress')).toBeVisible()
-  await page.getByTestId('progress.cancel').click()
+  await page.getByTestId('progress.close').click()
   await expect(page.getByTestId('progress')).toBeHidden()
   // The connection is there but the server fails the sync call: the change keeps waiting.
   await page.route('**/rest/v1/rpc/sync_write', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'The server fell over.' }) }))

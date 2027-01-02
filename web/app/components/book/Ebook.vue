@@ -152,6 +152,8 @@ watch(
   <UiSheet
     v-if="!peeking"
     v-model:open="asking"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('bookEbook.another.title')"
     :action="t('bookEbook.another.action')"
     testid="ebookAnother"

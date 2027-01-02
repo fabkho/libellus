@@ -406,7 +406,7 @@ test.describe('Collection list motion', () => {
     expect(removed.some((event) => event.type === 'animation' && isEntryOut(event.name) && event.entry === extraEntry.id)).toBe(true)
     expect(removed.some((event) => event.type === 'transition' && event.name === 'height' && event.entry === extraEntry.id)).toBe(true)
     expect(removed.some((event) => event.type === 'animation' && isEntryOut(event.name) && event.endTransform && event.endTransform !== 'none')).toBe(true)
-    await page.getByTestId('picker.cancel').click()
+    await page.getByTestId('picker.close').click()
     await expect(page.getByTestId('picker')).toBeHidden()
     await page.getByTestId('book.sheet.close').click()
     await expect(page.getByTestId('book.sheet')).toHaveCount(0)

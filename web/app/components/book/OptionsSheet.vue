@@ -134,6 +134,8 @@ async function unlink() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('bookOptions.title')"
     testid="bookOptions"
   >

@@ -1111,7 +1111,6 @@
     "retry": "Try again",
     "addTo": "Add to collection",
     "pickerTitle": "Add to collection",
-    "done": "Done",
     "addsToLibrary": "Not in your Library yet: putting it on a collection adds it to Want to read.",
     "error": {
       "name_invalid": "Give the collection a name of up to 80 characters.",

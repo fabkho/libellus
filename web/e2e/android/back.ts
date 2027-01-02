@@ -5,7 +5,7 @@
  * any more: the system Back is checked here, on the device.
  *
  * From one book page to another inside the app, then on the second: Edit read and Back (the sheet closes, the page stays);
- * Edit read and Cancel; the Delete question over the sheet and Back twice; the search and Back; Back once more (the previous book: no entry was left behind).
+ * Edit read and Close; the Delete question over the sheet and Back twice; the search and Back; Back once more (the previous book: no entry was left behind).
  * Then the avatar on Home (it opens the Profile) and Back. Each step prints where the page is and what is open; a few take a screenshot of the whole screen.
  *
  *   pnpm tsx e2e/android/back.ts --base http://localhost:3065 --out /tmp/libellus-android --real --gesture
@@ -124,11 +124,11 @@ async function main() {
     await step('edit read open', '1-sheet')
     back()
     await step('back: sheet closes, same book', '2-after-back')
-    // Cancel takes the sheet's entry off again.
+    // Close takes the sheet's entry off again.
     await tap('history.edit')
     await step('edit read open again')
-    await tap('editSession.cancel')
-    await step('cancel')
+    await tap('editSession.close')
+    await step('close')
     // A dialog over the sheet: Back closes the dialog, then the sheet.
     await tap('history.edit')
     await sleep(900)

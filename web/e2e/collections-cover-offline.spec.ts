@@ -117,7 +117,7 @@ test('offline a cached cover shows, an uncached one falls back to the mosaic, ac
     await expect(page.getByTestId('coverSheet.remove')).toHaveText(en.common.offline)
     await expect(page.getByTestId('coverSheet.remove')).toBeDisabled()
     await expect(page.getByTestId('coverSheet.offline')).toHaveText(en.collectionCover.offline)
-    await page.getByTestId('coverSheet.cancel').click()
+    await page.getByTestId('coverSheet.close').click()
     await expect(page.getByTestId('coverSheet')).toBeHidden()
 
     // Online again: cover_path was never cleared, so the uncached cover downloads and shows.

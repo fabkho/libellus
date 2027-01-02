@@ -144,9 +144,9 @@ test('a row is a button: it opens the sheet on that day; edited, the log, the pa
   await expect(rowOf(page, 4)).toBeFocused()
   expect(await daysOf(session)).toHaveLength(3)
 
-  // Cancel: the same.
+  // Close: the same.
   await openRow(page, 6)
-  await page.getByTestId('progress.cancel').click()
+  await page.getByTestId('progress.close').click()
   await expect(page.getByTestId('progress')).toBeHidden()
   await expect(rowOf(page, 6)).toBeFocused()
 
@@ -209,8 +209,8 @@ test('Add day opens the sheet on the newest day without an entry, and the new da
   await expect(page.getByTestId('progress.sheetTitle')).toHaveText(en.book.progress.titleDay.replace('{day}', words(ago(2))))
   await expect(page.getByTestId('progress.wheel')).toHaveAttribute('aria-valuenow', '90')
   await expect(page.getByTestId('progress.remove')).toBeHidden()
-  // Cancel gives focus back to Add day.
-  await page.getByTestId('progress.cancel').click()
+  // Close gives focus back to Add day.
+  await page.getByTestId('progress.close').click()
   await expect(page.getByTestId('progress')).toBeHidden()
   await expect(add).toBeFocused()
   expect(await daysOf(session)).toHaveLength(3)
@@ -232,7 +232,7 @@ test('Add day opens the sheet on the newest day without an entry, and the new da
   await add.click()
   await untilStill(page)
   await expect(page.getByTestId('progress.sheetTitle')).toHaveText(en.book.progress.titleDay.replace('{day}', words(ago(3))))
-  await page.getByTestId('progress.cancel').click()
+  await page.getByTestId('progress.close').click()
 })
 
 test('Add day with every day since the start recorded opens yesterday, with its entry', async ({ page }) => {
@@ -342,7 +342,7 @@ test('offline, Remove waits (the log drops the day at once) and her progress fol
   // The progress sheet is lazy-mounted; warm its chunks online before the connection goes,
   // as the installed app's service worker precache would have them.
   await openRow(page, 1)
-  await page.getByTestId('progress.cancel').click()
+  await page.getByTestId('progress.close').click()
   await expect(page.getByTestId('progress')).toBeHidden()
 
   // The book page is open with its days; the connection goes.
@@ -475,14 +475,14 @@ for (const locale of ['en', 'de'] as const) {
           await expectNoSideScroll(page, `Remove from a row (${locale}, ${size.name})`)
           await shot('9-log-remove-confirm')
           await page.getByTestId('removeDay.cancel').click()
-          await page.getByTestId('progress.cancel').click()
+          await page.getByTestId('progress.close').click()
           await expect(page.getByTestId('progress')).toBeHidden()
 
           await page.getByTestId('book.logAdd').click()
           await expect(page.getByTestId('progress')).toBeVisible()
           await expect(page.getByTestId('progress.remove')).toBeHidden()
           await shot('10-log-add-day')
-          await page.getByTestId('progress.cancel').click()
+          await page.getByTestId('progress.close').click()
           await expect(page.getByTestId('progress')).toBeHidden()
 
           // Large text (200 %): the head and the rows reflow.

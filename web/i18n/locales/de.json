@@ -1111,7 +1111,6 @@
     "retry": "Nochmal versuchen",
     "addTo": "Zu Sammlung hinzufügen",
     "pickerTitle": "Zu Sammlung hinzufügen",
-    "done": "Fertig",
     "addsToLibrary": "Noch nicht in deiner Bibliothek: Das Hinzufügen zu einer Sammlung setzt es auf „Möchte ich lesen“.",
     "error": {
       "name_invalid": "Gib der Sammlung einen Namen mit bis zu 80 Zeichen.",
