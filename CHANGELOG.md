@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.88.0](https://github.com/fabkho/libellus/compare/v1.87.0...v1.88.0) (2027-01-02)
+
+
+### Features
+
+* **library:** quiet single view button, sticky tabs, compact cards, unified filter & sort sheet ([#946](https://github.com/fabkho/libellus/issues/946)) ([d723ba0](https://github.com/fabkho/libellus/commit/d723ba04fb55933146be5587aa2ea29720dc74c4))
+* **sheets:** base title headers for Book and Collections sheets ([#949](https://github.com/fabkho/libellus/issues/949)) ([38d6fa6](https://github.com/fabkho/libellus/commit/38d6fa6edff9766d96ded63f9f59935f4fdaaeea))
+* **sheets:** base title headers for Friends, Profile, Notes, Together batch A ([#951](https://github.com/fabkho/libellus/issues/951)) ([94d5002](https://github.com/fabkho/libellus/commit/94d5002e9000df866622aee069442ad71742d8ba))
+* **sheets:** canonical Friends sheet headers and unification plan ([#948](https://github.com/fabkho/libellus/issues/948)) ([13fbdc4](https://github.com/fabkho/libellus/commit/13fbdc44bdd92ed27e7f3b5cfa6f4d671eb51795))
+* **sheets:** fixed title headers for reader, comics/PDF and misc sheets (batch C) ([#950](https://github.com/fabkho/libellus/issues/950)) ([eb2ee07](https://github.com/fabkho/libellus/commit/eb2ee07a3e8c78ec23f246d5d8feb9b3a3192ba5))
+
 ## [1.87.0](https://github.com/fabkho/libellus/compare/v1.86.3...v1.87.0) (2027-01-01)
 
 
