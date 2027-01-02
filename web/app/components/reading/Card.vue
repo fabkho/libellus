@@ -22,6 +22,8 @@ const props = withDefaults(
     since?: string | null
     /** The cover's width: the Library's design constant is `md`, Home's `lg`. */
     cover?: 'lg' | 'md'
+    /** The Library's compact density: Home's card height with the since line, tighter gaps and padding; never on Home. */
+    compact?: boolean
     scope?: 'home' | 'library' | 'customization'
     /** Show the real book and progress without navigation, menus or reading actions. */
     preview?: boolean
@@ -29,7 +31,7 @@ const props = withDefaults(
      *  still refuses it on a Manual book (`canReadTogether`), which has no Catalogue work to share. */
     readTogether?: boolean
   }>(),
-  { friends: null, since: null, cover: 'lg', scope: 'home', readTogether: false },
+  { friends: null, since: null, cover: 'lg', compact: false, scope: 'home', readTogether: false },
 )
 
 const emit = defineEmits<{ together: [entry: LibraryEntry] }>()
@@ -99,6 +101,7 @@ function act() {
 <template>
   <article
     class="relative flex gap-md overflow-hidden rounded-lg bg-surface-raised p-inset shadow-raised edge-faint"
+    :data-density="compact ? 'compact' : undefined"
     :data-testid="`${scope}.readingCard`"
   >
     <UiAmbient
@@ -186,7 +189,7 @@ function act() {
       <!-- The Library's own line, in the slot the pace line held until V2 retired it (`null` on Home, which has none). -->
       <span
         v-if="since"
-        class="figures mt-sm text-meta text-ink-faint wrap-anywhere"
+        class="card-since figures mt-sm text-meta text-ink-faint wrap-anywhere"
         :data-testid="`${scope}.entrySince`"
       >{{ since }}</span>
       <div class="card-bar mt-auto pt-md">
@@ -344,5 +347,27 @@ function act() {
   min-width: 0;
   align-items: baseline;
   gap: 6px;
+}
+
+/* Compact (the Library's card): Home's 151 px card height at its lg cover and padding, with the since line
+   kept — 12 px padding and gaps, the since line right under the author, the bar closer and the action a
+   little narrower so 320 px in German still fits one line (its footer stays one row, the cover centred). */
+[data-density='compact'] {
+  min-height: calc(var(--size-cover-lg) * 1.5 + 2 * var(--spacing-inset));
+  gap: var(--spacing-ms);
+  padding: var(--spacing-ms);
+}
+[data-density='compact'] .card-since {
+  margin-top: var(--spacing-xxs);
+}
+[data-density='compact'] .card-bar {
+  padding-top: var(--spacing-xs);
+}
+[data-density='compact'] .card-footer {
+  gap: var(--spacing-xs);
+  padding-top: var(--spacing-xs);
+}
+[data-density='compact'] .card-action {
+  padding-inline: var(--spacing-sm);
 }
 </style>

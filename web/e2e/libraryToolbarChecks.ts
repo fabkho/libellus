@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
+import de from '../i18n/locales/de.json' with { type: 'json' }
+import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { catalogueEdition } from '../tests/support/buddy'
@@ -11,10 +13,11 @@ const must = <T>(value: T | null | undefined): T => {
 }
 
 /**
- * The Library tabs row: the three Status tabs and the icon-only round Filter and Sort buttons
- * on one line at 320/360/390 (no wrap, no side scroll), the active filter chips directly under
- * it, the old "x books" count gone, and the pressed states, accessible names and filter badge.
- * Shared by the WebKit and Chromium specs.
+ * The Library toolbar (the refinement round): one left-spaced Status tab row with a single quiet
+ * icon-only Filter & sort button at the right (no face, background or border), the borderless chips
+ * row outside the sticky tabs, and the unified Filter & sort sheet (friends-style title header,
+ * pinned Apply, Sort by pills + filter facets). At 320/360/390 in English and German with two-digit
+ * counts. Shared by the WebKit and Chromium specs.
  */
 
 const today = isoDay()
@@ -33,184 +36,321 @@ async function seedLibrary(page: Page) {
     if (added.error || !added.data) throw new Error(`Book fixture failed: ${String(added.error)}`)
     ids.push(added.data.id)
   }
-  await add('Toolbar Short 1', 'Ada One', 180, 'want_to_read')
-  await add('Toolbar Long 1', 'Ben Two', 620, 'want_to_read')
-  await add('Toolbar Short 2', 'Ada One', 190, 'want_to_read')
-  await add('Toolbar Long 2', 'Ben Two', 640, 'want_to_read')
-  await add('Toolbar Reading 1', 'Ada One', 300, 'reading')
-  await add('Toolbar Reading 2', 'Ben Two', 300, 'reading')
-  await add('Toolbar Finished 1', 'Ada One', 300, 'finished')
-  await add('Toolbar Finished 2', 'Ben Two', 300, 'finished')
+  // 12 / 12 / 12: every count two digits, and two long Want to read rows pass the 500-page filter.
+  for (let i = 0; i < 12; i++) {
+    const long = i >= 10
+    await add(`Toolbar Want ${String(i).padStart(2, '0')}`, i % 2 === 0 ? 'Ada One' : 'Ben Two', long ? 620 + i * 10 : 180 + i * 10, 'want_to_read')
+  }
+  for (let i = 0; i < 12; i++) {
+    await add(`Toolbar Reading ${String(i).padStart(2, '0')}`, i % 2 === 0 ? 'Ada One' : 'Ben Two', 300 + i * 10, 'reading')
+  }
+  for (let i = 0; i < 12; i++) {
+    await add(`Toolbar Finished ${String(i).padStart(2, '0')}`, i % 2 === 0 ? 'Ada One' : 'Ben Two', 300 + i * 10, 'finished')
+  }
   return { ids, library }
 }
 
 async function layoutAt(page: Page, width: number) {
   await page.setViewportSize({ width, height: 844 })
   await untilStill(page)
-  await expectNoSideScroll(page, `the Library tabs row at ${width} px`)
+  await expectNoSideScroll(page, `the Library toolbar at ${width} px`)
   return page.evaluate(() => {
     const box = (el: Element | null) => {
       if (!el) return null
       const r = el.getBoundingClientRect()
       return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom, top: r.top, left: r.left }
     }
-    const row = document.querySelector('.library-tabs')
+    const view = document.querySelector('[data-testid="library.view"]')
+    const viewStyle = view ? getComputedStyle(view) : null
+    const viewSvg = view?.querySelector('svg')
     const tablist = document.querySelector('[role=tablist]')
-    const filter = document.querySelector('[data-testid="library.view.filter"]')
-    const sort = document.querySelector('[data-testid="library.view.sort"]')
-    const surface = document.querySelector('[data-testid="library.swipeSurface"]')
+    const tablistStyle = tablist ? getComputedStyle(tablist) : null
+    const toolbar = document.querySelector('[data-testid="library.toolbar"]')
     return {
       viewport: window.innerWidth,
       scroll: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,
-      row: box(row),
+      toolbar: box(toolbar),
+      tabsRow: box(document.querySelector('.library-tabs')),
       tablist: box(tablist),
-      filter: box(filter),
-      sort: box(sort),
-      surface: box(surface),
-      tabs: [...document.querySelectorAll('[role=tab]')].map((el) => ({ text: el.textContent?.replace(/\s+/g, ' ').trim(), ...box(el) })),
-      filterText: filter?.textContent?.trim() ?? '',
-      sortText: sort?.textContent?.trim() ?? '',
-      filterLabel: filter?.getAttribute('aria-label'),
-      sortLabel: sort?.getAttribute('aria-label'),
-      filterPressed: filter?.getAttribute('aria-pressed'),
-      sortPressed: sort?.getAttribute('aria-pressed'),
-      groupLabel: document.querySelector('[data-testid="library.view"]')?.getAttribute('aria-label'),
+      tablistJustify: tablistStyle?.justifyContent,
+      tablistGap: tablistStyle?.columnGap,
+      view: box(view),
+      viewStyle: viewStyle
+        ? {
+            background: viewStyle.backgroundColor,
+            borderTop: viewStyle.borderTopWidth,
+            borderRight: viewStyle.borderRightWidth,
+            borderBottom: viewStyle.borderBottomWidth,
+            borderLeft: viewStyle.borderLeftWidth,
+            boxShadow: viewStyle.boxShadow,
+            color: viewStyle.color,
+          }
+        : null,
+      viewSvg: box(viewSvg),
+      viewInTablist: view?.closest('[role=tablist]') ? 1 : 0,
+      viewLabel: view?.getAttribute('aria-label'),
+      viewPressed: view?.getAttribute('aria-pressed'),
+      viewHasPopup: view?.getAttribute('aria-haspopup'),
+      viewCount: document.querySelectorAll('[data-testid="library.view.filterCount"]').length,
+      oldControls: document.querySelectorAll('[data-testid="library.view.filter"], [data-testid="library.view.sort"]').length,
       tablistButtons: document.querySelectorAll('[role=tablist] button').length,
-      viewInTablist: document.querySelectorAll('[role=tablist] [data-testid="library.view.filter"], [role=tablist] [data-testid="library.view.sort"]').length,
-      count: document.querySelectorAll('[data-testid="library.view.count"]').length,
-      chips: document.querySelectorAll('[data-testid="library.view.chips"]').length,
+      tabs: [...document.querySelectorAll('[role=tab]')].map((el) => {
+        const style = getComputedStyle(el)
+        const count = el.querySelector('.tab-count')
+        return {
+          text: el.textContent?.replace(/\s+/g, ' ').trim(),
+          ...box(el),
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          justifyContent: getComputedStyle(el).justifyContent,
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          whiteSpace: style.whiteSpace,
+          countFont: count ? getComputedStyle(count).fontSize : null,
+        }
+      }),
+      chipsRow: document.querySelectorAll('[data-testid="library.view.chips"]').length,
+      countRow: document.querySelectorAll('[data-testid="library.view.count"]').length,
     }
   })
 }
 
-export async function checkLibraryToolbar(page: Page) {
+type Layout = Awaited<ReturnType<typeof layoutAt>>
+
+function assertRowGeometry(layout: Layout, width: number, messages: typeof en) {
+  const L = messages.library.view
+  expect(layout.scroll, 'no side scroll').toBeLessThanOrEqual(layout.client)
+  expect(layout.countRow).toBe(0)
+  expect(layout.oldControls).toBe(0)
+  expect(layout.viewInTablist).toBe(0)
+  expect(layout.tablistButtons).toBe(3)
+  expect(layout.chipsRow).toBe(0)
+  expect(layout.viewCount).toBe(0)
+  expect(layout.viewLabel).toBe(L.label)
+  expect(layout.viewPressed).toBe('false')
+  expect(layout.viewHasPopup).toBe('dialog')
+
+  const row = must(layout.tabsRow)
+  const tablist = must(layout.tablist)
+  const view = must(layout.view)
+  const viewStyle = must(layout.viewStyle)
+  const viewSvg = must(layout.viewSvg)
+  expect(row.height, `row height at ${width}`).toBeGreaterThanOrEqual(44)
+  expect(row.height, `row height at ${width}`).toBeLessThan(47)
+  expect(['flex-start', 'flow-start']).toContain(layout.tablistJustify)
+  expect(layout.tabs).toHaveLength(3)
+
+  // Tabs: left-spaced with equal natural gaps, no wrap/clip, 44 px tall, legible 12.5–13 px labels.
+  for (const tab of layout.tabs) {
+    expect(tab.y).toBeCloseTo(tablist.y, 0)
+    expect(tab.height).toBe(44)
+    expect(tab.width).toBeGreaterThanOrEqual(44)
+    expect(tab.right).toBeLessThanOrEqual(view.left + 0.5)
+    expect(tab.left).toBeGreaterThanOrEqual(tablist.left - 0.5)
+    expect(tab.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
+    expect(tab.scrollWidth, `tab ${tab.text} not clipped`).toBeLessThanOrEqual(tab.clientWidth + 1)
+    expect(tab.whiteSpace).toBe('nowrap')
+    expect(Number.parseFloat(tab.fontSize)).toBeGreaterThanOrEqual(12.5)
+    expect(Number.parseFloat(tab.fontSize)).toBeLessThanOrEqual(13)
+    expect(tab.countFont).toBe('11px')
+    expect(tab.text).toMatch(/\d/)
+  }
+  const first = must(layout.tabs[0])
+  const second = must(layout.tabs[1])
+  const third = must(layout.tabs[2])
+  expect(first.left, 'first tab at the content edge').toBeGreaterThanOrEqual(19.5)
+  expect(first.left).toBeLessThanOrEqual(20.5)
+  const gap1 = second.left - first.right
+  const gap2 = third.left - second.right
+  expect(gap1).toBeGreaterThanOrEqual(3)
+  expect(gap1).toBeLessThanOrEqual(25)
+  expect(Math.abs(gap1 - gap2), 'consistent tab gaps').toBeLessThanOrEqual(0.75)
+  if (width === 390) {
+    expect(Number.parseFloat(must(layout.tablistGap))).toBeCloseTo(24, 0)
+    expect(Number.parseFloat(first.fontSize)).toBeCloseTo(13, 0)
+  } else if (width === 360) {
+    expect(Number.parseFloat(must(layout.tablistGap))).toBeCloseTo(16, 0)
+  } else {
+    expect(Number.parseFloat(must(layout.tablistGap))).toBeCloseTo(4, 0)
+    expect(Number.parseFloat(first.fontSize)).toBeCloseTo(12.5, 1)
+  }
+
+  // The one quiet view button: 44 × 44 target at the row's right edge, icon-only, no face/border/background.
+  expect(view.width).toBe(44)
+  expect(view.height).toBe(44)
+  expect(view.y).toBeCloseTo(row.y, 0)
+  expect(view.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
+  expect(view.right).toBeLessThanOrEqual(layout.viewport)
+  expect(view.left).toBeGreaterThanOrEqual(third.right)
+  expect(viewStyle.background).toBe('rgba(0, 0, 0, 0)')
+  expect(viewStyle.borderTop).toBe('0px')
+  expect(viewStyle.borderRight).toBe('0px')
+  expect(viewStyle.borderBottom).toBe('0px')
+  expect(viewStyle.borderLeft).toBe('0px')
+  expect(viewStyle.boxShadow).toBe('none')
+  expect(viewSvg.width).toBe(20)
+  expect(viewSvg.height).toBe(20)
+  expect(viewSvg.x).toBeGreaterThanOrEqual(view.x)
+  expect(viewSvg.right).toBeLessThanOrEqual(layout.viewport)
+  // The chip row starts right under the tabs row (no gap, no border).
+  expect(must(layout.toolbar).bottom).toBeCloseTo(row.bottom, 0)
+}
+
+export async function checkLibraryToolbar(page: Page, locale: 'en' | 'de' = 'en') {
+  const messages = locale === 'de' ? de : en
+  const L = messages.library.view
+  if (locale === 'de') await page.addInitScript(() => window.localStorage.setItem('libellus-locale', 'de'))
   const seeded = await seedLibrary(page)
   try {
     await goto(page, '/library')
-    await expect(page.getByTestId('library.segment.want_to_read')).toContainText('4')
-    await expect(page.getByTestId('library.segment.reading')).toContainText('2')
-    await expect(page.getByTestId('library.segment.finished')).toContainText('2')
+    await expect(page.getByTestId('library.segment.want_to_read')).toContainText('12')
+    await expect(page.getByTestId('library.segment.reading')).toContainText('12')
+    await expect(page.getByTestId('library.segment.finished')).toContainText('12')
+    await expect(page.getByTestId('library.wantToRead').locator(':scope > li')).toHaveCount(12)
     await untilStill(page)
+
+    const originalTitles = await page.getByTestId('library.entryTitle').allInnerTexts()
 
     for (const width of [320, 360, 390]) {
       const layout = await layoutAt(page, width)
-      expect(layout.scroll).toBeLessThanOrEqual(layout.client)
-      expect(layout.count).toBe(0)
-      expect(layout.chips).toBe(0)
-      expect(layout.viewInTablist).toBe(0)
-      expect(layout.tablistButtons).toBe(3)
-      expect(layout.groupLabel).toBe('Filter and sort')
-      expect(layout.filterText).toBe('')
-      expect(layout.sortText).toBe('')
-      expect(layout.filterLabel).toBe('Filter')
-      expect(layout.sortLabel).toBe('Sort: Date added')
-      expect(layout.filterPressed).toBe('false')
-      expect(layout.sortPressed).toBe('false')
-      const row = must(layout.row)
-      const tablist = must(layout.tablist)
-      const filter = must(layout.filter)
-      const sort = must(layout.sort)
-      const surface = must(layout.surface)
-      // One row high, no tab wrapping, everything inside the screen.
-      expect(row.height).toBeLessThan(50)
-      expect(row.height).toBeGreaterThanOrEqual(44)
-      expect(layout.tabs).toHaveLength(3)
-      for (const tab of layout.tabs) {
-        expect(tab.y).toBeCloseTo(tablist.y, 0)
-        expect(tab.height).toBe(44)
-        expect(tab.width).toBeGreaterThanOrEqual(44)
-        expect(tab.right).toBeLessThanOrEqual(tablist.right + 0.5)
-        expect(tab.left).toBeGreaterThanOrEqual(tablist.left - 0.5)
-        expect(tab.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
-      }
-      // Two 44 px round icon buttons in the same row, as siblings after the tablist.
-      expect(filter.width).toBeGreaterThanOrEqual(44)
-      expect(filter.height).toBeGreaterThanOrEqual(44)
-      expect(sort.width).toBeGreaterThanOrEqual(44)
-      expect(sort.height).toBeGreaterThanOrEqual(44)
-      expect(filter.y).toBeCloseTo(row.y, 0)
-      expect(sort.y).toBeCloseTo(row.y, 0)
-      expect(filter.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
-      expect(sort.bottom).toBeLessThanOrEqual(row.bottom + 0.5)
-      expect(tablist.right).toBeLessThanOrEqual(filter.left + 0.5)
-      expect(filter.right).toBeLessThanOrEqual(sort.left + 0.5)
-      expect(sort.right).toBeLessThanOrEqual(layout.viewport)
-      // No empty view bar: with no chips the list starts right under the tabs row.
-      const gap = surface.top - row.bottom
-      expect(gap).toBeGreaterThanOrEqual(0)
-      expect(gap).toBeLessThanOrEqual(8)
-      // The old result count ("x books") is gone from the screen.
-      expect(await page.locator('[data-testid="library.view"]').innerText()).toBe('')
-      expect(await page.getByText(/^\d+ books?$/).count()).toBe(0)
+      await expect(page.getByTestId('library.segment.want_to_read')).toContainText('12')
+      assertRowGeometry(layout, width, messages as typeof en)
     }
 
-    // At 390: the filter sheet sets a filter, its chip row sits directly under the tabs, and the
-    // Filter button shows the count badge, the pressed state and the count in its accessible name.
+    // ---- The unified Filter & sort sheet at 390: friends-style title header, pinned Apply footer.
     await layoutAt(page, 390)
-    await page.getByTestId('library.view.filter').click()
-    await expect(page.getByTestId('libraryFilter')).toBeVisible()
+    await page.getByTestId('library.view').click()
+    const sheet = page.getByTestId('libraryFilter')
+    await expect(sheet).toBeVisible()
+    await untilStill(page)
+    await expect(sheet).toHaveAttribute('data-header-mode', 'fixed')
+    await expect(page.getByTestId('libraryFilter.header')).toHaveAttribute('data-layout', 'title')
+    await expect(page.getByTestId('libraryFilter.sheetTitle')).toHaveText(L.sheetTitle)
+    await expect(page.getByTestId('libraryFilter.close')).toBeVisible()
+    await expect(page.getByTestId('libraryFilter.cancel')).toHaveCount(0)
+    await expect(page.getByTestId('libraryFilter.action')).toBeVisible()
+    await expect(page.getByTestId('libraryFilter.action')).toHaveText(L.apply)
+    await expect(page.locator('[data-sheet-footer]')).toBeVisible()
+    // Sort by pills at the top, all options of Want to read; the chosen one shows its direction.
+    await expect(page.getByTestId('libraryFilter.sort')).toBeVisible()
+    for (const key of ['dateAdded', 'title', 'author', 'pages'] as const) {
+      await expect(page.getByTestId(`libraryFilter.sort.${key}`)).toBeVisible()
+    }
+    await expect(page.getByTestId('libraryFilter.sort.dateAdded')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('libraryFilter.sort.dateAdded')).toHaveAttribute('aria-label', `${L.sortKey.dateAdded}, ${L.sortDir.dateAdded.desc}`)
+    await expect(page.getByTestId('libraryFilter.sort.dateAdded.dir')).toBeVisible()
+    await expect(page.getByTestId('libraryFilter.sort.title')).toHaveAttribute('aria-pressed', 'false')
+
+    // Cancel (✕) discards a draft; Apply commits sort + filter together.
+    await page.getByTestId('libraryFilter.pagesMin').fill('500')
+    await page.getByTestId('libraryFilter.close').click()
+    await expect(sheet).toBeHidden()
+    await untilStill(page)
+    await expect(page.getByTestId('library.view.chips')).toHaveCount(0)
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'false')
+
+    await page.getByTestId('library.view').click()
+    await expect(sheet).toBeVisible()
     await untilStill(page)
     await page.getByTestId('libraryFilter.pagesMin').fill('500')
+    await page.getByTestId('libraryFilter.sort.title').click()
+    await expect(page.getByTestId('libraryFilter.sort.title')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('libraryFilter.sort.title')).toHaveAttribute('aria-label', `${L.sortKey.title}, ${L.sortDir.title.asc}`)
     await page.getByTestId('libraryFilter.action').click()
-    await expect(page.getByTestId('libraryFilter')).toBeHidden()
+    await expect(sheet).toBeHidden()
     await untilStill(page)
-    await expect(page.getByTestId('library.wantToRead').locator(':scope > li')).toHaveCount(2)
-    await expect(page.getByTestId('library.segment.want_to_read')).toContainText('4')
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-label', 'Filter, 1 active')
-    await expect(page.getByTestId('library.view.filterCount')).toHaveText('1')
-    await expect(page.getByTestId('library.view.filterCount')).toHaveAttribute('aria-hidden', 'true')
-    await expect(page.getByTestId('library.view.filter')).toHaveText('1')
-    const filtered = await page.evaluate(() => {
-      const row = document.querySelector('.library-tabs')?.getBoundingClientRect()
-      const chips = document.querySelector('[data-testid="library.view.chips"]')?.getBoundingClientRect()
-      const surface = document.querySelector('[data-testid="library.swipeSurface"]')?.getBoundingClientRect()
-      const chip = document.querySelector('[data-testid="library.view.chip"]')
-      return { row: row && row.toJSON(), chips: chips && chips.toJSON(), surface: surface && surface.toJSON(), chipBox: chip && chip.getBoundingClientRect().toJSON(), chipText: chip?.textContent?.trim(), chipLabel: chip?.getAttribute('aria-label') }
-    })
-    expect(filtered.chipText).toContain('500+ pages')
-    expect(filtered.chipLabel).toBe('Remove filter: 500+ pages')
-    expect(must(filtered.chipBox).top - must(filtered.row).bottom).toBeGreaterThanOrEqual(12)
-    expect(must(filtered.chipBox).top - must(filtered.row).bottom).toBeLessThanOrEqual(20)
-    expect(must(filtered.chips).bottom).toBeLessThanOrEqual(must(filtered.surface).top + 0.5)
-    await expectNoSideScroll(page, 'the Library with a filter chip at 390 px')
-    await page.getByTestId('library.view.clear').waitFor()
 
-    // Clear: the chip row goes away and there is no leftover gap or pressed state.
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-label', L.filterCount.replace('{count}', '1'))
+    const filterCount = page.getByTestId('library.view.filterCount')
+    await expect(filterCount).toHaveText('1')
+    await expect(filterCount).toHaveAttribute('aria-hidden', 'true')
+    const rows = page.getByTestId('library.wantToRead').locator(':scope > li')
+    await expect(rows).toHaveCount(2)
+    const filteredTitles = await page.getByTestId('library.entryTitle').allInnerTexts()
+    expect(filteredTitles).toEqual([...filteredTitles].sort((a, b) => a.localeCompare(b)))
+
+    // Chips: outside the sticky toolbar, no bottom border, removable; chips scroll with the list.
+    const chip = page.getByTestId('library.view.chip')
+    await expect(chip).toHaveCount(1)
+    await expect(chip).toContainText(L.pages.chipMin.replace('{min}', '500'))
+    await expect(chip).toHaveAttribute('aria-label', L.removeChip.replace('{name}', L.pages.chipMin.replace('{min}', '500')))
+    await expect(page.getByTestId('library.view.clear')).toBeVisible()
+    const chipsLayout = await page.getByTestId('library.view.chips').evaluate((el) => {
+      const style = getComputedStyle(el)
+      const rect = el.getBoundingClientRect()
+      return {
+        borderBottom: style.borderBottomWidth,
+        boxShadow: style.boxShadow,
+        inToolbar: Boolean(el.closest('[data-testid="library.toolbar"]')),
+        top: rect.top,
+        height: rect.height,
+      }
+    })
+    expect(chipsLayout.borderBottom).toBe('0px')
+    expect(chipsLayout.boxShadow).toBe('none')
+    expect(chipsLayout.inToolbar).toBe(false)
+    expect(chipsLayout.height).toBeGreaterThanOrEqual(44)
+    expect(chipsLayout.top).toBeGreaterThanOrEqual(must((await layoutAt(page, 390)).tabsRow).bottom - 0.5)
+    await expectNoSideScroll(page, 'the Library with an active filter chip')
+
+    // A filter that keeps all 12 rows lets the page scroll: the chip row scrolls away under the sticky tabs.
+    await page.getByTestId('library.view').click()
+    await expect(sheet).toBeVisible()
+    await untilStill(page)
+    await page.getByTestId('libraryFilter.pagesMin').fill('')
+    await page.getByTestId('libraryFilter.pagesMax').fill('800')
+    await page.getByTestId('libraryFilter.action').click()
+    await expect(sheet).toBeHidden()
+    await untilStill(page)
+    await expect(rows).toHaveCount(12)
+    await expect(page.getByTestId('library.view.chip')).toContainText(L.pages.chipMax.replace('{max}', '800'))
+    await page.evaluate(() => window.scrollTo(0, 300))
+    await page.waitForTimeout(150)
+    const scrolledChips = await page.getByTestId('library.view.chips').evaluate((el) => el.getBoundingClientRect().top)
+    const scrolledTabs = await page.getByTestId('library.toolbar').evaluate((el) => el.getBoundingClientRect().top)
+    expect(scrolledTabs).toBeCloseTo(0, 0)
+    expect(scrolledChips).toBeLessThan(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await untilStill(page)
+
+    // Removing the chip clears the filter (sort stays); the chip row animates out and disappears.
     await page.getByTestId('library.view.chip').click()
     await untilStill(page)
-    await expect(page.getByTestId('library.wantToRead').locator(':scope > li')).toHaveCount(4)
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByTestId('library.view.filter')).toHaveAttribute('aria-label', 'Filter')
-    await expect(page.getByTestId('library.view.filterCount')).toHaveCount(0)
+    await expect(rows).toHaveCount(12)
     await expect(page.getByTestId('library.view.chips')).toHaveCount(0)
-    const cleared = await page.evaluate(() => {
-      const row = document.querySelector('.library-tabs')?.getBoundingClientRect()
-      const surface = document.querySelector('[data-testid="library.swipeSurface"]')?.getBoundingClientRect()
-      if (!row || !surface) throw new Error('layout missing')
-      return surface.top - row.bottom
-    })
-    expect(cleared).toBeLessThanOrEqual(8)
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-label', L.label)
+    await expect(page.getByTestId('library.view.filterCount')).toHaveCount(0)
 
-    // Sort: the Sort button carries the current sort in its accessible name and the pressed state when not default.
-    await page.getByTestId('library.view.sort').click()
-    await expect(page.getByTestId('librarySort')).toBeVisible()
+    // Sorting flips the chosen pill's direction, and Clear all resets both sort and filters.
+    await page.getByTestId('library.view').click()
+    await expect(sheet).toBeVisible()
     await untilStill(page)
-    await page.getByTestId('librarySort.title').click()
-    await expect(page.getByTestId('librarySort')).toBeHidden()
+    await expect(page.getByTestId('libraryFilter.sort.title')).toHaveAttribute('aria-label', `${L.sortKey.title}, ${L.sortDir.title.asc}`)
+    await page.getByTestId('libraryFilter.sort.title').click()
+    await expect(page.getByTestId('libraryFilter.sort.title')).toHaveAttribute('aria-label', `${L.sortKey.title}, ${L.sortDir.title.desc}`)
+    await page.getByTestId('libraryFilter.pagesMin').fill('500')
+    await page.getByTestId('libraryFilter.action').click()
+    await expect(sheet).toBeHidden()
     await untilStill(page)
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-label', 'Sort: Title')
-    await expect(page.getByTestId('library.entryTitle').first()).toContainText('Toolbar Long 1')
-    await page.getByTestId('library.view.sort').click()
-    await expect(page.getByTestId('librarySort')).toBeVisible()
+    await expect(page.getByTestId('library.view.chips')).toHaveCount(1)
+    const descTitles = await page.getByTestId('library.entryTitle').allInnerTexts()
+    expect(descTitles).toEqual([...descTitles].sort((a, b) => b.localeCompare(a)))
+    await page.getByTestId('library.view').click()
+    await expect(sheet).toBeVisible()
     await untilStill(page)
-    await page.getByTestId('librarySort.dateAdded').click()
-    await expect(page.getByTestId('librarySort')).toBeHidden()
+    await page.getByTestId('libraryFilter.clear').click()
+    await expect(page.getByTestId('libraryFilter.sort.dateAdded')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('libraryFilter.pagesMin')).toHaveValue('')
+    await page.getByTestId('libraryFilter.action').click()
+    await expect(sheet).toBeHidden()
     await untilStill(page)
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByTestId('library.view.sort')).toHaveAttribute('aria-label', 'Sort: Date added')
+    await expect(page.getByTestId('library.view.chips')).toHaveCount(0)
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByTestId('library.view')).toHaveAttribute('aria-label', L.label)
+    await expect(page.getByTestId('library.entryTitle')).toHaveText(originalTitles)
   } finally {
     for (const id of seeded.ids) await seeded.library.removeFromLibrary(id).catch(() => undefined)
   }

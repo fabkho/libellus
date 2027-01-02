@@ -317,7 +317,7 @@ for (const size of SIZES) {
         })
         await page.context().setOffline(false)
 
-        // The Library: three segments, the view bar, the sort and filter sheets.
+        // The Library: three segments, the quiet view button and the unified Filter & sort sheet.
         await go(page, '/library')
         for (const segment of ['want_to_read', 'reading', 'finished']) {
           await pass.step(`library-${segment}`, async () => {
@@ -325,8 +325,7 @@ for (const size of SIZES) {
             await expect(page.getByTestId('library.view')).toBeVisible()
           })
         }
-        await pass.sheet('library-sort-sheet', 'library.view.sort', 'librarySort')
-        await pass.sheet('library-filter-sheet', 'library.view.filter', 'libraryFilter')
+        await pass.sheet('library-filter-sheet', 'library.view', 'libraryFilter')
 
         // A Book being read: page, options, Update progress, Finish; a wanted one: Start; a finished one; Change edition; Add.
         await go(page, '/')

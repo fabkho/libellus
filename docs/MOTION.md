@@ -685,7 +685,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   in both rooms), `web/tests/collection-list-motion.test.ts` (the stagger helper and source
   contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
   `web/e2e/collections-drag-chromium.spec.ts`.
-- **Library lists.** The Library's three Status lists (Want to read and Finished rows, Currently reading cards)
+- **Library lists.** The Library's three Status lists (Want to read and Finished rows, Currently reading compact cards)
   reuse the Collection row motion through the same shared composable and stylesheet
   (`composables/useEntryListMotion.ts`, `assets/css/entry-motion.css`): real `<ul>`/`<li>` lists whose
   rows are `li > .track > .surface` (`LibraryEntryRow` and `ReadingCard` are the surface). Opening a
@@ -702,11 +702,29 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   replaying the opening. Rows fill on hover (`fill`) and press (`fillStrong`) and scale their surface
   to 0.99 over `instant`; Reading cards take the press scale without the fill (no double animation with
   their internal links). Reduce Motion: no stagger, travel, scale or press scale; rows are at rest at
-  once. Flow: `web/e2e/library-motion.spec.ts` (opening stagger on the three lists, enter/leave on
-  filter/chip, sort no replay, sticky years across sorts, pointer cancellation, Reduce Motion),
-  `web/e2e/library-toolbar.spec.ts` and `web/e2e/library-toolbar-chromium.spec.ts` (the tabs row at
-  320/360/390 with the icon-only Filter and Sort buttons and the chips under it),
-  `web/tests/library-motion.test.ts` (the shared helper and source contracts); Collection's own flow is
+  once.
+- **Library sticky toolbar, year headings and veil.** The Status tabs and the quiet single view button
+  share a sticky row (`top: var(--safe-area-top)`, plain CSS, no animation) that stays pinned on every
+  segment; a fixed strip over the status-bar inset above it (`library.toolbarVeil`: the Book sheet's
+  masked blur layers tinted to the surface, solid fallback with Glass off or reduced transparency)
+  never shows raw content under the clock. Finished's year headings pin at
+  `calc(var(--safe-area-top) + var(--library-toolbar-h))`, the measured height of the row (ResizeObserver,
+  fallback 44 px), so they sit exactly beneath it with no overlap or jitter at 320/360/390, also with
+  Reduce Motion. The active filter chips row sits outside the sticky block (no border; it scrolls with
+  the list): when the first chip appears or the last leaves, `UiListMotion` opens/collapses its room
+  (height, padding, opacity over `standard`, `data-moving` until it lands, Reduce Motion swaps at once);
+  individual chips join/leave through `TransitionGroup` (opacity + `xs` lift + scale 0.96 over `quick`)
+  while neighbours slide over `standard`; when the last chip goes, the row itself takes the leave
+  (no chip-level leave on top of it). Flow: `web/e2e/library-motion.spec.ts`
+  (opening stagger on the three lists, enter/leave on filter/chip, sort no replay, sticky years across
+  sorts with the toolbar veil, pointer cancellation, Reduce Motion), `web/e2e/library-refine.spec.ts`
+  (chip row enter/leave and single-chip leave transitions, reading cards vs Home, axe in both rooms),
+  `web/e2e/library-toolbar.spec.ts` and `web/e2e/library-toolbar-chromium.spec.ts` (320/360/390 EN/DE
+  with two-digit counts, single quiet view button, borderless chips, unified Filter & sort sheet),
+  `web/e2e/library-sticky-year.spec.ts` and `web/tests/library-year-veil.test.ts` (sticky row across
+  all segments, year headings beneath the measured height, veil layers/Glass states/fallback),
+  `web/tests/library-motion.test.ts` and `web/tests/library-refine.test.ts` (source contracts); the
+  swipe flow is `web/e2e/library-swipe.spec.ts`; Collection's own flow is
   `web/e2e/collections-list-motion.spec.ts` above.
 - **Collection row swipe.** A row's `.track` follows the finger 1:1 from closed or its current position
   up to the 80 px guard, then resists past it as the danger Remove action block emerges behind it: an
