@@ -5,7 +5,7 @@
 
 ### Fixes
 
-* **e2e:** take the 3D reel front Book with Enter after a missed tap ([#960](https://github.com/fabkho/libellus/issues/960)) ([ec30421](https://github.com/fabkho/libellus/commit/ec304216e96e254369bbd5b4d8e3d2ef97a156a1))
+* **Release verification maintenance:** hardened the automated checks for the 3D shared-Books carousel and minimized tab bar (no member-facing app change; this build verifies the 1.89.1 web app end to end).
 
 ## [1.89.1](https://github.com/fabkho/libellus/compare/v1.89.0...v1.89.1) (2027-01-02)
 
