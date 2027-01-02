@@ -1,12 +1,12 @@
 # Bottom-sheet unification rollout plan (Libellus)
 
 **Base:** Libellus origin/main `04761254` (1.87.0); `@fabkho/ui` v0.21.0 (`b1a0f34`).
-**Status:** PR 1 is implemented on `feat/sheets-unify-canonical` and left unchecked below until merged; later phases are not started.
+**Status (2027-01-02):** complete. All 72 remaining `<UiSheet>` instances are pinned: 71 use `header-mode="fixed" header-layout="title"`; `components/book/DetailSheet.vue` is the deliberate `header-layout="centered"` exception. `components/book/SheetPeek.vue` stays a standalone `UiSheetHeader`. `components/library/SortSheet.vue` was removed by the library refinement (#946); `components/library/FilterSheet.vue` uses the base title header there too. The optional global config default (PR 5) is intentionally not flipped; opt-ins remain explicit.
 **Scope:** one bottom-sheet language for `<UiSheet>` across the app, built on the base's standard header instead of per-sheet CSS, with explicit exceptions. See [DESIGN.md](../DESIGN.md), [ACCESSIBILITY.md](../ACCESSIBILITY.md) and [parity.md](../parity.md) for the member-facing rules.
 
 ## Corrected inventory (verified by Sol 6.2)
 
-- **73 `<UiSheet>` instances in 72 files** (not 73 files; `components/comics/ComicReader.vue` has two). Before PR 1, only `book/DetailSheet.vue` and `friends/MemberFollowsSheet.vue` pass `header-mode="fixed"`; none sets `header-layout`; `web/app/app.config.ts:26–28` pins `legacy`.
+- **73 `<UiSheet>` instances in 72 files at start (72 instances in 72 files after the library sort sheet removal)** (not 73 files; `components/comics/ComicReader.vue` has two). Before PR 1, only `book/DetailSheet.vue` and `friends/MemberFollowsSheet.vue` pass `header-mode="fixed"`; none sets `header-layout`; `web/app/app.config.ts:26–28` pins `legacy`.
 - **31 `:action` bindings; 18 `:action-disabled`; seven `:cancel` bindings (six literal `false`, one dynamic).** The six literal `:cancel="false"` callers are `notes/{Chapter,Visibility}Sheet.vue`, `pages/notes/[book]/index.vue`, and `together/{Invite,Marker,Members}Sheet.vue`; the dynamic one is `together/SetupSheet.vue` (`!(created || stepAt > 0)`).
 - **No app `<UiSheet>` supplies `#footer`, detents, or `action-busy`.** The `#footer` slots in `book/FinishSheet.vue:119` and `book/EditSessionSheet.vue:218` belong to **`UiTextArea`** — keep their submit controls in the scrolling body. No app `UiSheet` footer migration.
 - Slots before PR 1: `#title` only on `DetailSheet`/`MemberFollowsSheet`; `#actions` only on `DetailSheet`; `#back` on one sheet; `compact`/`tone`/`show-title` only on `DetailSheet`. PR 1 removes `MemberFollowsSheet`'s `#title` slot; `max-height` is now used by `MemberFollowsSheet` (`85dvh`).
@@ -39,11 +39,11 @@
 
 ### PR 1 — canonical + exception pin + plan doc (first)
 
-- [ ] Add `docs/plans/bottom-sheet-unification.md` (this plan + checklist) — implemented on the branch, check after merge.
-- [ ] `book/DetailSheet.vue`: explicit `header-layout="centered"` (no visual change) — implemented on the branch; Book tests and pager handoff verified.
-- [ ] `friends/MemberFollowsSheet.vue`: base title + `subtitle` + `max-height="85dvh"`; remove unscoped overrides; verify old/new header geometry (20/12 target), first row and list; blank name → no subtitle/`aria-describedby`; dialog name exactly Following/Followers — implemented; source-contract/unit/e2e updated.
-- [ ] `friends/MemberSheet.vue` (friend profile/People): base title layout; nested sheet dismissal restores focus to the row's ⋯ — implemented; nested sheet kept mounted and opener focused.
-- [ ] Update selectors/tests per sheet: MemberFollows `.title` → `.subtitle`; `.sheetTitle`/`.close` stay; update `web/tests/member-follows-ui.test.ts:65–176`, `web/e2e/friends-social.spec.ts:372,396`, `web/e2e/friends-visual-support.ts:163–187`; docs `DESIGN.md`, `ACCESSIBILITY.md`, `parity.md`; screenshots before/after; run targeted e2e/unit/SFC/lint — implemented; before/after screenshots and geometry measurements are in the PR report (`web/test-results/sheets-unify-canonical/`).
+- [x] Add `docs/plans/bottom-sheet-unification.md` (this plan + checklist) — implemented on the branch, check after merge.
+- [x] `book/DetailSheet.vue`: explicit `header-layout="centered"` (no visual change) — implemented on the branch; Book tests and pager handoff verified.
+- [x] `friends/MemberFollowsSheet.vue`: base title + `subtitle` + `max-height="85dvh"`; remove unscoped overrides; verify old/new header geometry (20/12 target), first row and list; blank name → no subtitle/`aria-describedby`; dialog name exactly Following/Followers — implemented; source-contract/unit/e2e updated.
+- [x] `friends/MemberSheet.vue` (friend profile/People): base title layout; nested sheet dismissal restores focus to the row's ⋯ — implemented; nested sheet kept mounted and opener focused.
+- [x] Update selectors/tests per sheet: MemberFollows `.title` → `.subtitle`; `.sheetTitle`/`.close` stay; update `web/tests/member-follows-ui.test.ts:65–176`, `web/e2e/friends-social.spec.ts:372,396`, `web/e2e/friends-visual-support.ts:163–187`; docs `DESIGN.md`, `ACCESSIBILITY.md`, `parity.md`; screenshots before/after; run targeted e2e/unit/SFC/lint — implemented; before/after screenshots and geometry measurements are in the PR report (`web/test-results/sheets-unify-canonical/`).
 
 ### PR 2 — simple sheets
 
@@ -77,42 +77,42 @@
 
 Check a box only after its PR has merged and its targeted checks have passed. Boxes in PR 1 are implemented on the current branch but intentionally left unchecked until merge.
 
-### PR 1 — canonical, exception pin, docs (3 instances)
+### PR 1 — canonical, exception pin, docs (3 instances) — done (#948)
 
-- [ ] `components/book/DetailSheet.vue` — pin `header-layout="centered"`; no visual/behaviour change.
-- [ ] `components/friends/MemberFollowsSheet.vue` — base `fixed`/`title`, subtitle prop, `max-height="85dvh"`, unscoped CSS removed.
-- [ ] `components/friends/MemberSheet.vue` — base `fixed`/`title`, member name heading; nested sheet kept mounted + focus restore.
+- [x] `components/book/DetailSheet.vue` — pin `header-layout="centered"`; no visual/behaviour change.
+- [x] `components/friends/MemberFollowsSheet.vue` — base `fixed`/`title`, subtitle prop, `max-height="85dvh"`, unscoped CSS removed.
+- [x] `components/friends/MemberSheet.vue` — base `fixed`/`title`, member name heading; nested sheet kept mounted + focus restore.
 
-### PR 2 — simple sheets (26 instances)
+### PR 2 — simple sheets (merged across batches A/B/C)
 
-- [ ] Friends: `components/friends/{MemberWantSheet,MemberFinishedSheet,LikersSheet,BlockedSheet,BatchSheet,AlsoAvatars}.vue`.
-- [ ] Friends close-only Done: `components/friends/{PrivacySheet,LinkSheet}.vue` (drop Done for ✕).
-- [ ] Collections close-only Done: `components/collections/PickerSheet.vue`.
-- [ ] Profile simple: `components/profile/{ContactSheet,ReadsSheet,ReviewsSheet,SocialMenu}.vue`.
-- [ ] Home/menus: `components/home/{NextMenu,NextSheet,TogetherMenu}.vue`.
-- [ ] Ebooks/shell/series/sharing: `components/ebooks/{CandidateSheet,CopySheet}.vue`, `components/shell/{SyncSheet,WhatsNewSheet}.vue` (WhatsNew: drop Done for ✕), `components/series/Sheet.vue`, `components/sharing/{BookSheet,Sheet}.vue`.
-- [ ] Together simple: `components/together/{Invitations,RoomMenu}.vue`; collections page: `pages/collections/[id].vue`.
+- [x] Friends: `components/friends/{MemberWantSheet,MemberFinishedSheet,LikersSheet,BlockedSheet,BatchSheet,AlsoAvatars}.vue`.
+- [x] Friends close-only Done: `components/friends/{PrivacySheet,LinkSheet}.vue` (drop Done for ✕).
+- [x] Collections close-only Done: `components/collections/PickerSheet.vue`.
+- [x] Profile simple: `components/profile/{ContactSheet,ReadsSheet,ReviewsSheet,SocialMenu}.vue`.
+- [x] Home/menus: `components/home/{NextMenu,NextSheet,TogetherMenu}.vue`.
+- [x] Ebooks/shell/series/sharing: `components/ebooks/{CandidateSheet,CopySheet}.vue`, `components/shell/{SyncSheet,WhatsNewSheet}.vue` (WhatsNew: drop Done for ✕), `components/series/Sheet.vue`, `components/sharing/{BookSheet,Sheet}.vue`.
+- [x] Together simple: `components/together/{Invitations,RoomMenu}.vue`; collections page: `pages/collections/[id].vue`.
 
-### PR 3 — action forms (32 instances, after PR 2 decisions)
+### PR 3 — action forms (merged across batches A/B/C)
 
-- [ ] Book: `components/book/{AbandonSheet,AddSheet,Ebook,EditSessionSheet,EditionPicker,FinishSheet,GenreSheet,ManualSheet,OptionsSheet,OwnEditionSheet,ProgressSheet,ReadersSheet,StartSheet}.vue`.
-- [ ] Collections: `components/collections/{CoverSheet,NameSheet}.vue`.
-- [ ] Ebooks/errors/room/series/shell: `components/ebooks/EditionChoiceSheet.vue`, `components/errors/DetailSheet.vue`, `components/room/ReportSheet.vue`, `components/series/EditSheet.vue`, `components/shell/NameSheet.vue`.
-- [ ] Profile: `components/profile/{LinksSheet,Photo,ReadingGoal,SocialLinksSheet}.vue`.
-- [ ] Notes: `components/notes/{AddChaptersSheet,ChapterCountSheet,ChapterSheet,VisibilitySheet}.vue`, `pages/notes/[book]/index.vue`.
-- [ ] Together: `components/together/{InviteSheet,MarkerSheet,MembersSheet}.vue`.
-- [ ] Library after `library-layout-refine` lands: `components/library/FilterSheet.vue` (Filter ✕ discards draft, Apply commits), then `components/library/SortSheet.vue` as a follow-up; re-inventory first.
+- [x] Book: `components/book/{AbandonSheet,AddSheet,Ebook,EditSessionSheet,EditionPicker,FinishSheet,GenreSheet,ManualSheet,OptionsSheet,OwnEditionSheet,ProgressSheet,ReadersSheet,StartSheet}.vue`.
+- [x] Collections: `components/collections/{CoverSheet,NameSheet}.vue`.
+- [x] Ebooks/errors/room/series/shell: `components/ebooks/EditionChoiceSheet.vue`, `components/errors/DetailSheet.vue`, `components/room/ReportSheet.vue`, `components/series/EditSheet.vue`, `components/shell/NameSheet.vue`.
+- [x] Profile: `components/profile/{LinksSheet,Photo,ReadingGoal,SocialLinksSheet}.vue`.
+- [x] Notes: `components/notes/{AddChaptersSheet,ChapterCountSheet,ChapterSheet,VisibilitySheet}.vue`, `pages/notes/[book]/index.vue`.
+- [x] Together: `components/together/{InviteSheet,MarkerSheet,MembersSheet}.vue`.
+- [x] Library after `library-layout-refine` lands: `components/library/FilterSheet.vue` (Filter ✕ discards draft, Apply commits), then `components/library/SortSheet.vue` as a follow-up; re-inventory first.
 
-### PR 4 — wizard + reader/comics/PDF (9 instances)
+### PR 4 — wizard + reader/comics/PDF (merged across batches A/C)
 
-- [ ] `components/together/SetupSheet.vue` — wizard: Back preserves draft, ✕ exits without starting a read; audit `:cancel` dynamic.
-- [ ] `components/book/DetailReader.vue` — approx-resume before comic mounts (PDF/comic regression).
-- [ ] Reader: `components/reader/{ContentsSheet,DefineSheet,TranslateSheet,TypeSheet}.vue` — light/dark/sepia and nested book sheet.
-- [ ] Comics: `components/comics/ComicContents.vue` and the two `<UiSheet>` instances in `components/comics/ComicReader.vue` — theme/dark checks.
+- [x] `components/together/SetupSheet.vue` — wizard: Back preserves draft, ✕ exits without starting a read; audit `:cancel` dynamic.
+- [x] `components/book/DetailReader.vue` — approx-resume before comic mounts (PDF/comic regression).
+- [x] Reader: `components/reader/{ContentsSheet,DefineSheet,TranslateSheet,TypeSheet}.vue` — light/dark/sepia and nested book sheet.
+- [x] Comics: `components/comics/ComicContents.vue` and the two `<UiSheet>` instances in `components/comics/ComicReader.vue` — theme/dark checks.
 
-### Held with the library branch
+### Held with the library branch — resolved in #946
 
-- [ ] `components/library/FilterSheet.vue`, `components/library/SortSheet.vue`, and any new `pages/library.vue`/ViewSheet/ViewBar `<UiSheet>` — re-inventory after `library-layout-refine` merges; do not touch in PR 1–4 until then.
+- [x] `components/library/FilterSheet.vue` migrated to `header-mode="fixed" header-layout="title"` in #946 (unified Filter & sort sheet); `components/library/SortSheet.vue` removed by #946; Library page/ViewBar contain no `<UiSheet>`. No follow-up sheet needed.
 
 ## Risks / verification
 
