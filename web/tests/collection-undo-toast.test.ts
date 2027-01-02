@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { effectScope, nextTick, reactive } from 'vue'
+import { effectScope, nextTick, reactive, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CollectionErrorCode } from '~/data/collections'
 import type { RemovalUndo } from '~/stores/collections'
@@ -152,6 +152,77 @@ describe('useCollectionUndoNote', () => {
     expect(calls.dismiss).toBe(1)
     await vi.advanceTimersByTimeAsync(1)
     expect(calls.dismiss).toBe(2)
+  })
+
+  it('holds the countdown while a modal layer covers the page and starts a full 5 s once uncovered', async () => {
+    const covered = ref(true)
+    const { store, state, calls } = makeStore()
+    const { note } = setup(store, { paused: () => covered.value })
+    const pending = removal('entry-a', 'Alpha', T0)
+
+    state.removalUndo = pending
+    await nextTick()
+    expect(note.visible.value).toBe(true)
+    expect(note.shown.value).toEqual(pending)
+
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS * 2)
+    expect(calls.dismiss, 'no dismiss while a sheet hides the toast').toBe(0)
+    expect(note.visible.value).toBe(true)
+
+    covered.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS - 1)
+    expect(calls.dismiss).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(calls.dismiss).toBe(1)
+    expect(state.removalUndo).toBeNull()
+    expect(note.visible.value).toBe(false)
+  })
+
+  it('pauses a running countdown when a sheet opens and gives the full 5 s again after it closes', async () => {
+    const covered = ref(false)
+    const { store, state, calls } = makeStore(removal('entry-a', 'Alpha', T0))
+    const { note } = setup(store, { paused: () => covered.value })
+
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(calls.dismiss).toBe(0)
+    covered.value = true
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS + 1000)
+    expect(calls.dismiss).toBe(0)
+    expect(note.visible.value).toBe(true)
+
+    covered.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS - 1)
+    expect(calls.dismiss).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(calls.dismiss).toBe(1)
+    expect(state.removalUndo).toBeNull()
+  })
+
+  it('keeps a replacement made under a sheet until uncovered, then runs its own full 5 s', async () => {
+    const covered = ref(false)
+    const { store, state, calls } = makeStore(removal('entry-a', 'Alpha', T0))
+    const { note } = setup(store, { paused: () => covered.value })
+
+    await vi.advanceTimersByTimeAsync(2000)
+    covered.value = true
+    await nextTick()
+    const replacement = removal('entry-b', 'Bravo', T1)
+    state.removalUndo = replacement
+    await nextTick()
+    expect(note.shown.value).toEqual(replacement)
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS * 2)
+    expect(calls.dismiss).toBe(0)
+
+    covered.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(COLLECTION_UNDO_MS - 1)
+    expect(calls.dismiss).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(calls.dismiss).toBe(1)
+    expect(state.removalUndo).toBeNull()
   })
 
   it('makes one Undo attempt while busy, stops the auto-dismiss timer, and announces the restoration', async () => {
@@ -317,6 +388,9 @@ describe('CollectionUndoNote component and Collection page hookup contract', () 
     expect(component).toContain('aria-live="polite"')
     expect(component).not.toContain('autofocus')
     expect(component).toContain("useCollectionUndoNote(() => props.collectionId, collections")
+    expect(component).toContain('const modalShown = useModalShown()')
+    expect(component).toContain('paused: () => modalShown.value')
+    expect(composable).toContain('paused?: () => boolean')
     expect(component).toContain('collections.undoing')
     expect(composable).toContain('COLLECTION_UNDO_MS = 5000')
     expect(composable).toContain('COLLECTION_UNDO_ERROR_MS = 5000')

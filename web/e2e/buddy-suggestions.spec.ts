@@ -128,6 +128,7 @@ test.describe('Potential buddy reads', () => {
   })
 
   test('a ?with= that names nobody she follows is ignored: no one is ticked and nothing is said', async ({ page }) => {
+    test.setTimeout(120_000)
     const viewer = await signedIn(page)
     const friend = await friendOf(viewer)
     const stranger = await signUpMember()

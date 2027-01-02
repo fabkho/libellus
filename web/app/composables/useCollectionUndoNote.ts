@@ -18,6 +18,8 @@ export type CollectionUndoStore = {
 export type CollectionUndoNoteOptions = {
   /** The polite words said after an Undo succeeds (localised by the caller). */
   restoredMessage?: (undo: RemovalUndo) => string
+  /** Whether a sheet or dialog covers the page now: the countdown waits until it is uncovered. */
+  paused?: () => boolean
 }
 
 /**
@@ -39,6 +41,7 @@ export function useCollectionUndoNote(
 
   const matches = (undo: RemovalUndo | null): undo is RemovalUndo => Boolean(undo && undo.collectionId === collectionId())
   const visible = computed(() => matches(collections.removalUndo))
+  const isPaused = () => options.paused?.() ?? false
 
   function clearDismissTimer() {
     if (dismissTimer) {
@@ -56,8 +59,11 @@ export function useCollectionUndoNote(
 
   function scheduleDismiss(undo: RemovalUndo) {
     clearDismissTimer()
+    // A sheet over the Collection hides the toast: its 5 s start once the page is uncovered.
+    if (isPaused()) return
     dismissTimer = setTimeout(() => {
       dismissTimer = null
+      if (isPaused()) return
       const current = collections.removalUndo
       if (current && current.collectionId === collectionId() && current.entryId === undo.entryId && current.removedAt === undo.removedAt) {
         collections.dismissRemovalUndo()
@@ -96,6 +102,18 @@ export function useCollectionUndoNote(
       }
     },
     { immediate: true },
+  )
+
+  watch(
+    () => options.paused?.() ?? false,
+    (pausedNow) => {
+      if (pausedNow) {
+        clearDismissTimer()
+        return
+      }
+      const pending = collections.removalUndo
+      if (matches(pending) && !collections.undoing) scheduleDismiss(pending)
+    },
   )
 
   async function undo(): Promise<CollectionErrorCode | null> {
