@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.0](https://github.com/fabkho/libellus/compare/v1.88.1...v1.89.0) (2027-01-02)
+
+
+### Features
+
+* **book:** make the Book sheet the only Book presentation ([#955](https://github.com/fabkho/libellus/issues/955)) ([2177314](https://github.com/fabkho/libellus/commit/217731420e238737017518e8f6b9694f753fd69b))
+
 ## [1.88.1](https://github.com/fabkho/libellus/compare/v1.88.0...v1.88.1) (2027-01-02)
 
 
