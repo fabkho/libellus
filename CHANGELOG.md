@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.1](https://github.com/fabkho/libellus/compare/v1.88.0...v1.88.1) (2027-01-02)
+
+
+### Fixes
+
+* **Library toolbar:** On 341–380 px phones the Filter & sort button now has a little extra clearance so long German tab labels never touch it (the 320 px rule is unchanged); tab-bar flow checks were stabilized. ([#953](https://github.com/fabkho/libellus/issues/953)) ([b7fb39a](https://github.com/fabkho/libellus/commit/b7fb39afef5140563f5e9599f6c21bec8c1687aa))
+
 ## [1.88.0](https://github.com/fabkho/libellus/compare/v1.87.0...v1.88.0) (2027-01-02)
 
 
