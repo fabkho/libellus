@@ -590,6 +590,7 @@ onBeforeUnmount(clearPagedIn)
     :tone="compactHeader ? 'surface' : 'glass'"
     :compact="compactHeader"
     header-mode="fixed"
+    header-layout="centered"
     size="full"
     :layer-href="current.href"
     :restore="current.restore ?? null"

@@ -81,9 +81,11 @@ How:
   (`navigation` "Main navigation"), a sheet (`dialog` named by its title).
 
 **Sheets and focus.** `UiSheet` and `UiConfirm` are modal (`role="dialog"`, `aria-modal`, named by
-their title): the rest of the app is `inert` while one is open, focus goes in (to `data-autofocus` if
+their title alone: a standard header's subtitle is a sibling referenced by `aria-describedby`, never part
+of the heading): the rest of the app is `inert` while one is open, focus goes in (to `data-autofocus` if
 there is one) and back to what opened it on close; Escape, the scrim, a swipe down and the system
-Back close it. The scrim is `aria-hidden` (Cancel is the named way out). A control that turns into
+Back close it. The scrim is `aria-hidden` (the close control — Cancel in the legacy header or the round ✕
+named Close in the standard one — is the named way out). A control that turns into
 another (Update → Undo → Finish on Home's card) is one element, so focus survives the change. Focus
 is always visible: `:focus-visible` draws a 2 px `accentInk` outline. The tab bar that steps away on
 scroll comes back as soon as focus enters it (#125).
@@ -253,7 +255,7 @@ shimmer stops, the tab bar stays.
   117 % text on a 412 px phone. Authors and meta lines are still cut with an ellipsis (a design choice:
   one line each; the full text is in the accessible name), and so are a date row's value ("Today · 6") and
   the Profile's name; those would need rows that stack. A sheet's title now wraps between Cancel and its
-  action (fabkho/ui#24), the Home card's lines wrap, the progress wheel's rows and the Add sheet's status
+  action (fabkho/ui#24), or anywhere at the start of the standard title layout, the Home card's lines wrap, the progress wheel's rows and the Add sheet's status
   rows grow with the text instead of drawing over each other. The wrap follows the browser's
   default font size (Android's text size, a browser's own setting or zoom); iOS Dynamic Type does not
   change `rem` for a web page, so nothing moves there. On a wide screen the OS text size alone does

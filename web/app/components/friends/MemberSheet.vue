@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // What she can do about a member (social v1, U3; People's ⋯ and a member's profile): Unfollow if she follows, Remove as follower if the member follows her, Block in danger colour (asks first, `blockConfirm`); the member isn't told, Unfollow and Remove act at once through stores/social.ts (which rereads her lists), and offline rows say Offline and wait.
-// API: `v-model:open` (closes after an action or Cancel), `member` (MemberCard; null shows nothing), `following`, `follower`, `@changed` (action: 'unfollow' | 'remove' | 'block', after DB acceptance). Rows from `memberActions` (utils/people.ts). Test ids: `memberSheet` (.cancel, .unfollow, .remove, .block, .error), `blockConfirm` (.confirm, .cancel).
+// API: `v-model:open` (closes after an action or its close button), `member` (MemberCard; null shows nothing), `following`, `follower`, `@changed` (action: 'unfollow' | 'remove' | 'block', after DB acceptance). Rows from `memberActions` (utils/people.ts). Test ids: `memberSheet` (.close, .unfollow, .remove, .block, .error), `blockConfirm` (.confirm, .cancel).
 import type { MemberCard } from '~/data/socialShapes'
 import { useSocialStore } from '~/stores/social'
 import { memberActions, type MemberAction } from '~/utils/people'
@@ -51,6 +51,8 @@ async function run(action: MemberAction): Promise<boolean> {
   <UiSheet
     v-model:open="open"
     :title="name"
+    header-mode="fixed"
+    header-layout="title"
     testid="memberSheet"
   >
     <div class="flex flex-col gap-sm pt-xs pb-lg">
