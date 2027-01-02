@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.2](https://github.com/fabkho/libellus/compare/v1.89.1...v1.89.2) (2027-01-02)
+
+
+### Fixes
+
+* **Release verification maintenance:** hardened the automated checks for the 3D shared-Books carousel and minimized tab bar (no member-facing app change; this build verifies the 1.89.1 web app end to end).
+
 ## [1.89.1](https://github.com/fabkho/libellus/compare/v1.89.0...v1.89.1) (2027-01-02)
 
 
