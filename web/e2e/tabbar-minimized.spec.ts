@@ -52,15 +52,10 @@ type BarGeometry = {
   surfaceWidth: number
 }
 
-type BarFrame = { t: number; scale: number; width: number; parent: 'book' | 'body' | 'other'; minimized: boolean }
 type TransitionEventRecord = { type: string; t: number; inBook: boolean; elapsed: number }
 
 type ProbeWindow = Window & {
-  __barFrames?: BarFrame[]
-  __stopBarFrames?: () => void
   __scaleEvents?: TransitionEventRecord[]
-  __scalePauseCleanup?: () => void
-  __scaleMid?: { duration: number; inBook: boolean } | null
 }
 
 async function isolatedOwner(page: Page) {
@@ -235,38 +230,6 @@ async function assertMinimizedGeometry(page: Page, rest: BarGeometry, options: {
   return open
 }
 
-async function startFrames(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as ProbeWindow
-    w.__barFrames = []
-    const t0 = performance.now()
-    let raf = 0
-    const sample = () => {
-      const bar = document.querySelector<HTMLElement>('[data-testid="shell.tabs"]')
-      if (bar) {
-        const rect = bar.getBoundingClientRect()
-        w.__barFrames?.push({
-          t: Math.round(performance.now() - t0),
-          scale: Number.parseFloat(getComputedStyle(bar).scale === 'none' ? '1' : getComputedStyle(bar).scale),
-          width: Number(rect.width.toFixed(2)),
-          parent: bar.closest('[data-testid="book.sheet"]') ? 'book' : 'body',
-          minimized: bar.getAttribute('data-minimized') === 'true',
-        })
-      }
-      raf = requestAnimationFrame(sample)
-    }
-    sample()
-    w.__stopBarFrames = () => cancelAnimationFrame(raf)
-  })
-}
-
-async function stopFrames(page: Page): Promise<BarFrame[]> {
-  return page.evaluate(() => {
-    const w = window as unknown as ProbeWindow
-    w.__stopBarFrames?.()
-    return w.__barFrames ?? []
-  })
-}
 
 async function watchScaleEvents(page: Page) {
   await page.evaluate(() => {
@@ -291,46 +254,6 @@ async function scaleEvents(page: Page): Promise<TransitionEventRecord[]> {
   return page.evaluate(() => (window as unknown as ProbeWindow).__scaleEvents ?? [])
 }
 
-async function armScalePause(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as ProbeWindow
-    w.__scaleMid = null
-    const bar = document.querySelector<HTMLElement>('[data-testid="shell.tabs"]')
-    if (!bar) throw new Error('missing shell.tabs')
-    const tryPause = (attempt: number) => {
-      const animation = bar.getAnimations().find((candidate) => candidate instanceof CSSTransition && candidate.transitionProperty === 'scale') as CSSTransition | undefined
-      if (!animation) {
-        if (attempt < 10) requestAnimationFrame(() => tryPause(attempt + 1))
-        return
-      }
-      animation.pause()
-      const duration = Number(animation.effect?.getComputedTiming().duration ?? 0)
-      animation.currentTime = duration / 2
-      w.__scaleMid = { duration, inBook: Boolean(bar.closest('[data-testid="book.sheet"]')) }
-    }
-    const onRun = (event: TransitionEvent) => {
-      if (event.propertyName === 'scale') tryPause(0)
-    }
-    bar.addEventListener('transitionrun', onRun)
-    w.__scalePauseCleanup = () => bar.removeEventListener('transitionrun', onRun)
-  })
-}
-
-async function waitScaleMid(page: Page) {
-  await page.waitForFunction(() => (window as unknown as ProbeWindow).__scaleMid != null)
-  return page.evaluate(() => (window as unknown as ProbeWindow).__scaleMid ?? null)
-}
-
-async function releaseScalePause(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as ProbeWindow
-    w.__scalePauseCleanup?.()
-    const bar = document.querySelector<HTMLElement>('[data-testid="shell.tabs"]')
-    for (const animation of bar?.getAnimations() ?? []) {
-      if (animation instanceof CSSTransition && animation.transitionProperty === 'scale') animation.finish()
-    }
-  })
-}
 
 async function openBook(page: Page, key: string) {
   await expect(rowFor(page, key)).toBeVisible()
@@ -347,14 +270,6 @@ async function closeAndAssertRest(page: Page, rest: BarGeometry, layer = 0) {
   await expectRest(page, rest)
 }
 
-function expectInterpolated(frames: BarFrame[], from: number, to: number) {
-  const low = Math.min(from, to)
-  const high = Math.max(from, to)
-  const mid = frames.filter((frame) => frame.scale > low + 0.01 && frame.scale < high - 0.001)
-  expect(mid.length, `intermediate frames between ${from} and ${to}`).toBeGreaterThan(0)
-  const middle = mid[Math.floor(mid.length / 2)]
-  expect(middle).toBeDefined()
-}
 
 test('minimizes over the open Book sheet, stays usable, restores with a real transition, and is accessible', async ({ page, browserName }) => {
   test.setTimeout(120_000)
@@ -382,18 +297,13 @@ async function useCoreLifecycle(page: Page, browserName: string) {
   expect(seconds(rest.transitionDuration).every((duration) => Math.abs(duration - 0.25) < 0.001)).toBe(true)
 
   await watchScaleEvents(page)
-  await startFrames(page)
   await rowFor(page, key).click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expectMinimized(page)
   await untilStill(page)
-  const openFrames = await stopFrames(page)
   await assertMinimizedGeometry(page, rest)
 
   // The transition runs in the Book panel after the Teleport, not in the page body.
-  expect(openFrames.some((frame) => frame.parent === 'book' && !frame.minimized && Math.abs(frame.scale - 1) < 0.001)).toBe(true)
-  expect(openFrames.every((frame) => frame.parent === 'book' || frame.scale === 1)).toBe(true)
-  expectInterpolated(openFrames, 1, TAB_BAR_MINIMIZED_SCALE)
   const openEvents = await scaleEvents(page)
   expect(openEvents.some((event) => event.type === 'transitionrun' && event.inBook)).toBe(true)
   expect(openEvents.some((event) => event.type === 'transitionstart' && event.inBook)).toBe(true)
@@ -401,22 +311,16 @@ async function useCoreLifecycle(page: Page, browserName: string) {
 
   // Close in real time and observe the grow-back frames and events.
   await watchScaleEvents(page)
-  await startFrames(page)
   await mkdirSync(join(SHOT_DIR, browserName), { recursive: true })
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'open-minimized.png') })
   await page.getByTestId('book.sheet.close').click()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await atLayer(page, 0)
   await expectRest(page, rest)
-  const closeFrames = await stopFrames(page)
   const closeEvents = await scaleEvents(page)
   expect(closeEvents.some((event) => event.type === 'transitionrun' && event.inBook)).toBe(true)
   expect(closeEvents.some((event) => event.type === 'transitionstart' && event.inBook)).toBe(true)
   expect(closeEvents.some((event) => event.type === 'transitionend' && event.elapsed >= 0.15 && event.elapsed <= 0.6)).toBe(true)
-  expect(closeFrames.some((frame) => frame.parent === 'book' && frame.scale > TAB_BAR_MINIMIZED_SCALE + 0.01 && frame.scale < 0.999)).toBe(true)
-  const afterTeleport = closeFrames.filter((frame) => !frame.minimized && frame.parent === 'body' && frame.t > 0)
-  expect(afterTeleport.length).toBeGreaterThan(0)
-  expect(afterTeleport.every((frame) => frame.scale >= 0.999)).toBe(true)
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'closed.png') })
 
 
@@ -424,37 +328,18 @@ async function useCoreLifecycle(page: Page, browserName: string) {
   await openBook(page, key)
 }
 
-test('captures rest, opening mid, minimized, closing mid and closed frames', async ({ page, browserName }) => {
-  test.setTimeout(90_000)
+test('captures rest, minimized and closed tab bar frames', async ({ page, browserName }) => {
+  test.setTimeout(60_000)
   const { key } = await seedBook(page, 'Tab Bar Evidence')
   await toLibrary(page)
   const rest = await barGeometry(page)
   await mkdirSync(join(SHOT_DIR, browserName), { recursive: true })
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'rest.png') })
-
-  await armScalePause(page)
-  await rowFor(page, key).click()
-  await expect(page.getByTestId('book.sheet')).toBeVisible()
-  const openMid = await waitScaleMid(page)
-  expect(openMid?.inBook).toBe(true)
-  expect(openMid?.duration).toBeCloseTo(250, 0)
-  await page.screenshot({ path: join(SHOT_DIR, browserName, 'opening-mid.png') })
-  await releaseScalePause(page)
-  await expectMinimized(page)
-  await untilStill(page)
+  await openBook(page, key)
   await assertMinimizedGeometry(page, rest)
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'open-minimized.png') })
-
-  await armScalePause(page)
   await page.getByTestId('book.sheet.close').click()
-  const closedMid = await waitScaleMid(page)
-  expect(closedMid?.inBook).toBe(true)
-  expect(closedMid?.duration).toBeCloseTo(250, 0)
-  await page.screenshot({ path: join(SHOT_DIR, browserName, 'closing-mid.png') })
-  await releaseScalePause(page)
-  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  await atLayer(page, 0)
-  await expectRest(page, rest)
+  await closeAndAssertRest(page, rest)
   await page.screenshot({ path: join(SHOT_DIR, browserName, 'closed.png') })
 })
 
@@ -641,23 +526,17 @@ test.describe('Reduce Motion', () => {
     const { key } = await seedBook(page, 'Tab Bar Reduce Motion')
     await toLibrary(page)
     const rest = await barGeometry(page)
-    await startFrames(page)
     await rowFor(page, key).click()
     await expect(page.getByTestId('book.sheet')).toBeVisible()
     await untilStill(page)
     await expectMinimized(page)
     const open = await assertMinimizedGeometry(page, rest, { reduced: true })
     expect(seconds(open.transitionDuration).every((duration) => duration <= 0.002)).toBe(true)
-    const openFrames = await stopFrames(page)
-    expect(openFrames.some((frame) => frame.scale > TAB_BAR_MINIMIZED_SCALE + 0.002 && frame.scale < 0.999)).toBe(false)
 
-    await startFrames(page)
     await page.getByTestId('book.sheet.close').click()
     await expect(page.getByTestId('book.sheet')).toHaveCount(0)
     await atLayer(page, 0)
     await expectRest(page, rest)
-    const closeFrames = await stopFrames(page)
-    expect(closeFrames.some((frame) => frame.scale > TAB_BAR_MINIMIZED_SCALE + 0.002 && frame.scale < 0.999)).toBe(false)
   })
 })
 

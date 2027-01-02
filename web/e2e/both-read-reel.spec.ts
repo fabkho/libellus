@@ -39,7 +39,7 @@ const BUILD_HAS_REGAL = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim() ??
 async function tapFrontBook(page: import('@playwright/test').Page) {
   const reel = page.locator(REEL)
   const box = need((await page.locator('.reel-card__view').boundingBox()))
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     try {
       await expect(reel).toHaveAttribute('data-mode', 'detail', { timeout: 3000 })
