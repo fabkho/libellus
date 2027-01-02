@@ -6,8 +6,10 @@ import '#build/nuxt-fonts-global.css'
 // BetterReads' look for Regal's tooltip and Book detail panel: the `regal-themed` class
 // (with `theme="auto"`), in a stylesheet of its own so it travels with the regal chunk.
 import '~/assets/css/regal-themed.css'
+import type { MemberShelfBookSheet } from '~/data/memberShelf'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
 import { goodreadsUrl } from '~/utils/goodreads'
+import { useBookDetail } from '~/composables/useBookDetail'
 import { Timer } from 'three'
 import { guardTimerVisibility } from '~/utils/threeTimer'
 
@@ -21,6 +23,8 @@ const props = defineProps<{
   year?: number | null
   /** A member's own shelf, built on the device (stores/shelf.ts `document`); null: the published file. */
   library?: RegalLibraryFile | null
+  /** Verified Book addresses for this shelf's Books; a Book without one keeps Regal's own detail. */
+  bookSheet?: MemberShelfBookSheet | null
 }>()
 const emit = defineEmits<{
   /** The Library is in and the Stack is drawing it (or Regal is showing why it can't). */
@@ -44,6 +48,29 @@ watch(error, (problem) => {
   if (problem && isOnline()) reportError('shelf', `Regal: ${problem.message}${problem.details[0] ? ` ${problem.details[0]}` : ''}`)
 })
 const { pickedId, putAway } = useBookPick()
+// A Book taken out of the Stack opens the shell's Book sheet instead of Regal's own panel: put the pick back at once
+// (before the frame paints) and hand the verified address to the shared Book controller. Unmapped/inaccessible Books
+// keep Regal's read-only detail.
+const bookDetail = useBookDetail()
+let openingBook = false
+watch(
+  pickedId,
+  (id) => {
+    if (!id || openingBook) return
+    const sheet = props.bookSheet
+    const href = sheet?.targets[id]
+    if (!sheet || !href || !bookDetail || !bookDetail.canOpen(href)) return
+    openingBook = true
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    try {
+      putAway()
+      void bookDetail.openBook(href, { origin: sheet.origin, trigger }).finally(() => { openingBook = false })
+    } catch {
+      openingBook = false
+    }
+  },
+  { flush: 'sync' },
+)
 let told = false
 watch(
   [books, error],

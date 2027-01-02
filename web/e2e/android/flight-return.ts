@@ -1,11 +1,11 @@
 /**
- * The cover's flight back into its row (closing a Book page) in Chromium on a
+ * The cover's flight back into its row (closing the Book sheet) in Chromium on a
  * phone-sized screen (412 × 915, Android's density), the CPU slowed, recorded
  * frame by frame through the DevTools screencast. Not part of CI.
  *
  *   pnpm tsx e2e/android/flight-return.ts --base http://localhost:3126 --name after --theme dark --network warm
  *
- * Covers are answered by the script, never fetched: a test card with fine type and hairlines (so blur shows) at the requested size (row 120 × 180, book page 600 × 900). `--network warm` has both before the Book opens; `cold` holds the row's small image back for `--delay` ms (slow connection or never-fetched row), so the list cover is still on its thumbhash when the Book closes. `--close back|gesture` taps the page's Back button or goes back in history (system/browser Back).
+ * Covers are answered by the script, never fetched: a test card with fine type and hairlines (so blur shows) at the requested size (row 120 × 180, book page 600 × 900). `--network warm` has both before the Book opens; `cold` holds the row's small image back for `--delay` ms (slow connection or never-fetched row), so the list cover is still on its thumbhash when the Book closes. `--close back|gesture` taps the sheet's Close button or goes back in history (system/browser Back).
  * Writes `<out>/<name>-<theme>-<network>-strip.jpg` (up to ten frames from the tap, the screen part the cover flies through, at most 1000 px wide) and `-frames.json` (each frame's cover width and what of the small and large image shows in it).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -190,7 +190,7 @@ async function main() {
   await sleep(300)
   const tappedAt = Date.now() / 1000
   if (args.close === 'gesture') await page.goBack()
-  else await page.getByTestId('book.back').tap()
+  else await page.getByTestId('book.sheet.close').tap()
   await page.getByTestId('library.title').waitFor()
   // The row's cover 700 ms after the tap: landed, and what it shows (a cold one has only its thumbhash and the held large image).
   await sleep(700)
@@ -236,7 +236,7 @@ async function main() {
   await sleep(500)
   await page.evaluate(() => Object.assign(window, { __freeze: true }))
   if (args.close === 'gesture') await page.goBack()
-  else await page.getByTestId('book.back').tap()
+  else await page.getByTestId('book.sheet.close').tap()
   await page.getByTestId('shell.flightCover').waitFor()
   const stills: Buffer[] = []
   const moments = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.92]

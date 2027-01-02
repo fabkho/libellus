@@ -4,7 +4,7 @@
 // **Everything, then one draw.** Regal keys an in-memory document by object identity (`memorySource`), and a new document is not an append to it: it is a fresh Library, so the stage tears itself down and builds again (scene, camera, scroll, gesture state). So nothing is drawn until the read is over: the page holds its plain surface with a quiet loading line, the count already naming what history holds (`counts.read`), and the document is built once from the whole list and never replaced. A read that stopped early (a page refused, offline) is not drawn as all of her either: the page says what it holds and why above the pile, and retry asks for the rest. Nothing finished (or her *Finished* switch off): a quiet line, no empty room; Regal's chunk unavailable: a quiet word, no crash.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
-import { memberShelfFromFinished } from '~/data/memberShelf'
+import { friendMemberShelfBookSheet, memberShelfFromFinished } from '~/data/memberShelf'
 import { useMemberProfileStore } from '~/stores/memberProfile'
 
 definePageMeta({
@@ -98,6 +98,8 @@ const total = computed(() => (shelfFailed.value ? 0 : whole.value ? books.value.
 const library = computed(() =>
   books.value.length ? memberShelfFromFinished(books.value, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', covers, origin }) : null,
 )
+/** Verified Book addresses from her whole finished history; Manual/unverified Books stay unreachable. */
+const shelfBookSheet = computed(() => friendMemberShelfBookSheet(books.value))
 const countText = computed(() => t('shelf.count', { count: count(total.value) }, total.value))
 /** Nothing is drawn while her history is read: the page's own plain surface, the quiet line, and the count that is known. */
 const pending = computed(() => !library.value && !shelfFailed.value && !!view.value.loaded && !!open.value?.sections.finished)
@@ -351,6 +353,7 @@ function back() {
               <LazyShelfStage
                 ref="stage"
                 :library="library"
+                :book-sheet="shelfBookSheet"
                 :class="ready && 'ready'"
                 data-testid="memberShelf.stage"
                 @ready="ready = true"

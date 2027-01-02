@@ -761,40 +761,29 @@ test('origin cover occluded while the page is modal-inert still takes the leaf',
   await expectClean(page)
 })
 
-test('same-URL foreign Back to a standalone Book page takes the leaf, not the layer address', async ({ page }) => {
+test('a wide activation also opens the Book sheet over the Library and Back returns there', async ({ page }) => {
   test.setTimeout(90_000)
   await recordedShelf(page)
   const owner = await isolatedOwner(page)
-  const entry = need((await seedLibrary(owner.client, 1, 'Same Url Back Origin'))[0])
+  const entry = need((await seedLibrary(owner.client, 1, 'Wide Sheet Origin'))[0])
   const key = entry.book.id
   await page.getByTestId('shell.tab.library').click()
   await expect(page).toHaveURL(/\/library\/?$/)
   await untilStill(page)
   const row = libraryRow(page, key)
   await expect(row).toBeVisible()
-  // Wide activation pushes the normal Book page in this SPA document, then back to phone width for the sheet layer.
   await page.setViewportSize({ width: 1024, height: 700 })
   await row.click()
   await expect(page).toHaveURL(new RegExp(`/book/${key}$`))
-  await expect(page.getByTestId('book.hero')).toBeVisible()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByTestId('shell.tab.library').click()
-  await expect(page).toHaveURL(/\/library\/?$/)
-  await untilStill(page)
-  await expect(row).toBeVisible()
-  await row.click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page.getByTestId('book.back')).toHaveCount(0)
   await untilStill(page)
-
+  await page.setViewportSize({ width: 390, height: 844 })
   await installCloseProbe(page)
-  // Back past the layer's Library base entry onto the standalone Book page with the same URL as the layer address.
-  await page.evaluate(() => window.history.go(-2))
-  await expect(page).toHaveURL(new RegExp(`/book/${key}$`))
+  await page.goBack()
+  await expect(page).toHaveURL(/\/library\/?$/)
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  await expect(page.getByTestId('book.hero')).toBeVisible()
   await untilStill(page)
-  const probe = await closeProbe(page)
-  expectLeaf(probe)
   await expectClean(page)
 })
 

@@ -5,7 +5,7 @@ import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { isoDay } from '../app/utils/dates'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
-import { goto, signedIn } from './support'
+import { goto, recordedApple, signedIn } from './support'
 
 /**
  * Offline (#15) as the screens say it: with no connection, writes that can wait stay available (#93 —
@@ -42,6 +42,8 @@ function book(title: string, author: string): BookSnapshot {
 }
 
 test('offline the actions that need the connection say so, search finds her own books, and both come back online', async ({ page }) => {
+  // Search stays open under the Book sheet; when the connection returns it asks its sources again, answered here from the recordings.
+  await recordedApple(page)
   const member = await signedIn(page)
 
   // Her Library: one Book on each Status.

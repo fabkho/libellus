@@ -255,11 +255,6 @@
   "customization": {
     "title": "Customization",
     "back": "Back",
-    "bookOpen": "Open books",
-    "bookOpenOption": {
-      "sheet": "Sheet",
-      "page": "Page"
-    },
     "dark": "Dark",
     "light": "Light",
     "toLight": "Dark. Switch to light mode",
@@ -731,7 +726,6 @@
   "book": {
     "title": "Book",
     "outsideCatalogue": "Outside the catalogue",
-    "back": "Back",
     "previousBook": "Previous book",
     "nextBook": "Next book",
     "coverBack": "Show the back cover",

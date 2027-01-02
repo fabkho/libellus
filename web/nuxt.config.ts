@@ -248,8 +248,6 @@ export default defineNuxtConfig({
       // The owner's auth user id (NUXT_PUBLIC_SHELF_OWNER_ID): only she sees Your shelf (#23), and only
       // in a build with Regal. Empty: nobody does.
       shelfOwnerId: '',
-      // The Book detail sheet rollout (NUXT_PUBLIC_BOOK_SHEET; app/utils/bookSheet.ts): 'owner' (default) shows the new sheet only to the member named by shelfOwnerId above (first production release's owner gate; everyone else stays on the normal Book page), 'all' enables it for every signed-in member at the later cutover, 'off' is a kill switch. One flag; no in-app/local toggle.
-      bookSheet: process.env.NUXT_PUBLIC_BOOK_SHEET ?? 'owner',
       // The Notifications settings screen (utils/notificationsFlag.ts, NUXT_PUBLIC_NOTIFICATIONS): 'off' (default:
       // hidden), 'owner' (only NUXT_PUBLIC_SHELF_OWNER_ID), or 'all'. The import page's own push button is not gated.
       notifications: process.env.NUXT_PUBLIC_NOTIFICATIONS ?? 'off',

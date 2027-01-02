@@ -14,7 +14,7 @@ import { LAUNCH_PROGRESS, LAUNCH_QUERY, LAUNCH_SEARCH, mostRecentlyUpdated } fro
  * progress: the Update progress sheet of the Currently reading Book updated
  * last; Home stays as it is when nothing is being read.
  */
-export function useLaunch() {
+export function useLaunch(bookDetail?: { openBook: (to: string) => Promise<string> } | null) {
   const route = useRoute()
   const router = useRouter()
   const search = useSearchStore()
@@ -36,8 +36,10 @@ export function useLaunch() {
       const entry = mostRecentlyUpdated(library.reading)
       if (!entry) return
       // Home stays under the book, so Back leads to it.
-      await navigateTo(`/book/${entry.book.id}`)
-      reading.openProgress(entry)
+      // Home stays under the Book sheet, so Back leads to it; the Update progress sheet opens above it.
+      const target = `/book/${entry.book.id}`
+      const opened = bookDetail ? (await bookDetail.openBook(target)) === 'opened' : Boolean(await navigateTo(target))
+      if (opened) reading.openProgress(entry)
     }
   }
 

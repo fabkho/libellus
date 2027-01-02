@@ -199,6 +199,8 @@ test('Read together on a Book that is not in her Library adds it as Currently re
   await page.getByTestId('buddySetup.close').click()
   await expect(page.getByTestId('buddySetup')).toBeHidden()
   await expect(page.getByTestId('book.notInLibrary')).toBeVisible()
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/')
   await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
 
@@ -221,6 +223,8 @@ test('Read together on a Book that is not in her Library adds it as Currently re
   await expect(page.getByTestId('buddySetup')).toBeHidden()
   await expect(page.getByTestId('book.notInLibrary')).toBeVisible()
   await expect(page.getByTestId('book.together.start')).toBeVisible()
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/')
   await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
 
@@ -296,15 +300,21 @@ test('the Book page offers Read together in every state of the Book, and says wh
   const foreign = await shelve(other, 'Not In Her Library')
   await goto(page, `/book/${foreign.book.id}`)
   await expect(page.getByTestId('book.together').getByTestId('book.together.start')).toBeVisible()
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   for (const [name, entry] of [['want', want], ['reading', reading], ['finished', finished], ['given up', dnf]] as const) {
     await goto(page, `/book/${entry.book.id}`)
     await expect(page.getByTestId('book.together').getByTestId('book.together.start'), name).toBeVisible()
+    await page.getByTestId('book.sheet.close').click()
+    await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   }
 
   // A Manual book cannot be read together: the action is there, disabled, with the one line why.
   await goto(page, `/book/${manual.data.book.id}`)
   await expect(page.getByTestId('book.together.start')).toBeDisabled()
   await expect(page.getByTestId('book.together.unavailable')).toHaveText(en.together.entry.unavailable)
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
 
   // Already in a read: the same place says "Open the buddy read".
   const made = await buddyOf(ida).create({ bookId: reading.book.id, clientId: crypto.randomUUID(), sections: sectionsOf(3), invite: [], link: false })

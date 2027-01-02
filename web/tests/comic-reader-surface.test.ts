@@ -1175,6 +1175,7 @@ describe('surface source boundaries and UI invariants', () => {
     expect(ebookVue).toContain('bookEbook.adding')
     expect(ebookVue).toContain('role="status"')
     const bookPage = readApp('pages/book/[key].vue')
+    const bookSheet = readApp('components/book/DetailSheet.vue')
     const bookReader = readApp('components/book/DetailReader.vue')
     const bookSources = `${bookPage}\n${readApp('components/book/DetailBody.vue')}\n${bookReader}`
     expect(bookReader).toContain('data-testid="book.comicOpening"')
@@ -1194,7 +1195,8 @@ describe('surface source boundaries and UI invariants', () => {
     expect(bookReader).toContain('role="status"')
     expect(bookReader).toContain('aria-busy="true"')
     expect(bookReader).toContain('<UiSpinner')
-    expect(bookPage).toContain(':inert="comicOpening || undefined"')
+    expect(bookSheet).toContain(':inert="body?.comicOpening || undefined"')
+    expect(bookPage).not.toContain('comicOpening')
     expect(bookReader).toContain("t('comics.preparing')")
     const spinner = readFileSync(resolve(process.cwd(), 'app/components/ui/Spinner.vue'), 'utf8')
     expect(spinner).toContain('aria-hidden="true"')

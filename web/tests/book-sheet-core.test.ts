@@ -10,7 +10,7 @@ import { searchOwnsEscape } from '../app/utils/searchEscape'
 
 /**
  * N2 core (book detail sheet): the Book entry points moved to the N1 host — Home UpNext, reading Card (both links, not preview), collection EntryList, search ResultRow (not linking/pick), SearchOverlay (kept mounted, query and results place, Escape top-owner), BarcodeScanner (close + camera before Book, pick/no-hit kept), ManualSheet (form consumed once, then Book).
- * Owner gate/fallback (non-owner, off, wide, direct page, unsupported route) and offline Library activation are proved against the real controller; source contracts pin each entry point's ownership and the Search/core loop.
+ * Every signed-in member, width and offline Library activation open the sheet; source contracts pin each entry point's ownership and the Search/core loop.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')
@@ -28,7 +28,6 @@ function resolveTarget(to: unknown) {
 
 function setup(overrides: Partial<BookDetailControllerOptions> & { initialPath?: string } = {}) {
   const memberId = overrides.memberId ?? ref<string | null>(OWNER)
-  const navigations: string[] = []
   let current = overrides.initialPath ?? '/library'
   let currentFull = current
   const restored: BookOpen[] = []
@@ -38,16 +37,7 @@ function setup(overrides: Partial<BookDetailControllerOptions> & { initialPath?:
     resolve: resolveTarget as BookDetailControllerOptions['resolve'],
     currentPath: () => current,
     currentFullPath: () => currentFull,
-    navigate: (to) => {
-      const resolved = resolveTarget(to)
-      navigations.push(resolved.fullPath)
-      current = resolved.path
-      currentFull = resolved.fullPath
-    },
     memberId,
-    ownerId: () => OWNER,
-    rollout: () => 'owner',
-    wide: () => false,
     load,
     id: () => `req-${++sequence}`,
     restoreFocus: (request) => restored.push(request),
@@ -56,7 +46,7 @@ function setup(overrides: Partial<BookDetailControllerOptions> & { initialPath?:
   return {
     controller,
     memberId,
-    navigations,
+    navigations: [] as string[],
     restored,
     load,
     setCurrent(path: string) {
@@ -118,34 +108,34 @@ describe('Book entry activation through the N1 controller', () => {
     trigger.remove()
   })
 
-  it('non-owner, rollout off, wide viewport, direct standalone page and unsupported query keep legacy page navigation', async () => {
-    const scenarios: { name: string; to: string; overrides?: Partial<BookDetailControllerOptions>; initialPath?: string }[] = [
-      { name: 'non-owner', to: `/book/${BOOK_A}`, overrides: { memberId: ref('someone-else') } },
-      { name: 'rollout off', to: `/book/${BOOK_A}`, overrides: { rollout: () => 'off' } },
-      { name: 'wide viewport', to: `/book/${BOOK_A}`, overrides: { wide: () => true } },
-      { name: 'direct Book page', to: `/book/${BOOK_B}`, initialPath: `/book/${BOOK_A}` },
-      { name: 'unsupported query', to: `/book/${BOOK_A}?foo=1` },
-    ]
-    for (const scenario of scenarios) {
-      const { controller, navigations, load } = setup({ ...scenario.overrides, initialPath: scenario.initialPath })
-      expect(controller.canOpen(scenario.to), scenario.name).toBe(false)
-      expect(controller.take(scenario.to), scenario.name).toBe(false)
-      expect(controller.preload(scenario.to), scenario.name).toBe(false)
-      expect(load, scenario.name).not.toHaveBeenCalled()
-      expect(await controller.openBook(scenario.to), scenario.name).toBe('navigated')
-      expect(navigations, scenario.name).toEqual([scenario.to])
-      expect(controller.open.value, scenario.name).toBe(false)
-      expect(controller.request.value, scenario.name).toBeNull()
-    }
+  it('non-owner, direct Book path and any width open the sheet; unsupported queries and signed-out members are ignored', async () => {
+    const nonOwner = setup({ memberId: ref('someone-else') })
+    expect(nonOwner.controller.canOpen(`/book/${BOOK_A}`)).toBe(true)
+    expect(await nonOwner.controller.openBook(`/book/${BOOK_A}`)).toBe('opened')
+    expect(nonOwner.controller.request.value?.key).toBe(BOOK_A)
+
+    const direct = setup({ initialPath: `/book/${BOOK_A}` })
+    expect(direct.controller.canOpen(`/book/${BOOK_B}`)).toBe(true)
+    expect(await direct.controller.openBook(`/book/${BOOK_B}`)).toBe('opened')
+
+    const unsupported = setup({ initialPath: `/book/${BOOK_A}` })
+    expect(unsupported.controller.canOpen(`/book/${BOOK_A}?foo=1`)).toBe(false)
+    expect(await unsupported.controller.openBook(`/book/${BOOK_A}?foo=1`)).toBe('ignored')
+    expect(unsupported.load).not.toHaveBeenCalled()
+
+    const signedOut = setup({ memberId: ref(null) })
+    expect(signedOut.controller.canOpen(`/book/${BOOK_A}`)).toBe(false)
+    expect(await signedOut.controller.openBook(`/book/${BOOK_A}`)).toBe('ignored')
+    expect(signedOut.load).not.toHaveBeenCalled()
   })
 
-  it('a failed lazy chunk falls back to the Book page once and never leaves a request open', async () => {
+  it('a failed lazy chunk reports a recoverable failure in the shell and never leaves a request open', async () => {
     const load = vi.fn(async () => {
       throw new Error('chunk failed')
     })
-    const { controller, navigations } = setup({ load })
-    expect(await controller.openBook(`/book/${BOOK_A}`)).toBe('navigated')
-    expect(navigations).toEqual([`/book/${BOOK_A}`])
+    const { controller } = setup({ load })
+    expect(await controller.openBook(`/book/${BOOK_A}`)).toBe('failed')
+    expect(controller.failure.value).toMatchObject({ kind: 'chunk', href: `/book/${BOOK_A}`, key: BOOK_A })
     expect(controller.open.value).toBe(false)
     expect(controller.request.value).toBeNull()
     expect(load).toHaveBeenCalledTimes(1)

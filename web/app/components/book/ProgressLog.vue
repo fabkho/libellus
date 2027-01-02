@@ -8,17 +8,12 @@ import { addDayOf, logRowsOf, type LogRow } from '~/data/progressDayView'
 import { useReadingStore } from '~/stores/reading'
 import { isoDay } from '~/utils/dates'
 
-const props = withDefaults(
-  defineProps<{
-    /** Her Library entry being read. */
-    entry: LibraryEntry
-    /** The body's one reading-days view of this active read (composables/useBookDetailContent.ts). */
-    view: ReadingDays
-    /** Page keeps the log alone under the actions; sheet draws the figures and chart with it in the lower card. */
-    frame?: 'sheet' | 'page'
-  }>(),
-  { frame: 'page' },
-)
+const props = defineProps<{
+  /** Her Library entry being read. */
+  entry: LibraryEntry
+  /** The body's one reading-days view of this active read (composables/useBookDetailContent.ts). */
+  view: ReadingDays
+}>()
 
 const { t, n } = useI18n()
 const reading = useReadingStore()
@@ -26,8 +21,8 @@ const { days, log, unit, shown, dayWords } = props.view
 
 const all = ref(false)
 const logView = computed(() => logRowsOf(log.value, all.value))
-/** Page only opens the log for its days; the sheet's lower card also carries the figures and chart while a value has no day yet. */
-const logShow = computed(() => (props.frame === 'sheet' ? shown.value !== 'none' : shown.value === 'days' && logView.value.rows.length > 0))
+/** The lower card also carries the figures and chart while a value has no day yet. */
+const logShow = computed(() => shown.value !== 'none')
 /** The day Add day opens on; null where the read has no earlier day (it began today). */
 const addDay = computed(() => (days.value ? addDayOf(days.value, props.entry.latestSession?.startedOn, isoDay()) : null))
 
@@ -106,17 +101,16 @@ async function seeAll() {
     :show="logShow"
     data-testid="book.readingLog"
   >
-    <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
+    <section class="sheet-log relative">
       <div class="relative mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
         <h2 class="eyebrow">
-          {{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}
+          {{ t('book.progress.label') }}
         </h2>
         <button
-          v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
+          v-if="addDay && logView.rows.length > 0"
           ref="add"
           type="button"
-          class="add-day inline-flex shrink-0 items-center whitespace-nowrap text-footnote text-ink-muted focus-visible:outline-(length:--stroke-focus) focus-visible:outline-offset-2 focus-visible:outline-accent-ink"
-          :class="frame === 'sheet' ? 'sheet-add-day justify-center rounded-pill p-0 hover:text-ink active:opacity-60' : 'relative min-h-(--size-button-sm) gap-xs rounded-pill py-xs pr-md pl-sm edge hover:bg-fill'"
+          class="add-day sheet-add-day inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill p-0 text-footnote text-ink-muted hover:text-ink focus-visible:outline-(length:--stroke-focus) focus-visible:outline-offset-2 focus-visible:outline-accent-ink active:opacity-60"
           aria-haspopup="dialog"
           :aria-label="t('book.progress.logAddLabel')"
           data-testid="book.logAdd"
@@ -124,34 +118,25 @@ async function seeAll() {
         >
           <UiIcon
             name="plus"
-            :size="frame === 'sheet' ? 16 : 14"
+            :size="16"
             bold
           />
-          <span
-            v-if="frame === 'sheet'"
-            class="sr-only"
-          >{{ t('book.progress.logAdd') }}</span>
-          <template v-else>
-            {{ t('book.progress.logAdd') }}
-          </template>
+          <span class="sr-only">{{ t('book.progress.logAdd') }}</span>
         </button>
       </div>
-      <template v-if="frame === 'sheet'">
-        <div class="sheet-log-stats">
-          <BookProgressSummary
-            :entry="entry"
-            :view="view"
-            frame="sheet"
-            :show-meter="false"
-          />
-          <BookProgressDetail
-            :entry="entry"
-            :view="view"
-          />
-        </div>
-      </template>
+      <div class="sheet-log-stats">
+        <BookProgressSummary
+          :entry="entry"
+          :view="view"
+          :show-meter="false"
+        />
+        <BookProgressDetail
+          :entry="entry"
+          :view="view"
+        />
+      </div>
       <template v-if="logView.rows.length > 0">
-        <UiRowGroup :class="frame === 'sheet' && 'sheet-log-rows'">
+        <UiRowGroup class="sheet-log-rows">
           <UiRow
             v-for="row in logView.rows"
             :key="row.day"

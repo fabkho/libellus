@@ -16,6 +16,7 @@ import { notificationsAllowed } from '~/utils/notificationsFlag'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 import { provideBookDetail } from '~/composables/useBookDetail'
 import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { keepPlace, type HeldPage } from '~/utils/tabPlaces'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -26,7 +27,7 @@ const reading = useReadingStore()
 const search = useSearchStore()
 const config = useRuntimeConfig().public as { notifications?: unknown; shelfOwnerId?: unknown }
 // Shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every Book link in shell; lazy sheet mounted outside page slot with other sheets, only when open (loaded on first open/prewarm, never with shell).
-// Owner rollout gate and layer/history live in the controller and base UiSheet.
+// Layer/history live in the controller and base UiSheet; every signed-in Book opens there.
 const bookDetail = provideBookDetail()
 const {
   component: bookSheetComponent,
@@ -35,6 +36,9 @@ const {
   updateOpen: onBookSheetOpen,
   replaceKey: onBookSheetReplaceKey,
   paginate: onBookSheetPaginate,
+  failure: bookFailure,
+  retry: onBookRetry,
+  dismissFailure: onBookDismissFailure,
 } = bookDetail
 
 // Keep one real tab bar. Page tabs wait for the Book to leave; Search takes focus in the tap.
@@ -71,6 +75,47 @@ onBeforeUnmount(cancelBarMinimizeFrame)
 const searchSurface = useTemplateRef<InstanceType<typeof SearchSurface>>('searchSurface')
 const deferSearchBack = shallowRef(false)
 const router = useRouter()
+
+/** The page under a Book sheet keeps its scroll place when the sheet leaves (rows may give way while it closes). */
+let sheetOriginPlace: number | null = null
+let releaseSheetPlace: (() => void) | null = null
+function releaseSheetScrollHold(): void {
+  releaseSheetPlace?.()
+  releaseSheetPlace = null
+}
+watch(bookSheetOpen, (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    releaseSheetScrollHold()
+    if (sheetOriginPlace === null) sheetOriginPlace = Math.max(0, window.scrollY)
+    return
+  }
+  if (sheetOriginPlace === null) return
+  const place = { left: 0, top: sheetOriginPlace }
+  sheetOriginPlace = null
+  releaseSheetScrollHold()
+  const page: HeldPage = {
+    top: () => window.scrollY,
+    scrollTo: (top) => window.scrollTo({ left: 0, top, behavior: 'instant' }),
+    maxTop: () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    onResize(changed) {
+      const observer = new ResizeObserver(() => changed())
+      observer.observe(document.body)
+      return () => observer.disconnect()
+    },
+    onMember(took) {
+      const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+      for (const event of events) window.addEventListener(event, took, { capture: true, passive: true })
+      return () => {
+        for (const event of events) window.removeEventListener(event, took, { capture: true })
+      }
+    },
+  }
+  releaseSheetPlace = keepPlace(place, page)
+  if (page.top() < place.top - 2 && place.top <= page.maxTop()) page.scrollTo(place.top)
+})
+watch(() => route.fullPath, releaseSheetScrollHold)
+onBeforeUnmount(releaseSheetScrollHold)
 let pendingTab: string | null = null
 function leaveBookForTab(tab: string) {
   if (!bookSheetOpen.value) return
@@ -104,7 +149,7 @@ function onBookSheetAfterLeave() {
   if (route.path !== target) void router.push(target)
 }
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
-useLaunch()
+useLaunch(bookDetail)
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
 useShelfPreload()
 // What's new sheet state (composables/useWhatsNew.ts): manual only from Settings · What's new. Its open state
@@ -305,6 +350,12 @@ const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now
       @after-leave="onBookSheetAfterLeave"
       @replace-key="onBookSheetReplaceKey"
       @paginate="onBookSheetPaginate"
+    />
+    <BookSheetFailure
+      v-if="bookFailure"
+      :failure="bookFailure"
+      @retry="onBookRetry"
+      @dismiss="onBookDismissFailure"
     />
   </div>
 </template>

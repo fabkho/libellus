@@ -99,6 +99,8 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
   expect(await copies(page)).toHaveLength(1)
 
   // The Library's row carries the quiet mark.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/library')
   const row = page.getByTestId('library.entry').filter({ hasText: need(moby).book.title })
   await expect(row.getByTestId('library.ebookMark')).toBeVisible()
@@ -117,6 +119,8 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
   await openOptions(page)
   await page.getByTestId('bookOptions.addEbook').setInputFiles(epub('pg2701.epub', MOBY_DICK_GUTENBERG))
   await expect(page.getByTestId('book.ebook')).toHaveText(en.bookEbook.line)
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/profile')
   await openSettings(page)
   await page.getByTestId('profile.signOut').click()

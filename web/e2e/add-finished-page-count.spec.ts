@@ -92,6 +92,8 @@ test('adding a finished Book with her own page count stores it right there and t
   expect(await stored(member.id, seeded.id)).toEqual([{ page_count_override: 132, book_count: 144 }])
 
   // The Profile's Pages figure counts her own count, not the edition's.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/profile')
   await expect(page.getByTestId('profile.library')).toBeVisible()
   await untilStill(page)
@@ -120,6 +122,8 @@ test('a finished add refuses an invalid page count and follows the edition when 
   expect(await stored(member.id, seeded.id)).toEqual([{ page_count_override: null, book_count: 144 }])
 
   // The finished read counts the edition's 144 pages.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/profile')
   await expect(page.getByTestId('profile.library')).toBeVisible()
   await untilStill(page)

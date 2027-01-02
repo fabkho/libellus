@@ -272,6 +272,8 @@ test('links a PDF, reads it, resumes the exact place offline, syncs ordinary pro
   await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.progress_page ?? null).toBe(2)
 
   // Let Home load the Library on the device (so its snapshot holds the entry for an offline reload), then reopen the Book.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/')
   await expect(page.getByTestId('home.entryTitle')).toContainText(entry.book.title)
   await openBook(page, entry)
@@ -703,31 +705,36 @@ test('system Back after a reload closes the reopened comic controls, then the re
   const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
   await openComic(page, 3)
   await showControls(page)
-  await expect.poll(layers).toBe(3)
+  await expect.poll(layers).toBe(4)
 
-  // Reload with the reader layer current, then reopen: startup normalization drops the stale marker.
+  // Reload with the reader layer current, then reopen: startup normalization drops the stale reader layers; the address reopens only the Book sheet.
   await page.reload()
   await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
   await untilStill(page)
   await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
-  await expect.poll(layers).toBe(0)
+  await expect.poll(layers).toBe(1)
 
   await openComic(page, 3)
   await showControls(page)
-  await expect.poll(layers).toBe(3)
+  await expect.poll(layers).toBe(4)
   // Back closes the controls sheet, then the chrome (capsule), then the reader, each keeping the one below.
   await page.goBack()
   await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await expect(page.getByTestId('comic.reader')).toBeVisible()
-  await expect.poll(layers).toBe(2)
+  await expect.poll(layers).toBe(3)
   await page.goBack()
   await expect(page.getByTestId('comic.controls')).toBeHidden()
   await expect(page.getByTestId('comic.reader')).toBeVisible()
-  await expect.poll(layers).toBe(1)
+  await expect.poll(layers).toBe(2)
   await page.goBack()
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
   await expect(page.getByTestId('book.read')).toBeVisible()
   await untilStill(page)
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect.poll(layers).toBe(1)
+  await page.goBack()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/$/)
   await expect.poll(layers).toBe(0)
 })
 

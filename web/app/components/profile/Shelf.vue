@@ -2,11 +2,20 @@
 // Your shelf on the Profile (#23): every member's own (stores/shelf.ts: her Library built on the device; the owner's
 // published file). "Your shelf" with count, then a card with the newest as Regal's row (ShelfRowCard), up to SHELF_ROW_LIMIT;
 // a tapped Book breaks out to the whole screen, Show all opens /profile/shelf whenever a Book stands. Loading: card plain surface; error card says why and retries (offline: once back, stores/shelf.ts); nothing finished: quiet line.
+import { ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '~/data/memberShelf'
+import { useLibraryStore } from '~/stores/library'
 import { useShelfStore } from '~/stores/shelf'
 
 const { t } = useI18n()
 const { count } = useFigures()
 const shelf = useShelfStore()
+const library = useLibraryStore()
+/** Verified Book addresses for the row's own Library; a published file's ids stay unverified and fail closed. */
+const shelfBookSheet = computed(() =>
+  shelf.source === 'published'
+    ? publishedMemberShelfBookSheet()
+    : ownMemberShelfBookSheet([...library.reading, ...library.finished]),
+)
 
 const books = computed(() => shelf.shelf?.books ?? [])
 // The whole shelf, the full-screen Stack, is one tap away whenever there is a Book on it (#214: it
@@ -70,6 +79,7 @@ const empty = computed(() => !!shelf.shelf && books.value.length === 0)
       v-else
       :limit="SHELF_ROW_LIMIT"
       :label="t('shelf.card.rowLabel')"
+      :book-sheet="shelfBookSheet"
       data-testid="profile.shelfRow"
     />
   </section>

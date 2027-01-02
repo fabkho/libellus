@@ -4,6 +4,8 @@
 // Loading: no stand-in, plain surface while Regal and three.js come (LazyShelfStage, regal chunk), then Regal's settle-in (not with Reduce Motion); screen reader hears loading; empty shelf lamp; error says why/Try again (offline once back); chunk failure quiet; ?year=2025 that year only.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
+import { ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '~/data/memberShelf'
+import { useLibraryStore } from '~/stores/library'
 import { useShelfStore } from '~/stores/shelf'
 
 definePageMeta({
@@ -20,6 +22,13 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const shelf = useShelfStore()
+const library = useLibraryStore()
+/** Verified Book addresses for the Stack's own Library; a published file's ids stay unverified and fail closed. */
+const shelfBookSheet = computed(() =>
+  shelf.source === 'published'
+    ? publishedMemberShelfBookSheet()
+    : ownMemberShelfBookSheet([...library.reading, ...library.finished]),
+)
 const { count } = useFigures()
 
 useHead({ title: () => `${t('shelf.title')} · ${t('app.name')}` })
@@ -101,6 +110,7 @@ function back() {
             ref="stage"
             :year="year"
             :library="shelf.document"
+            :book-sheet="shelfBookSheet"
             :class="ready && 'ready'"
             data-testid="shelf.stage"
             @ready="ready = true"

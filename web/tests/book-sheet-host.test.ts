@@ -6,22 +6,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { squash } from './support/source'
 import {
   bookOpenHref,
-  bookSheetAllowed,
-  bookSheetRolloutOf,
   restoreBookFocus,
   parseBookTarget,
-  wideViewportForBookSheet,
   type BookOpen,
 } from '../app/utils/bookSheet'
+import { bookRouteOrigin, canHostBookOver } from '../app/utils/bookRouteHost'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * The Book detail sheet host (N1): target/intent parsing, owner rollout gate,
- * the shell controller's lazy load / request lifecycle / fallbacks and focus
- * return, plus the source contracts of DetailSheet, Link, EntryRow, tabs layout
- * and runtime config. Browser Back/URL and the real sheet are e2e/book-sheet.spec.ts.
+ * The Book detail sheet host: target parsing, the signed-in shell controller's lazy load / request
+ * lifecycle / recoverable failure and focus return, plus the source contracts of DetailSheet, Link,
+ * EntryRow, tabs layout and runtime config. Browser Back/URL and the real sheet are e2e/book-sheet.spec.ts.
  */
 
 const web = process.cwd()
@@ -41,7 +38,6 @@ function resolveTarget(to: unknown) {
 
 function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
   const memberId = overrides.memberId ?? ref<string | null>(OWNER)
-  const navigations: string[] = []
   let current = '/library'
   let currentFull = '/library'
   const restored: BookOpen[] = []
@@ -51,16 +47,7 @@ function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
     resolve: resolveTarget as BookDetailControllerOptions['resolve'],
     currentPath: () => current,
     currentFullPath: () => currentFull,
-    navigate: (to) => {
-      const resolved = resolveTarget(to)
-      navigations.push(resolved.fullPath)
-      current = resolved.path
-      currentFull = resolved.fullPath
-    },
     memberId,
-    ownerId: () => OWNER,
-    rollout: () => 'owner',
-    wide: () => false,
     load,
     id: () => `req-${++sequence}`,
     restoreFocus: (request) => restored.push(request),
@@ -69,7 +56,6 @@ function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
   return {
     controller,
     memberId,
-    navigations,
     restored,
     load,
     setCurrent(path: string) {
@@ -100,12 +86,22 @@ describe('Book target and intent parsing', () => {
     expect(bookOpenHref(BOOK_A, 'not-an-id')).toBe(`/book/${BOOK_A}`)
   })
 
-  it('falls back to the page for an invalid key, an unsupported query or an invalid with, and is other for non-Book paths', () => {
-    expect(parseBookTarget('/book/not-a-key')).toEqual({ kind: 'page', reason: 'key' })
-    expect(parseBookTarget('/book/isbn-9780000000003')).toEqual({ kind: 'page', reason: 'key' })
-    expect(parseBookTarget(`/book/${BOOK_A}`, { foo: '1' })).toEqual({ kind: 'page', reason: 'query' })
-    expect(parseBookTarget(`/book/${BOOK_A}`, { with: 'not-an-id' })).toEqual({ kind: 'page', reason: 'query' })
-    expect(parseBookTarget(`/book/${BOOK_A}`, { with: [FRIEND] })).toEqual({ kind: 'page', reason: 'query' })
+  it('marks an invalid key or unsupported query invalid, ignores an invalid with, and is other for non-Book paths', () => {
+    expect(parseBookTarget('/book/not-a-key')).toEqual({ kind: 'invalid', reason: 'key' })
+    expect(parseBookTarget('/book/isbn-9780000000003')).toEqual({ kind: 'invalid', reason: 'key' })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { foo: '1' })).toEqual({ kind: 'invalid', reason: 'query' })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { with: 'not-an-id' })).toEqual({
+      kind: 'sheet',
+      key: BOOK_A,
+      withMember: undefined,
+      href: `/book/${BOOK_A}`,
+    })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { with: [FRIEND] })).toEqual({
+      kind: 'sheet',
+      key: BOOK_A,
+      withMember: undefined,
+      href: `/book/${BOOK_A}`,
+    })
     expect(parseBookTarget('/author/abc')).toEqual({ kind: 'other' })
     expect(parseBookTarget(`/book/${BOOK_A}/more`)).toEqual({ kind: 'other' })
     expect(parseBookTarget('/r/token/book/1')).toEqual({ kind: 'other' })
@@ -113,26 +109,21 @@ describe('Book target and intent parsing', () => {
   })
 })
 
-describe('Book sheet rollout gate and wide cutoff', () => {
-  it('defaults the single rollout flag to owner and fails closed for unknown values and non-owners', () => {
-    expect(bookSheetRolloutOf(undefined)).toBe('owner')
-    expect(bookSheetRolloutOf('weird')).toBe('owner')
-    expect(bookSheetRolloutOf('all')).toBe('all')
-    expect(bookSheetRolloutOf('off')).toBe('off')
-    expect(bookSheetAllowed(undefined, OWNER, OWNER)).toBe(true)
-    expect(bookSheetAllowed('owner', 'someone-else', OWNER)).toBe(false)
-    expect(bookSheetAllowed('owner', OWNER, '')).toBe(false)
-    expect(bookSheetAllowed('owner', null, OWNER)).toBe(false)
-    expect(bookSheetAllowed('all', 'someone-else', '')).toBe(true)
-    expect(bookSheetAllowed('all', null, '')).toBe(false)
-    expect(bookSheetAllowed('off', OWNER, OWNER)).toBe(false)
-  })
-
-  it('checks the 48rem wide cutoff by the media query, else the width', () => {
-    expect(wideViewportForBookSheet({ matchMedia: (query) => ({ matches: query === '(min-width: 48rem)' }) })).toBe(true)
-    expect(wideViewportForBookSheet({ matchMedia: () => ({ matches: false }) })).toBe(false)
-    expect(wideViewportForBookSheet({ innerWidth: 768 })).toBe(true)
-    expect(wideViewportForBookSheet({ innerWidth: 767 })).toBe(false)
+describe('direct Book route origin', () => {
+  it('keeps safe shell origins from history and rejects other layers, public pages and access routes', () => {
+    expect(bookRouteOrigin('/library?tab=finished#top')).toBe('/library?tab=finished#top')
+    expect(bookRouteOrigin('/')).toBe('/')
+    expect(bookRouteOrigin('/profile')).toBe('/profile')
+    expect(bookRouteOrigin('/book/abc')).toBeNull()
+    expect(bookRouteOrigin('/r/token/book/1')).toBeNull()
+    expect(bookRouteOrigin('/share')).toBeNull()
+    expect(bookRouteOrigin('/sign-in')).toBeNull()
+    expect(bookRouteOrigin('https://example.test/library')).toBeNull()
+    expect(bookRouteOrigin('//example.test/library')).toBeNull()
+    expect(bookRouteOrigin(null)).toBeNull()
+    expect(canHostBookOver({ meta: { layout: 'tabs' }, matched: [{}] })).toBe(true)
+    expect(canHostBookOver({ meta: { layout: 'tabs' }, matched: [] })).toBe(false)
+    expect(canHostBookOver({ meta: { layout: false }, matched: [{}] })).toBe(false)
   })
 })
 
@@ -289,7 +280,7 @@ describe('Book detail sheet controller', () => {
       finish = resolve
     })
     const load = vi.fn(() => deferred)
-    const { controller, navigations } = setup({ load })
+    const { controller } = setup({ load })
     const opening = controller.openBook(`/book/${BOOK_A}`)
     expect(controller.phase.value).toBe('loading')
     expect(controller.open.value).toBe(false)
@@ -300,60 +291,80 @@ describe('Book detail sheet controller', () => {
     expect(controller.open.value).toBe(false)
     expect(controller.request.value).toBeNull()
     expect(controller.phase.value).toBe('idle')
-    expect(navigations).toEqual([])
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  it('falls back to the normal Book page once when the lazy chunk fails, with no retry loop', async () => {
+  it('reports a recoverable chunk failure and retries in the shell, never navigating to an old page', async () => {
+    let attempts = 0
     const load = vi.fn(async () => {
-      throw new Error('chunk failed')
+      attempts += 1
+      if (attempts === 1) throw new Error('chunk failed')
+      return {} as unknown as Component
     })
-    const { controller, navigations } = setup({ load })
-    expect(await controller.openBook(`/book/${BOOK_A}`)).toBe('navigated')
+    const { controller } = setup({ load })
+    expect(await controller.openBook(`/book/${BOOK_A}`)).toBe('failed')
     expect(controller.open.value).toBe(false)
     expect(controller.request.value).toBeNull()
     expect(controller.phase.value).toBe('idle')
-    expect(navigations).toEqual([`/book/${BOOK_A}`])
+    expect(controller.failure.value).toEqual({ kind: 'chunk', key: BOOK_A, href: `/book/${BOOK_A}` })
     expect(load).toHaveBeenCalledTimes(1)
+
+    expect(await controller.retry()).toBe('opened')
+    expect(controller.open.value).toBe(true)
+    expect(controller.failure.value).toBeNull()
+    expect(load).toHaveBeenCalledTimes(2)
+    controller.requestClose('ui')
+    controller.afterLeave()
+
+    const failing = setup({ load: vi.fn(async () => { throw new Error('chunk failed') }) })
+    expect(await failing.controller.openBook(`/book/${BOOK_A}`)).toBe('failed')
+    expect(failing.controller.failure.value?.kind).toBe('chunk')
+    failing.controller.dismissFailure()
+    expect(failing.controller.failure.value).toBeNull()
+    expect(await failing.controller.retry()).toBe('ignored')
   })
 
-  it('keeps non-opt-in members, wide activations, unsupported addresses and standalone Book pages on the normal page', async () => {
-    // Default off for everyone except the owner (the first production release's gate).
-    const member = setup({ memberId: ref('not-the-owner') })
-    expect(member.controller.canOpen(`/book/${BOOK_A}`)).toBe(false)
-    expect(member.controller.take(`/book/${BOOK_A}`)).toBe(false)
-    expect(member.controller.preload(`/book/${BOOK_A}`)).toBe(false)
-    expect(await member.controller.openBook(`/book/${BOOK_A}`)).toBe('navigated')
-    expect(member.navigations).toEqual([`/book/${BOOK_A}`])
-    expect(member.load).not.toHaveBeenCalled()
+  it('opens for every signed-in member at every width and ignores signed-out or invalid targets', async () => {
+    for (const memberId of [OWNER, 'not-the-owner']) {
+      const member = setup({ memberId: ref(memberId) })
+      expect(member.controller.canOpen(`/book/${BOOK_A}`)).toBe(true)
+      expect(member.controller.take(`/book/${BOOK_A}`)).toBe(true)
+      await vi.waitFor(() => expect(member.controller.open.value).toBe(true))
+      member.controller.requestClose('ui')
+      member.controller.afterLeave()
+    }
 
-    const wide = setup({ wide: () => true })
-    expect(wide.controller.canOpen(`/book/${BOOK_A}`)).toBe(false)
-    expect(await wide.controller.openBook(`/book/${BOOK_A}`)).toBe('navigated')
-    expect(wide.load).not.toHaveBeenCalled()
+    const signedOut = setup({ memberId: ref(null) })
+    expect(signedOut.controller.canOpen(`/book/${BOOK_A}`)).toBe(false)
+    expect(signedOut.controller.take(`/book/${BOOK_A}`)).toBe(false)
+    expect(signedOut.controller.preload(`/book/${BOOK_A}`)).toBe(false)
+    expect(await signedOut.controller.openBook(`/book/${BOOK_A}`)).toBe('ignored')
+    expect(signedOut.load).not.toHaveBeenCalled()
 
     const unsupported = setup()
     expect(unsupported.controller.canOpen(`/book/${BOOK_A}?foo=1`)).toBe(false)
-    expect(await unsupported.controller.openBook(`/book/${BOOK_A}?foo=1`)).toBe('navigated')
-    expect(unsupported.navigations).toEqual([`/book/${BOOK_A}?foo=1`])
+    expect(await unsupported.controller.openBook(`/book/${BOOK_A}?foo=1`)).toBe('ignored')
+    expect(unsupported.controller.canOpen('/book/not-a-key')).toBe(false)
     expect(unsupported.load).not.toHaveBeenCalled()
 
-    // A standalone Book page already on the router: navigate to another Book, no second Book body.
-    const standalone = setup()
-    standalone.setCurrent(`/book/${BOOK_A}`)
-    expect(standalone.controller.canOpen(`/book/${BOOK_B}`)).toBe(false)
-    expect(await standalone.controller.openBook(`/book/${BOOK_B}`)).toBe('navigated')
-    expect(standalone.navigations).toEqual([`/book/${BOOK_B}`])
-    // Same target on the standalone page is a no-op.
-    standalone.setCurrent(`/book/${BOOK_A}`)
-    expect(await standalone.controller.openBook(`/book/${BOOK_A}`)).toBe('ignored')
-    expect(standalone.navigations).toEqual([`/book/${BOOK_B}`])
+    // A different current path is no barrier: a direct Book address always opens in the shell's sheet.
+    const elsewhere = setup()
+    elsewhere.setCurrent(`/book/${BOOK_A}`)
+    expect(elsewhere.controller.canOpen(`/book/${BOOK_B}`)).toBe(true)
+    expect(await elsewhere.controller.openBook(`/book/${BOOK_B}`)).toBe('opened')
+    expect(elsewhere.controller.request.value?.key).toBe(BOOK_B)
 
     // Not a Book address: ignored, the caller uses the router directly.
     const other = setup()
     expect(await other.controller.openBook('/author/abc')).toBe('ignored')
-    expect(other.navigations).toEqual([])
     expect(other.load).not.toHaveBeenCalled()
+
+    // The invalid route host shows the missing-Book notice in the shell.
+    const missing = setup()
+    missing.controller.reportMissing('/book/not-a-key')
+    expect(missing.controller.failure.value).toEqual({ kind: 'missing', href: '/book/not-a-key' })
+    missing.controller.dismissFailure()
+    expect(missing.controller.failure.value).toBeNull()
   })
 
   it('handles Link take/preload and warms the lazy sheet only for eligible destinations', async () => {
@@ -367,7 +378,12 @@ describe('Book detail sheet controller', () => {
     await vi.waitFor(() => expect(controller.open.value).toBe(true))
     expect(controller.request.value).toMatchObject({ origin: 'standard', trigger })
 
-    const off = setup({ memberId: ref('not-the-owner') })
+    const other = setup({ memberId: ref('another-member') })
+    expect(other.controller.preload(`/book/${BOOK_B}`)).toBe(true)
+    expect(other.controller.take(`/book/${BOOK_B}`, { origin: 'standard' })).toBe(true)
+    await vi.waitFor(() => expect(other.controller.open.value).toBe(true))
+
+    const off = setup({ memberId: ref(null) })
     expect(off.controller.preload(`/book/${BOOK_A}`)).toBe(false)
     expect(off.controller.take(`/book/${BOOK_A}`, { origin: 'standard' })).toBe(false)
     expect(off.load).not.toHaveBeenCalled()
@@ -375,7 +391,7 @@ describe('Book detail sheet controller', () => {
 
   it('disposes the sheet and invalidates pending completions on account change and shell loss', async () => {
     const memberId = ref<string | null>(OWNER)
-    const { controller, navigations } = setup({ memberId })
+    const { controller } = setup({ memberId })
     await controller.openBook(`/book/${BOOK_A}`)
     expect(controller.open.value).toBe(true)
     memberId.value = 'someone-else'
@@ -395,8 +411,6 @@ describe('Book detail sheet controller', () => {
     expect(await opening).toBe('ignored')
     expect(second.controller.open.value).toBe(false)
     expect(await second.controller.openBook(`/book/${BOOK_A}`)).toBe('ignored')
-    expect(second.navigations).toEqual([])
-    expect(navigations).toEqual([])
   })
 })
 
@@ -508,7 +522,7 @@ describe('Book sheet host source contract', () => {
     expect(sheet).toContain(':key="current.id"')
     expect(sheet).toContain(':page-key="current.key"')
     expect(sheet).toContain(':with-member="current.withMember ?? null"')
-    expect(sheet).toContain('frame="sheet"')
+    expect(sheet).not.toContain('frame="sheet"')
     expect(sheet).toContain(':scroll-root="bodyEl"')
     expect(sheet).toContain(':layers-above="layersAbove"')
     expect(sheet).toContain('@replace-key="onReplaceKey"')
@@ -526,15 +540,22 @@ describe('Book sheet host source contract', () => {
     }
   })
 
-  it('the shell controller is provided/injected once, lazily imports the sheet and reads the owner rollout', () => {
+  it('the shell controller is provided/injected once, lazily imports the sheet and opens for every signed-in member', () => {
     expect(host).toContain('provide(BOOK_DETAIL_KEY, controller)')
     expect(host).toContain('inject(BOOK_DETAIL_KEY, null)')
     expect(host).toContain("import('~/components/book/DetailSheet.vue')")
     expect(host).not.toMatch(/^import .*DetailSheet\.vue/m)
-    expect(host).toContain('bookSheetAllowed(options.rollout(), memberId.value, options.ownerId())')
-    expect(host).toContain('ownerId: () => config.shelfOwnerId')
-    expect(host).toContain('rollout: () => config.bookSheet')
-    expect(host).toContain('isStandaloneBookPath(options.currentPath())')
+    expect(host).toContain('if (disposed || !memberId.value || !target || target.kind !== \'sheet\') return false')
+    expect(host).not.toContain('bookSheetAllowed')
+    expect(host).not.toContain('wideViewportForBookSheet')
+    expect(host).not.toContain('isStandaloneBookPath')
+    expect(host).not.toContain('useBookPresentation')
+    expect(host).toContain('failure: readonly(failure)')
+    expect(host).toContain('reportFailure(')
+    expect(host).toContain('reportMissing(')
+    expect(host).toContain('return \'failed\'')
+    expect(host).toContain('stepBackToOrigin')
+    expect(host).toContain('bookRoutePending')
     expect(host).toContain('phase: readonly(phaseRef)')
     expect(host).toContain("if (to.fullPath !== from.fullPath) {\n      pendingNavigation = { to, fromPath: from.fullPath }\n      controller.markCloseReason('navigation')")
     expect(host).toContain("else controller.markCloseReason('context')")
@@ -578,16 +599,18 @@ describe('Book sheet host source contract', () => {
     expect(entry).not.toContain('flightOf(')
   })
 
-  it('DetailBody pipes layersAbove to the content and uses a subordinate heading in the sheet', () => {
+  it('DetailBody pipes layersAbove to the content and uses a subordinate heading in the sheet only', () => {
     expect(body).toContain('layersAbove?: Readonly<Ref<boolean>>')
     expect(body).toContain('layersAbove: props.layersAbove')
-    expect(body).toContain("const headingTag = computed(() => (props.frame === 'sheet' ? 'h2' : 'h1'))")
+    expect(body).toContain("const headingTag = 'h2'")
+    expect(body).not.toContain("frame === 'page'")
+    expect(body).not.toContain('frame: \'sheet\' | \'page\'')
     expect(squash(body)).toContain(squash('<component :is="headingTag"'))
   })
 
-  it('the runtime config records the single owner-gated rollout flag, defaulting to owner', () => {
-    expect(config).toContain("bookSheet: process.env.NUXT_PUBLIC_BOOK_SHEET ?? 'owner'")
-    expect(config).toMatch(/shelfOwnerId[\s\S]*owner gate/i)
-    expect(config).toContain('NUXT_PUBLIC_BOOK_SHEET')
+  it('the runtime config has no Book sheet rollout flag and keeps the owner identity for other owner features', () => {
+    expect(config).toContain('shelfOwnerId:')
+    expect(config).not.toContain('NUXT_PUBLIC_BOOK_SHEET')
+    expect(config).not.toContain('bookSheet:')
   })
 })

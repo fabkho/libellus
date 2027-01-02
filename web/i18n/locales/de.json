@@ -255,11 +255,6 @@
   "customization": {
     "title": "Anpassung",
     "back": "Zurück",
-    "bookOpen": "Bücher öffnen",
-    "bookOpenOption": {
-      "sheet": "Dialog",
-      "page": "Seite"
-    },
     "dark": "Dunkel",
     "light": "Hell",
     "toLight": "Dunkel. Zum hellen Modus wechseln",
@@ -731,7 +726,6 @@
   "book": {
     "title": "Buch",
     "outsideCatalogue": "Außerhalb des Katalogs",
-    "back": "Zurück",
     "previousBook": "Vorheriges Buch",
     "nextBook": "Nächstes Buch",
     "coverBack": "Rückseite zeigen",

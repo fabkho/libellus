@@ -376,7 +376,7 @@ describe('R2 row wiring, fallback and no-Three common chunks', () => {
     const row = read('components/shelf/Row.vue')
     expect(row).toMatch(/^import \{ Timer \} from 'three'$/m)
     expect(row).toMatch(/^guardTimerVisibility\(Timer\)$/m)
-    expect(read('components/shelf/YearRow.vue')).not.toContain(':book-sheet=')
+    expect(read('components/shelf/YearRow.vue')).toContain(':book-sheet="bookSheet ?? null"')
     expect(read('components/home/TallySheet.vue')).not.toContain(':book-sheet=')
     expect(read('pages/r/[token]/index.vue')).not.toContain(':book-sheet=')
   })

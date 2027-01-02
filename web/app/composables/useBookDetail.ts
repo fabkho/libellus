@@ -1,11 +1,9 @@
 /**
  * The Book detail sheet host (docs/plans/book-detail-sheet-implementation.md, N1 host; Address, Back and focus): one shell-scoped controller provided by layouts/tabs.vue and one lazy BookDetailSheet mounted outside the page slot. No DOM handles in Pinia, serialized Nuxt state, URL or history; the UI base's UiSheet owns the layer, the address marker (`layerHref`) and history.
  *
- * The factory (`createBookDetailController`) is framework-light so tests/book-sheet-host.test.ts drives the state machine and fallbacks in Vitest; `provideBookDetail()` wires Nuxt's router, runtime config and session.
+ * The factory (`createBookDetailController`) is framework-light so tests/book-sheet-host.test.ts drives the state machine and failures in Vitest; `provideBookDetail()` wires Nuxt's router, session and the `/book/<key>` route hand-off.
  *
- * Rollout (utils/bookSheet.ts): `runtimeConfig.public.bookSheet` (`NUXT_PUBLIC_BOOK_SHEET`, default `owner`) makes the sheet owner-only for the first production release; the owner is the existing `shelfOwnerId` (`NUXT_PUBLIC_SHELF_OWNER_ID`, utils/shelfOwner.ts). Every other member and every `off` / missing owner id stays on the normal Book page; `all` is the later full-release flip of the same flag.
- *
- * One operation owns a request: stale lazy-import or open completions are invalidated by token/id. A different Book gets a fresh request (and body); an edition change replaces the address of the same request. The request and body stay mounted until the sheet emits `afterLeave`. A failed lazy import falls back to the normal Book page once (no loop); so do a wide activation (48rem), a non-opt-in member, an unsupported query/key and a link from a standalone Book page (real router navigation, never a second Book body).
+ * Every signed-in member opens a Book in the sheet, at every width. One operation owns a request: stale lazy-import or open completions are invalidated by token/id. A different Book gets a fresh request (and body); an edition change replaces the address of the same request. The request and body stay mounted until the sheet emits `afterLeave`. A failed lazy import stays in the shell as a recoverable error with Retry (never a fallback page).
  */
 import {
   computed,
@@ -23,20 +21,18 @@ import {
   type Ref,
 } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { useBookPresentation } from '~/composables/useBookPresentation'
+import { bookRoutePending, clearBookRoutePending, shiftBookRoute } from '~/composables/useBookRouteHost'
 import {
   bookOpenHref,
-  bookSheetAllowed,
   canFocusBookTrigger,
-  isStandaloneBookPath,
   newBookRequestId,
   parseBookTarget,
   restoreBookFocus,
-  wideViewportForBookSheet,
   type BookOpen,
   type BookOpenContext,
   type BookPagerContext,
   type BookOpenResult,
+  type BookSheetFailure,
   type BookSheetPhase,
 } from '~/utils/bookSheet'
 import { mergePagerKeys, findBookPagerCover, findBookPagerTrigger, findCoverForTrigger, sanitizePagerKeys } from '~/utils/bookSheetPager'
@@ -60,21 +56,11 @@ export type ResolvedBookRoute = {
 export type BookDetailControllerOptions = {
   /** The app router's resolution: path, query and fullPath of a destination. */
   resolve: (to: RouteLocationRaw) => ResolvedBookRoute
-  /** The router's current path and fullPath (the page stays on `/library` under the Book layer). */
+  /** The router's current path and fullPath (the page stays on the origin route under the Book layer). */
   currentPath: () => string
   currentFullPath: () => string
-  /** Real router navigation for an outgoing / fallback Book page. */
-  navigate: (to: RouteLocationRaw) => Promise<unknown> | unknown
   /** The signed-in member's id (reactive; account changes dispose the sheet). */
   memberId: Readonly<Ref<string | null>>
-  /** `runtimeConfig.public.shelfOwnerId` (NUXT_PUBLIC_SHELF_OWNER_ID). */
-  ownerId: () => unknown
-  /** `runtimeConfig.public.bookSheet` (NUXT_PUBLIC_BOOK_SHEET), default `owner`. */
-  rollout: () => unknown
-  /** Owner preference: false chooses the old Book page; absent lets the rollout decide. */
-  sheetEnabled?: () => boolean
-  /** The 48rem wide-cutoff check at activation (injectable for tests). */
-  wide?: () => boolean
   /** The lazy sheet chunk loader (default: dynamic import of components/book/DetailSheet.vue). */
   load?: () => Promise<Component>
   /** Fresh session-local request ids (injectable for tests). */
@@ -100,14 +86,22 @@ export type BookDetailController = {
   open: Readonly<Ref<boolean>>
   /** Read-only lifecycle phase of the host. */
   phase: Readonly<Ref<BookSheetPhase>>
-  /** Whether `to` is an eligible Book address for this member right now (rollout, wide cutoff, not a standalone Book page). */
+  /** Read-only recoverable failure shown in the shell when the sheet chunk failed or a Book address is missing. */
+  failure: Readonly<Ref<BookSheetFailure | null>>
+  /** Whether `to` is an eligible Book address for this signed-in member (valid key, supported query). */
   canOpen: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink handled hook: true when the sheet took the activation, false for ordinary navigation. */
   take: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink preload hook: true for an eligible Book (warms the lazy sheet instead of preloading the page). */
   preload: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
-  /** Opens the sheet, or falls back to the real Book page once; resolves after the host is ready / navigation settles. */
+  /** Opens the sheet; a failed lazy chunk reports a recoverable failure in the shell (no page fallback). */
   openBook: (to: RouteLocationRaw, context?: BookOpenContext) => Promise<BookOpenResult>
+  /** Tries the failed open again with its original target/context. */
+  retry: () => Promise<BookOpenResult>
+  /** Shows the missing-Book notice for an invalid/unsupported Book address. */
+  reportMissing: (href?: string) => void
+  /** Dismisses the current failure notice. */
+  dismissFailure: () => void
   /** Idempotent close request (✕, Escape, scrim, Back, successful remove). */
   requestClose: (reason?: string) => void
   /** Records why the open sheet will close (navigation/tab/context force the leaf close) without closing it yet. */
@@ -131,15 +125,15 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   const request = shallowRef<BookOpen | null>(null)
   const open = ref(false)
   const phaseRef = ref<BookSheetPhase>('idle')
+  const failure = ref<BookSheetFailure | null>(null)
   const memberId = options.memberId
   const load = options.load ?? (() => import('~/components/book/DetailSheet.vue').then((module) => module.default))
   const idOf = options.id ?? newBookRequestId
-  const wide = options.wide ?? (() => wideViewportForBookSheet())
+  let failureRetry: (() => Promise<BookOpenResult>) | null = null
 
   let disposed = false
   let operation = 0
   let sheetLoad: Promise<Component> | null = null
-
 
   const restoreFocus =
     options.restoreFocus ??
@@ -182,6 +176,8 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     request.value = null
     open.value = false
     phaseRef.value = 'idle'
+    failure.value = null
+    failureRetry = null
   }
 
   function loadSheet(): Promise<Component> {
@@ -194,7 +190,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
           return loaded
         })
         .catch((error) => {
-          // Let a later, separate activation try again; this activation falls back once.
+          // Let a later, separate activation or Retry try again.
           sheetLoad = null
           throw error
         })
@@ -213,48 +209,55 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   }
 
   /** Whether the current environment allows the sheet for a resolved Book target (pure check, tap-time). */
-  function eligible(
-    resolved: ResolvedBookRoute,
-    target: ReturnType<typeof parseBookTarget>,
-  ): boolean {
-    if (disposed || !target || target.kind !== 'sheet') return false
-    if (!bookSheetAllowed(options.rollout(), memberId.value, options.ownerId())) return false
-    if (options.sheetEnabled && !options.sheetEnabled()) return false
-    if (wide()) return false
-    if (isStandaloneBookPath(options.currentPath())) return false
+  function eligible(target: ReturnType<typeof parseBookTarget>): boolean {
+    if (disposed || !memberId.value || !target || target.kind !== 'sheet') return false
     return true
   }
 
   function canOpen(to: RouteLocationRaw, _context: BookOpenContext = {}): boolean {
-    const { resolved, target } = targetOf(to)
-    return eligible(resolved, target)
+    const { target } = targetOf(to)
+    return eligible(target)
   }
 
-  async function fallbackNavigate(to: RouteLocationRaw, resolved: ResolvedBookRoute): Promise<BookOpenResult> {
-    if (resolved.fullPath === options.currentFullPath()) return 'ignored'
-    try {
-      await options.navigate(to)
-    } catch {
-      // A rejected/redirected guard still settles the fallback; never loop or reopen.
-    }
-    return 'navigated'
+  function reportFailure(next: BookSheetFailure, retry?: () => Promise<BookOpenResult>): void {
+    failure.value = next
+    failureRetry = retry ?? null
+  }
+
+  function reportMissing(href?: string): void {
+    if (disposed) return
+    reportFailure({ kind: 'missing', ...(href ? { href } : {}) })
+  }
+
+  function dismissFailure(): void {
+    failure.value = null
+    failureRetry = null
+  }
+
+  async function retry(): Promise<BookOpenResult> {
+    if (disposed || !failure.value) return 'ignored'
+    const run = failureRetry
+    dismissFailure()
+    if (!run) return 'ignored'
+    return run()
   }
 
   async function openBook(to: RouteLocationRaw, context: BookOpenContext = {}): Promise<BookOpenResult> {
     if (disposed) return 'ignored'
-    const { resolved, target } = targetOf(to)
+    const { target } = targetOf(to)
     if (!target || target.kind === 'other') return 'ignored'
-    if (!eligible(resolved, target)) return fallbackNavigate(to, resolved)
+    if (!eligible(target)) return 'ignored'
     // target is narrowed to a sheet target by eligible().
     const sheetTarget = target as Extract<typeof target, { kind: 'sheet' }>
     if (open.value && request.value && request.value.href === sheetTarget.href) return 'ignored'
+    dismissFailure()
 
     const token = ++operation
     const activation = activationContext()
     const origin = originContext()
     const id = idOf()
     phaseRef.value = component.value ? 'opening' : 'loading'
-    /** A close, route/tab change or layer/context change makes this pending activation stale before it opens or navigates. */
+    /** A close, route/tab change or layer/context change makes this pending activation stale before it opens. */
     const stale = () => {
       if (token !== operation || disposed) return true
       if (activationContext() === activation) return false
@@ -268,19 +271,25 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     } catch {
       if (stale()) return 'ignored'
       phaseRef.value = 'idle'
-      // Release the pending intent/row and show the normal Book page once; no retry loop.
-      return fallbackNavigate(to, resolved)
+      reportFailure(
+        { kind: 'chunk', key: sheetTarget.key, href: sheetTarget.href, ...(sheetTarget.withMember ? { withMember: sheetTarget.withMember } : {}) },
+        () => openBook(to, context),
+      )
+      return 'failed'
     }
     if (stale()) return 'ignored'
     // Conditions may have changed while the chunk loaded (account change invalidated the token above).
-    const stillEligible = eligible(resolved, target)
-    if (!stillEligible) {
+    if (!eligible(target)) {
       phaseRef.value = 'idle'
-      return fallbackNavigate(to, resolved)
+      return 'ignored'
     }
     if (!loaded) {
       phaseRef.value = 'idle'
-      return fallbackNavigate(to, resolved)
+      reportFailure(
+        { kind: 'chunk', key: sheetTarget.key, href: sheetTarget.href, ...(sheetTarget.withMember ? { withMember: sheetTarget.withMember } : {}) },
+        () => openBook(to, context),
+      )
+      return 'failed'
     }
     const captured = context.trigger ? takeBookSheetTrigger(context.trigger) : null
     const pagerContext: BookPagerContext | undefined = context.pager ?? captured?.pager
@@ -462,10 +471,14 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     request: shallowReadonly(request),
     open: readonly(open),
     phase: readonly(phaseRef),
+    failure: readonly(failure),
     canOpen,
     take,
     preload,
     openBook,
+    retry,
+    reportMissing,
+    dismissFailure,
     requestClose,
     markCloseReason,
     clearCloseReason,
@@ -481,16 +494,13 @@ export const BOOK_DETAIL_KEY: InjectionKey<BookDetailController> = Symbol('book-
 
 /**
  * Creates and provides the shell's Book detail controller (layouts/tabs.vue).
- * Reads the existing owner identity (`shelfOwnerId`) and the narrow rollout flag
- * (`bookSheet`), both from runtimeConfig.public; disposes on shell loss.
+ * Wires Nuxt's router, session and the `/book/<key>` route hand-off; disposes on shell loss.
  */
 export function provideBookDetail(): BookDetailController {
   const router = useRouter()
   const route = useRoute()
-  const config = useRuntimeConfig().public as { shelfOwnerId?: unknown; bookSheet?: unknown }
   const session = useSessionStore()
   const search = useSearchStore()
-  const presentation = useBookPresentation()
   const memberId = computed(() => session.member?.id ?? null)
   const originContext = () => bookSheetOriginContext(route.fullPath, search.isOpen, search)
   const activationContext = () => bookSheetOriginContext(route.fullPath, search.isOpen)
@@ -502,11 +512,7 @@ export function provideBookDetail(): BookDetailController {
     },
     currentPath: () => route.path,
     currentFullPath: () => route.fullPath,
-    navigate: (to) => router.push(to),
     memberId,
-    ownerId: () => config.shelfOwnerId,
-    rollout: () => config.bookSheet,
-    sheetEnabled: () => presentation.mode.value === 'sheet',
     originContext,
     activationContext,
     navigationPending: () => pendingNavigation !== null,
@@ -533,12 +539,64 @@ export function provideBookDetail(): BookDetailController {
     pendingNavigation = null
     controller.clearCloseReason('navigation')
   })
+
+  const pendingBookRoute = bookRoutePending()
+  let drainingBookRoute = false
+  /** A cold reload of an open Book layer replaced its entry with the origin; step back to the real origin entry so no duplicate stays. */
+  async function stepBackToOrigin(): Promise<void> {
+    await nextTick()
+    await new Promise<void>((resolve) => {
+      let done = false
+      let timer = 0
+      const finish = () => {
+        if (done) return
+        done = true
+        window.removeEventListener('popstate', onPop)
+        if (timer) window.clearTimeout(timer)
+        resolve()
+      }
+      const onPop = () => finish()
+      window.addEventListener('popstate', onPop)
+      timer = window.setTimeout(finish, 300)
+      try {
+        window.history.back()
+      } catch {
+        finish()
+      }
+    })
+    await nextTick()
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  }
+  async function drainBookRoute(): Promise<void> {
+    if (drainingBookRoute) return
+    drainingBookRoute = true
+    try {
+      while (pendingBookRoute.value.length) {
+        if (/^\/book(?:\/|$)/.test(route.path)) return
+        const next = shiftBookRoute()
+        if (!next) break
+        if (next.stepBack) await stepBackToOrigin()
+        if (next.kind === 'missing') controller.reportMissing(next.href)
+        else await controller.openBook(next.href, { origin: 'standard' })
+        await nextTick()
+      }
+    } finally {
+      drainingBookRoute = false
+    }
+    if (pendingBookRoute.value.length) void drainBookRoute()
+  }
+  watch(
+    () => pendingBookRoute.value.length,
+    () => void drainBookRoute(),
+    { immediate: true, flush: 'post' },
+  )
   watch(
     [() => route.fullPath, () => search.isOpen],
     () => {
       // A pending cold activation (lazy chunk still loading) belongs to the route and layer it started on.
       if (!controller.open.value) controller.requestClose('context')
       else controller.markCloseReason('context')
+      controller.dismissFailure()
     },
     { flush: 'sync' },
   )
@@ -600,6 +658,7 @@ export function provideBookDetail(): BookDetailController {
     stopNavigationMark()
     stopNavigationFailure()
     stopNavigationError()
+    clearBookRoutePending()
     controller.dispose()
   })
   return controller

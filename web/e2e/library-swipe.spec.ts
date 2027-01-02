@@ -105,7 +105,7 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     await firstRow.tap()
     await expect(page).toHaveURL(/\/book\//)
     await expect(page.getByTestId('book.title')).toBeVisible()
-    await page.getByTestId('book.back').click()
+    await page.getByTestId('book.sheet.close').click()
     await expect(page).toHaveURL(/\/library\/?$/)
     await expect(tab('want_to_read')).toHaveAttribute('aria-selected', 'true')
 

@@ -208,21 +208,24 @@ test('a system Back closes a reopened reader on its first press after a reload (
   await withEbook(page, entry)
   await openReader(page)
   const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
-  await expect.poll(layers).toBe(1)
+  // The Book sheet is one layer, the reader one above it.
+  await expect.poll(layers).toBe(2)
 
-  // Reload while the reader's layer entry is current: the stale marker is dropped before any layer opens.
+  // Reload while the reader's layer entry is current: the stale reader layer is dropped; the Book address reopens only its sheet.
   await page.reload()
   await expect(page.getByTestId('reader')).toHaveCount(0)
   await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
   await untilStill(page)
-  await expect.poll(layers).toBe(0)
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect.poll(layers).toBe(1)
 
   // Reopening pushes a clean layer entry; the first Back closes the reader rather than landing on an equal-level entry.
   await openReader(page)
-  await expect.poll(layers).toBe(1)
+  await expect.poll(layers).toBe(2)
   await page.goBack()
   await expect(page.getByTestId('reader')).toHaveCount(0)
   await expect(page.getByTestId('book.read')).toBeVisible()
   await untilStill(page)
-  await expect.poll(layers).toBe(0)
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect.poll(layers).toBe(1)
 })

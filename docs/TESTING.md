@@ -98,7 +98,7 @@ and her Books once she is a day old)
 and gives her a Book being read, two to read and one finished; later runs with the same `--out` reuse
 her (`member.json`). It signs in through the screens (the code comes out of Mailpit), then takes:
 `home`, `library`, `book` and `book-scrolled` (after a real swipe), `search-keyboard-scrolled` (Search
-tapped on the scrolled book page), `finish-keyboard` (the review field tapped), `search-keyboard`,
+tapped on the scrolled Book sheet), `finish-keyboard` (the review field tapped), `search-keyboard`,
 `search-no-keyboard` and `name-keyboard`. `--only home,search` takes a subset. Taps that should raise
 the keyboard are real ones (`adb shell input tap`, placed by a calibration tap the page measures);
 the rest goes through the DevTools protocol.
@@ -120,7 +120,7 @@ For the three-button run, switch the navigation mode, restart Chrome and run `--
 (and `buttons-pwa --standalone`) with `--only home,search`.
 
 **The system Back** (#62) has its own script, run after `smoke.ts` with the same `--out` (it signs
-nobody up and reuses `member.json`): one book page to another, Edit read and the back gesture, Cancel,
+nobody up and reuses `member.json`): the Book sheet over Home, another Book in the same sheet, Edit read and the back gesture, Cancel,
 the Delete question over the sheet, the search, the avatar's Profile — each step printing where the page
 is and what is open. `--real` taps with a finger (adb), `--gesture` swipes in from the left edge
 (without it, the Back key, as with three-button navigation):
@@ -136,7 +136,7 @@ with the Profile, closed on a tap elsewhere when the finger lifted, not as it la
 **The cover's flight** has its own script: a fresh member with four Books on Want to read, a
 real finger (adb) on a Library row, and every frame recorded through the DevTools screencast. Covers are
 a test card answered by the script at the size each request asks for (a row's 120 × 180, the book
-page's 600 × 900), the book page's after a delay standing for the network: `--network warm` (0 ms),
+page's 600 × 900), the Book sheet's after a delay standing for the network: `--network warm` (0 ms),
 `normal` (150 ms) or `slow` (1.5 s). It clears the origin's data and bypasses the service worker first,
 so builds can be swapped on one port. Run it against a static build: the dev server serves the motion
 tokens unminified, the build as `.25s` (docs/MOTION.md, Tokens), and only the build shows what a phone
@@ -149,9 +149,9 @@ pnpm tsx e2e/android/flight.ts --base http://localhost:3063 --out /tmp/libellus-
 It writes `<name>-<network>-strip.jpg` (up to ten frames from the tap, the part of the screen the cover
 flies through), `-hero.jpg` (the hero up close, from 250 ms after the tap on) and `-frames.json`.
 
-**The cover's flight back** (closing a Book page) has a script for Chromium on a phone-sized screen (412 × 915, 2.625×
+**The cover's flight back** (closing the Book sheet) has a script for Chromium on a phone-sized screen (412 × 915, 2.625×
 density, the CPU slowed 4×), no emulator needed: `--network warm` has the row's small image in, `cold` holds it back
-(`--delay`) so the row still shows its thumbhash at the close; `--close back|gesture` taps the page's Back or goes back
+(`--delay`) so the row still shows its thumbhash at the close; `--close back|gesture` taps the sheet's Close or goes back
 in history; `--theme light|dark`. It writes a strip of the screencast, the flight held still at seven moments
 (`-stills.jpg`), the row 700 ms after the tap (`-landed.png`) and every frame's numbers (`-frames.json`):
 
@@ -305,11 +305,11 @@ it to `offsetTop` 312, so the keyboard inset read 0 and the sheet's header went 
 ## iOS: the Simulator
 
 There is no iOS smoke script yet; the Simulator is driven by hand (or by an agent) as below. What to
-check, Safari tab and Home Screen app, light and dark: Home, the Library, a book page before and
+check, Safari tab and Home Screen app, light and dark: Home, the Library, a Book sheet before and
 after a swipe, the search palette and the Finish sheet's review field with the real keyboard up, the
 name sheet.
 
-- **Safari tab:** the header's avatar and a book page's back button `barTop` (8 pt) below the top of
+- **Safari tab:** the header's avatar and a Book sheet's back button `barTop` (8 pt) below the top of
   the page, which starts under the status bar, not touching it; the tab bar clear of Safari's
   floating bottom toolbar (the page ends above it; on iOS the tab bar keeps `max(inset − 13, 12)`);
   the search palette and a sheet standing on the keyboard, a sheet's header in view. Safari ignores
@@ -425,7 +425,7 @@ with Back three times is blocked by Chrome for the site, and then only a new ori
 brings it back), the emulator's own camera (`hw.camera.back=emulated`: a moving test scene, no barcode),
 Back closing the scanner; and finally the scanner's whole pipeline on a `getUserMedia` stood in for by a canvas
 stream showing the barcode: the real `<video>`, Chrome's real detector, the vibration tick and the lookup, ending
-on the book page. The emulator's camera cannot be pointed at a book (a `virtualscene` back camera could show a
+on the Book sheet. The emulator's camera cannot be pointed at a book (a `virtualscene` back camera could show a
 poster with a barcode; that needs the AVD changed and restarted).
 
 **iOS** (`e2e/ios/scan-harness.ts`, the Simulator's Safari): the Simulator has no camera. The harness serves
@@ -452,7 +452,7 @@ first load of that origin: use another origin (`localhost` or `127.0.0.1`) after
 Only Chromium counts layout shifts (the Layout Instability API; WebKit has none). The flows that watched
 them (`layout-shift.spec.ts`: a Library of 60 Books on a phone, 412 × 915, the CPU slowed 4×, the shifts nobody's
 input explains summed the way web-vitals does, each scenario under 0.05) were removed with the other layout flows
-("Which flows"): a change that moves the Library, the search palette or a Book page is looked at by hand with
+("Which flows"): a change that moves the Library, the search palette or a Book sheet is looked at by hand with
 the recipe below.
 
 The field has the final word. Cloudflare Web Analytics lists the element behind a page's CLS
@@ -588,10 +588,10 @@ End-to-end tests are worth their cost only for **critical paths**, and a flow ex
 4. what leaves the app: the public reading page, a Book card and the waitlist form;
 5. deleting the account;
 6. (when it lands) the social loop;
-7. a buddy read, the one flow `web/e2e/buddy-read.spec.ts` (`@full`): two members in two browsers, a message that arrives live, a Section that stays veiled until "Show anyway", a removed message. Buddy reads are for every member (no build flag, no switch), so the flows need nothing set up. It sets the read up through the RPCs; the entry points have their own flows in the same file, a Book that is not in her Library going through the setup sheet (the Book becomes Currently reading, the room exists) and the Book page's action in every state of the Book.
+7. a buddy read, the one flow `web/e2e/buddy-read.spec.ts` (`@full`): two members in two browsers, a message that arrives live, a Section that stays veiled until "Show anyway", a removed message. Buddy reads are for every member (no build flag, no switch), so the flows need nothing set up. It sets the read up through the RPCs; the entry points have their own flows in the same file, a Book that is not in her Library going through the setup sheet (the Book becomes Currently reading, the room exists) and the Book sheet's action in every state of the Book.
 7b. a buddy read's voice messages and its message gestures, the specs `web/e2e/buddy-voice-hold.spec.ts` (`@full`, Chromium with a fake microphone: hold and let go sends one message, slide up locks, slide left cancels, a tap, too short, Enter; the finger is the pointer events of a touch pointer, as the base's stories drive it), and a refused microphone under a hold; WebKit has no spec of its own for it: WebKit on the Linux runner has no `MediaRecorder` or media devices, so the base does not draw the microphone there), and the specs `web/e2e/buddy-voice.spec.ts` (`@full`, Chromium with a fake microphone: record, send, live arrival, nothing asked of the bucket until play, the signed URL, a reply, a like, a long press, the host's delete and the sweep, a blocked member, a veiled Section; a refused microphone and a send without a connection) and `web/e2e/buddy-gestures.spec.ts` (`@full`, WebKit with a touch screen: double tap, long press, right click, the React button, the six reactions, Reply, the swipe, on a text and on a voice message). The private voice notes of Notes have `web/e2e/notes-voice.spec.ts` (`@full`, Chromium with a fake microphone: the microphone only at Only me, record, the lock, nothing asked of `note-voice` until play, the friend sees nothing, the sheet cannot widen, delete and the sweep; hold and slide; an answer; a send without a connection; the accessibility scans) with `web/tests/notes-voice-db.test.ts` (the repository against the real Storage API) and `web/tests/notes-voice.test.ts` (the store and the shapes), and pgTAP `supabase/tests/notes_private_voice_test.sql`. They record nothing of the member's but a generated tone; the fixtures are `web/tests/fixtures/voice.m4a` and `voice.webm`. A member is made through the RPCs and the repository, the Edge Function's sweep runs from its own pure module against the real service role (`web/e2e/buddyVoice.ts`).
 8. progress on an earlier day, the two specs `web/e2e/progress-earlier-day.spec.ts` (the sheet) and `web/e2e/reading-log-edit.spec.ts` (the Reading log): a write path through four screens (the sheet, the log, Home's card, the Profile) and the outbox, whose result is read back from the database. They are flows because what they prove is the chain, not a rule (*Progress on an earlier day*, below).
-9. a Book opens at once and Home keeps its place, the specs `web/e2e/book-open.spec.ts` (WebKit) and `web/e2e/book-open-chromium.spec.ts` (the same flows, `web/e2e/bookOpenFlows.ts`, in Chromium), with Reduce Motion off (the cover's flight is what they watch; owner decision, after a Book opened from Home's *Next in your series* showed only its cover for the length of its read and Home was not where it was left): Home with four Books being read and five started series, scrolled 600 px; the page's own read held for 2 s; the hero (title, cover, series) is drawn within 500 ms of the tap, placeholders stand where the rest comes, the Book replaces them with the title, series line, facts and action where they were; Back flies the cover into its row with Home within 2 px of its place, also while the Book is still loading; the Currently reading card; Home's sections giving way for a moment after it is back; a Book opened cold; a Book nobody has. The rules (the preview cache, the place held) are `web/tests/book-preview.test.ts` and `web/tests/tab-places.test.ts`; the page while it loads is also scanned in `a11y.spec.ts`. About 35 seconds for both browsers, 14 tests. `pnpm exec playwright test e2e/book-open` runs them.
+9. a Book opens at once and Home keeps its place, the specs `web/e2e/book-open.spec.ts` (WebKit) and `web/e2e/book-open-chromium.spec.ts` (the same flows, `web/e2e/bookOpenFlows.ts`, in Chromium), with Reduce Motion off (the cover's flight is what they watch; owner decision, after a Book opened from Home's *Next in your series* showed only its cover for the length of its read and Home was not where it was left): Home with four Books being read and five started series, scrolled 600 px; the sheet's own read held for 2 s; the hero (title, cover, series) is drawn within 500 ms of the tap, placeholders stand where the rest comes, the Book replaces them with the title, series line, facts and action where they were; Back flies the cover into its row with Home within 2 px of its place, also while the Book is still loading; the Currently reading card; Home's sections giving way for a moment after it is back; a Book opened cold; a Book nobody has. The rules (the preview cache, the place held) are `web/tests/book-preview.test.ts` and `web/tests/tab-places.test.ts`; the sheet while it loads is also scanned in `a11y.spec.ts`. About 35 seconds for both browsers, 14 tests. `pnpm exec playwright test e2e/book-open` runs them.
 
 Everything else is tested where it is cheapest: rules in pgTAP (`supabase/tests/`), logic in Vitest
 (`web/tests/`: pure functions, and repositories against the local stack). Motion and visual polish are not tested

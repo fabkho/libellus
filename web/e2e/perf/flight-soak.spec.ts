@@ -328,7 +328,7 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
     await page.evaluate(() => (window as unknown as { __record(): void }).__record())
     const inFlightAtPop = traffic.inFlight
     if (process.env.FLIGHT_DEBUG) console.log(`round ${round} pop tap, in flight:\n${[...open].map(([r, t]) => `  ${Date.now() - t}ms ${r.method()} ${r.url().slice(0, 160)}`).join('\n')}`)
-    await page.getByTestId('book.back').tap()
+    await page.getByTestId('book.sheet.close').tap()
     await expect(page.getByTestId(FROM === 'home' ? 'home.title' : 'library.entry').first()).toBeVisible()
     await untilStill(page)
     await expect(page.locator('.flight-cover, .flight-held')).toHaveCount(0, { timeout: 10_000 })

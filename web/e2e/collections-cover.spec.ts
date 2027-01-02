@@ -211,6 +211,8 @@ test('covers: options row, crop, save, faces everywhere, reload, replace, remove
   await expect(page.getByTestId('picker')).toBeHidden()
 
   // Reload: the cover persists from the server/cache on the page and in the list.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, `/collections/${shelf.id}`)
   await expectFace(page, 'collection.cover', 'custom')
   await page.reload()
@@ -255,6 +257,8 @@ test('covers: options row, crop, save, faces everywhere, reload, replace, remove
   await expect(page.getByTestId('picker')).toBeHidden()
 
   // WebP is accepted too.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, `/collections/${shelf.id}`)
   await openCoverSheet(page)
   await pickFile(page, await imageFile('cover.webp', 'webp', '#3a8a4a'))

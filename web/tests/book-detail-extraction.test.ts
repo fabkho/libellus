@@ -19,31 +19,26 @@ const about = read('app/components/book/DetailAbout.vue')
 const content = read('app/composables/useBookDetailContent.ts')
 const row = read('app/components/together/BookRow.vue')
 
-describe('book page host', () => {
-  it('keeps the page meta, route parsing, document title, top bar and back fallback', () => {
-    expect(page).toContain("definePageMeta({ layout: 'tabs', screen: 'book', pushed: true, key: bookPageKey })")
-    expect(page).toMatch(/import \{ bookPageKey, followEdition \} from '~\/utils\/bookPageKey'/)
-    expect(page).toMatch(/import \{ WITH_PARAM \} from '~\/utils\/buddyPreselect'/)
-    expect(page).toContain('const routeKey = computed(() => String(route.params.key))')
-    expect(page).toContain('const withMember = computed(() => route.query[WITH_PARAM])')
-    expect(page).toMatch(/useHead\(\{ title: \(\) => \(title\.value \? `\$\{title\.value\} · \$\{t\('app\.name'\)\}` : t\('app\.name'\)\) \}\)/)
-    expect(squash(page)).toContain(squash('<UiTopBar :back-label="t(\'book.back\')" back-testid="book.back" @back="back">'))
-    expect(page).toContain('data-testid="book.options"')
-    expect(page).toContain('@click="body?.openOptions()"')
-    expect(page).toContain('if (window.history.state?.back) router.back()')
-    expect(page).toContain("else void navigateTo('/library')")
+describe('book route host', () => {
+  it('keeps only the minimal route host: no standalone page, top bar, back fallback or old body', () => {
+    expect(page).toContain("definePageMeta({ layout: false, screen: 'book' })")
+    expect(page).toContain('data-testid="book.routeHost"')
+    expect(page).not.toContain('bookPageKey')
+    expect(page).not.toContain('WITH_PARAM')
+    expect(page).not.toContain('<UiTopBar')
+    expect(page).not.toContain('book.back')
+    expect(page).not.toContain('book.options')
+    expect(page).not.toContain('BookDetailBody')
   })
 
-  it('renders the shared body with explicit key, preselection and framing, and owns address replacement', () => {
-    expect(page).toContain('<BookDetailBody')
-    expect(page).toContain('ref="body"')
-    expect(page).toContain(':page-key="routeKey"')
-    expect(page).toContain(':with-member="withMember"')
-    expect(page).toContain('frame="page"')
-    expect(page).toContain('@replace-key="replaceKey"')
-    expect(page).toContain('@title-change="title = $event"')
-    expect(page).toContain('@removed="back"')
-    expect(page).toMatch(/function replaceKey\(next: string\) \{\s*followEdition\(routeKey\.value, next\)\s*void router\.replace\(`\/book\/\$\{next\}`\)\s*\}/)
+  it('leaves direct/cold opens to the middleware host and the shell Book sheet', () => {
+    const middleware = read('app/middleware/book-route.global.ts')
+    expect(middleware).toContain('parseBookTarget')
+    expect(middleware).toContain('queueBookRoute')
+    expect(middleware).toContain('navigateTo(origin, { replace: true })')
+    expect(middleware).toContain("return false")
+    expect(page).not.toContain('BookDetailBody')
+    expect(page).not.toContain('DetailSheet')
   })
 
   it('has no copy of the detail content and no body route reader', () => {
@@ -62,7 +57,7 @@ describe('shared book detail body', () => {
   it('takes explicit props instead of the route, and declares its host contract', () => {
     expect(body).toMatch(/pageKey: string/)
     expect(body).toMatch(/withMember\?: unknown/)
-    expect(body).toMatch(/frame: 'sheet' \| 'page'/)
+    expect(body).not.toContain("frame: 'sheet' | 'page'")
     expect(body).toMatch(/scrollRoot\?: HTMLElement \| null/)
     expect(body).toContain('replaceKey: [key: string]')
     expect(body).toContain('removed: []')
@@ -107,7 +102,7 @@ describe('shared book detail body', () => {
     const at = (needle: string) => squash(body).indexOf(squash(needle))
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1)
     for (let i = 1; i < order.length; i++) expect(at(need(order[i])), order[i]).toBeGreaterThan(at(need(order[i - 1])))
-    expect(body).toContain('<UiAmbient')
+    expect(body).not.toContain('<UiAmbient')
     expect(body).toContain('data-testid="book.backSummary"')
     expect(body).toContain('<UiFlipCover')
     expect(body).toContain('ref="heroEl"')
@@ -150,7 +145,7 @@ describe('shared book detail content setup', () => {
   it('takes key/preselection inputs rather than reading the route, and creates no second store', () => {
     expect(content).toContain('pageKey: () => string')
     expect(content).toContain('withMember: () => unknown')
-    expect(content).toContain('frame: \'sheet\' | \'page\'')
+    expect(content).not.toContain('frame: \'sheet\' | \'page\'')
     expect(content).toContain('replaceKey: (key: string) => void')
     expect(code(content)).not.toMatch(/\buseRoute\(|\buseRouter\(|route\.query|route\.params/)
     expect(content).not.toContain('defineStore(')

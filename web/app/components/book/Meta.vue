@@ -4,23 +4,14 @@
 // unlabelled full-width Book links last. Nothing repeats the hero's facts; shows when it has anything.
 import { formatOf, type Book, type BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
-import { useLinkTemplatesStore } from '~/stores/linkTemplates'
 import { editionLine, firstPublishedYear } from '~/utils/publishedYear'
 
-const props = withDefaults(
-  defineProps<{
-    book: Book | BookSnapshot
-    entry?: LibraryEntry | null
-    /** Page keeps the quiet two-column grid; sheet draws the Cover light facts and external links. */
-    frame?: 'sheet' | 'page'
-  }>(),
-  { frame: 'page' },
-)
+const props = defineProps<{
+  book: Book | BookSnapshot
+  entry?: LibraryEntry | null
+}>()
 
 const { t } = useI18n()
-const templates = useLinkTemplatesStore()
-// After the page has rendered, so the block never holds the page up; the device's copy shows at once.
-if (!useBookPeek()) onMounted(() => void templates.load())
 
 /** The work's first publication, not this copy's printing: the year the hero used to carry (utils/publishedYear.ts). */
 const firstPublished = computed(() => firstPublishedYear(props.book))
@@ -50,17 +41,14 @@ const cells = computed<Cell[]>(() => {
   ].filter((cell): cell is Cell => cell !== null)
 })
 
-/** The store's links for this Book, filled; the page's last row exists when it has one. */
-const links = computed(() => templates.linksFor(props.book))
 /** The sheet always shows its two external leads (Links.vue draws Goodreads and Open Library even with no templates). */
-const hasLinks = computed(() => props.frame === 'sheet' || links.value.length > 0)
+const hasLinks = computed(() => true)
 </script>
 
 <template>
   <div
     v-if="cells.length || hasLinks"
-    class="grid grid-cols-2 gap-x-md gap-y-ms"
-    :class="frame === 'sheet' && 'sheet-meta'"
+    class="sheet-meta grid grid-cols-2 gap-x-md gap-y-ms"
     data-testid="book.thisEdition"
   >
     <div
@@ -81,10 +69,7 @@ const hasLinks = computed(() => props.frame === 'sheet' || links.value.length > 
       v-if="hasLinks"
       class="col-span-2 min-w-0"
     >
-      <BookLinks
-        :book="book"
-        :frame="frame"
-      />
+      <BookLinks :book="book" />
     </div>
   </div>
 </template>
