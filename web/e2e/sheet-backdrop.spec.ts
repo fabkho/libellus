@@ -59,7 +59,7 @@ test('the scrim covers the whole viewport and the status bar takes its colour wh
   expect(during).toHaveLength(before.length)
   during.forEach((colour, i) => expect(colour).not.toBe(before[i]))
 
-  await page.getByTestId('accountName.cancel').click()
+  await page.getByTestId('accountName.close').click()
   await expect(scrim).toHaveCount(0)
   expect(await tags()).toEqual(before)
 })

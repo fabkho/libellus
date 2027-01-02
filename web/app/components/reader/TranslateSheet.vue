@@ -60,6 +60,8 @@ watch([open, target, () => props.text], ([isOpen]) => isOpen && run(), { immedia
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('reader.translate.title')"
     testid="readerTranslate"
   >

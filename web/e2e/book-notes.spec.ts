@@ -359,7 +359,7 @@ test('Mo reports a public note, the owner removes it from the inbox and it reads
     await mo.getByTestId('notes.report.note').fill('It is an advertisement')
     await mo.getByTestId('notes.report.action').click()
     await expect(mo.getByTestId('notes.report.done')).toBeVisible()
-    await mo.getByTestId('notes.report.close').click()
+    await mo.getByTestId('notes.report.doneClose').click()
 
     // The owner's inbox: the report says the note's level and offers Remove note; removing needs a reason.
     const ownerPage = await ownerContext.newPage()

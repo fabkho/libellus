@@ -1019,6 +1019,8 @@ const roomOptions = computed(() => [
 
       <UiSheet
         v-model:open="controlsSheetOpen"
+        header-mode="fixed"
+        header-layout="title"
         :title="words.controls"
         testid="comic.controlsPanel"
       >
@@ -1184,6 +1186,8 @@ const roomOptions = computed(() => [
 
       <UiSheet
         v-model:open="jumpSheetOpen"
+        header-mode="fixed"
+        header-layout="title"
         :title="words.jump"
         testid="comic.jumpSheet"
       >

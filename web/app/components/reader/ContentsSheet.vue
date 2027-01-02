@@ -60,6 +60,8 @@ watch(open, async (isOpen) => {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('reader.contentsSheet.title')"
     testid="readerContents"
   >

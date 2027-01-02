@@ -172,7 +172,7 @@ async function showControls(page: Page) {
 async function closeComic(page: Page) {
   const panel = page.getByTestId('comic.controlsPanel')
   if (await panel.isVisible().catch(() => false)) {
-    const cancel = page.getByTestId('comic.controlsPanel.cancel')
+    const cancel = page.getByTestId('comic.controlsPanel.close')
     if (await cancel.isVisible().catch(() => false)) await cancel.click()
     await expect(panel).toBeHidden()
   }
@@ -185,7 +185,7 @@ async function closeComic(page: Page) {
 async function turnPage(page: Page, direction: 'next' | 'prev' = 'next') {
   const panel = page.getByTestId('comic.controlsPanel')
   if (await panel.isVisible().catch(() => false)) {
-    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await page.getByTestId('comic.controlsPanel.close').click()
     await expect(panel).toBeHidden()
   }
   await page.getByTestId('comic.reader').focus()
@@ -491,7 +491,7 @@ test('Contents, Search and Jump use their own surfaces, and Escape closes Search
   await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await expect(page.getByTestId('comic.jumpSheet')).toBeHidden()
   await expect(page.getByTestId('comic.contentsSheet.none')).toHaveText(en.comics.contents.none)
-  await page.getByTestId('comic.contentsSheet.cancel').click()
+  await page.getByTestId('comic.contentsSheet.close').click()
   await expect(page.getByTestId('comic.contentsSheet')).toBeHidden()
   await expect(page.getByTestId('comic.controls')).toBeVisible()
 
@@ -562,7 +562,7 @@ test('the PDF room defaults to pure black, switches through Aa swatches, persist
   await expect(room).toHaveAttribute('data-theme', 'sepia')
   await expect.poll(roomBg).not.toBe('rgb(0, 0, 0)')
   await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('sepia')
-  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await page.getByTestId('comic.controlsPanel.close').click()
   await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await closeComic(page)
   await page.reload()
@@ -579,7 +579,7 @@ test('the PDF room defaults to pure black, switches through Aa swatches, persist
   await expect(room).toHaveAttribute('data-room', 'light')
   await expect(room).toHaveAttribute('data-theme', 'light')
   await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('light')
-  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await page.getByTestId('comic.controlsPanel.close').click()
   await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await closeComic(page)
   await page.reload()

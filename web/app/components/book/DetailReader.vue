@@ -226,6 +226,8 @@ const approximateModel = computed({
   />
   <UiSheet
     v-model:open="approximateModel"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('bookEbook.approxTitle')"
     testid="book.approxResume"
   >

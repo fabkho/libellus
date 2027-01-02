@@ -621,7 +621,7 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await page.getByTestId('notesThread.reactionAction.report').click()
     await expect(page.getByTestId('notes.report')).toBeVisible()
     await expectAccessible(page, 'the report sheet')
-    await page.getByTestId('notes.report.cancel').click()
+    await page.getByTestId('notes.report.close').click()
     await page.getByTestId('notesThread.bubble').filter({ hasText: 'Only mine' }).click({ button: 'right' })
     await page.getByTestId('notesThread.reactionAction.visibility').click()
     await expect(page.getByTestId('notes.visibilitySheet')).toBeVisible()

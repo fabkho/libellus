@@ -50,6 +50,8 @@ async function hand(how: 'share' | 'copy') {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('sharing.book.title')"
     testid="shareBook"
   >

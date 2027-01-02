@@ -56,6 +56,8 @@ const action = computed(() => {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('ebooks.editionSheet.title')"
     testid="ebookEdition"
     :action="action"
