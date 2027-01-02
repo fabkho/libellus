@@ -7,6 +7,11 @@ import { test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { atLayer, expectAccessible, goto, recordedApple, signedIn, signedInAsOwner, untilStill } from './support'
 
+
+const need = <T>(value: T | null | undefined): T => {
+  if (value == null) throw new Error('expected a value')
+  return value
+}
 /**
  * The Book sheet is the only Book presentation for every signed-in member at every width.
  *
@@ -227,7 +232,7 @@ test('a failed lazy chunk shows a recoverable error with Retry and never navigat
   const entries = await seedLibrary(member.client, 1)
   await goto(page, '/library')
   await expect(page.getByTestId('library.entry')).toHaveCount(1)
-  const title = entries[0]!.book.title
+  const title = need(entries[0]).book.title
   const reads: string[] = []
   await page.route(`**/_nuxt/${chunk}`, (route) => {
     reads.push(route.request().url())
@@ -249,7 +254,7 @@ test('a failed lazy chunk shows a recoverable error with Retry and never navigat
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
   await expect(page.getByTestId('book.sheetError')).toHaveCount(0)
-  await expect(page).toHaveURL(new RegExp(`/book/${entries[0]!.book.id}$`))
+  await expect(page).toHaveURL(new RegExp(`/book/${need(entries[0]).book.id}$`))
   await page.getByTestId('book.sheet.close').click()
   await expect(page).toHaveURL(/\/library\/?$/)
 })
@@ -259,12 +264,12 @@ test('direct cold /book/<key> preserves ?with=, and invalid keys show a missing 
   await recordedApple(page)
   const member = await signedIn(page)
   const entries = await seedLibrary(member.client, 1)
-  const key = entries[0]!.book.id
+  const key = need(entries[0]).book.id
   const friend = '11111111-1111-4111-8111-111111111111'
   await page.goto(`/book/${key}?with=${friend}`)
   await expect(page.getByTestId('book.sheet')).toBeVisible({ timeout: 15_000 })
   await expect(page).toHaveURL(new RegExp(`/book/${key}\\?with=${friend}$`))
-  await expect(page.getByTestId('book.title')).toHaveText(entries[0]!.book.title)
+  await expect(page.getByTestId('book.title')).toHaveText(need(entries[0]).book.title)
   await expect(page.getByTestId('home.title')).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)

@@ -298,7 +298,7 @@ project (*Metrics → Web Analytics*); Pages then adds its beacon to every page.
 has none until it is switched on again. `docs/HOSTING.md` describes the instance's setup.
 
 **Ebook files** (#131) need nothing set up: members share EPUBs to the installed app, pick an
-ebook folder or add a file on a Book page, and the app copies each file into the browser's own
+ebook folder or add a file in the Book sheet, and the app copies each file into the browser's own
 storage on that device and links it to a Book there. **The files never leave the device**: nothing
 is uploaded to the Supabase project or anywhere else, nothing about them is stored on the server,
 and signing out deletes them from the device. The share target needs HTTPS and the installed app

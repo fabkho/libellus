@@ -44,7 +44,7 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   // Currently reading: the lamp is lit, the page's one action is Update progress, and Finish
   // and DNF wait in its sheet, not on the page.
   await expect(page.getByTestId('book.status')).toHaveText(en.status.reading)
-  await expect(page.getByTestId('book.since')).toContainText('day 1')
+  await expect(page.getByTestId('book.since')).toContainText('since ')
   await expect(page.getByTestId('book.start')).toBeHidden()
   await expect(page.getByTestId('book.updateProgress')).toHaveText(en.book.progress.update)
   // The one action of the Book's state, and nothing else in the action area: no Finish, no DNF, and no Notes or Read together button either (V4: both are

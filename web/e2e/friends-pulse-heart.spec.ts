@@ -161,6 +161,8 @@ test('feed heart: like, unlike, count, reload, accessible name, and the same rea
   await expect(page.getByTestId('book.readers.row.like.count')).toHaveText('1')
 
   // Unliking in the reader is the same read: the feed agrees after a reload.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/friends')
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
   await heart.click()
@@ -181,6 +183,8 @@ test('feed heart: like, unlike, count, reload, accessible name, and the same rea
   await expect(ownEntry.getByRole('button', { name: likeLabel('Anna', ownTitle) })).toHaveCount(0)
   await goto(page, `/book/${bookId}`)
   await expect(page.getByTestId('book.readers.row')).toHaveCount(1)
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, `/book/${ownBookId}`)
   await expect(page.getByTestId('book.readers.row')).toHaveCount(0)
   await expect(page.getByRole('button', { name: likeLabel('Anna', ownTitle) })).toHaveCount(0)
@@ -416,6 +420,8 @@ for (const width of [320, 360, 390]) {
     expect(must(reader.textRight)).toBeLessThanOrEqual(readerActions.left + 0.5)
 
     // Light and Dark: the idle glyph is the faint token and a liked one the accent token, on the same pill.
+    await page.getByTestId('book.sheet.close').click()
+    await expect(page.getByTestId('book.sheet')).toHaveCount(0)
     if (width === 390) {
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })

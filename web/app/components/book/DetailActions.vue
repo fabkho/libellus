@@ -268,12 +268,12 @@ function updateProgress() {
     aria-hidden="true"
     data-testid="book.actionsLoading"
   >
-    <span class="line caption-line mt-ms mb-md mx-auto w-1/3"><span
+    <span class="line caption-line mb-md mx-auto w-1/3"><span
       class="skeleton wave w-full"
       :style="{ '--wave': 0.4 }"
     /></span>
     <span
-      class="skeleton wave block h-(--size-button) w-full rounded-pill"
+      class="skeleton wave block h-(--size-row) w-full rounded-pill"
       :style="{ '--wave': 0.5 }"
     />
   </div>

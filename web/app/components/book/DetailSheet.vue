@@ -1068,6 +1068,8 @@ section.sheet[data-testid='book.sheet'] .book-sheet-measure {
 }
 .book-sheet-page .sheet-log h2.eyebrow {
   padding-inline-end: var(--size-touch);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .book-sheet-page .sheet-log > div:first-child {
   margin-bottom: var(--spacing-md);

@@ -255,20 +255,20 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
 - **Tab places**: each tab keeps its place, as iOS tabs do. Home, Library and Friends open where they were
   left (back and forward use the browser's saved place), and the tab already showing, tapped
   again, scrolls back to its top.
-- **Pushed screens** (the book page): in the tab layout with `pushed: true`, so the tab pages stay
+- **Pushed screens** (Profile, Settings, Notes and other subpages; the Book itself is the Book sheet): in the tab layout with `pushed: true`, so the tab pages stay
   alive underneath; no header, the page draws `UiTopBar` (back) over its cover's light
   (`UiAmbient`, `UiCover` `glow`). The tab bar and search stay, so search works from every page.
   The top bar is pinned under the safe area (centred on the column on a wide screen) and the
   page scrolls under its glass buttons: an installed app has no edge swipe back.
-- **The book page's action** (owner): one full-width pill per state, always where the eye left
+- **The Book sheet's action** (owner): one full-width pill per state, always where the eye left
   it: under the status line, or under the progress block while reading. The lit one is what the
   state asks for (*Add to Library*, *Start reading*, *Update progress* with the bookmark); with the
   ebook here *Read now* is lit and the other steps back, quiet, under it; a closed read's *Read
-  again* / *Start again* is quiet, since nothing is asked of it. Ending a read is not on the page:
+  again* / *Start again* is quiet, since nothing is asked of it. Ending a read is not on the sheet:
   *Finish* and, under it, *DNF* are two grouped rows at the foot of the Update progress sheet (the
   buttons quiet and one width, Finish lit at the last page). *Read as* is in the options sheet.
 - **Profile** (`pages/profile/index.vue`, issue #78; design round #78, direction D): the avatar in
-  every tab's header opens it, a pushed screen lit like a book page (the favourite cover of the
+  every tab's header opens it, a pushed screen lit like a Book sheet (the favourite cover of the
   year in view). B's hero (the initials in a `coverMd` ring, the name, "Reading here since …",
   the Library in one mono line), then A's year pills (All first, the default) over the four
   figures between hairlines, the books by month or by year as columns (the lit one in the lamp
@@ -311,7 +311,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   the author as the file says them, the file name in mono, why it waits in faint ink, and small
   buttons *Choose book* (quiet) / *Find book* / *Ignore* (plain). *Other copies* below it: another
   copy of a Book that has its ebook, the title in muted ink, *Replace* / *Keep current* (plain). Then
-  *Linked*: rows with the Book's own cover and title that open the book page; a copy the browser
+  *Linked*: rows with the Book's own cover and title that open the Book sheet; a copy the browser
   evicted says *Missing* in the error colour. A faint footer says files stay on the device. *Choose
   book* opens a sheet: the file (`UiBookLine`) over the candidate Books as rows with their covers and
   facts. The first frame is complete: the page draws from the device's snapshot of its rows and
@@ -326,7 +326,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   footnote, the action *Link*. A Book with an ebook already asks in a small sheet ("Men at Arms
   already has an ebook": the two file names in mono, *Replace with this file* secondary with its
   consequence under it, *Keep the current one* quiet).
-- **Ebooks on the book page and the cards** (#131): a Book with a linked file has one quiet caption
+- **Ebooks on the Book sheet and the cards** (#131): a Book with a linked file has one quiet caption
   under its action, the `ebook` icon and "Ebook · on this device" in faint ink ("Ebook · missing" in
   the error colour, with a faint hint under it); no button until the reader exists (phase 2). The
   options sheet's ebook row (*Add ebook*, *Replace ebook file*) is a native file input laid over the
@@ -424,7 +424,7 @@ Base components the design relies on (use them, do not restyle them):
   disabled, and reads "Offline" with the offline icon instead of its label. The other writes wait to sync (#93).
 - `UiSheet`: every bottom sheet (Add, Finish, Abandon, Manual book, Collection picker). The default (legacy) header has a text Cancel at the top left and the action at the right in the accent. Base components also offer the standard header (`header-mode="fixed"`): `header-layout="centered"` (the Book sheet pins it: compact glass, round ✕, centred title) or `header-layout="title"` (the Friends/action-sheet style, used with `header-mode="fixed"` by `MemberFollowsSheet`, `MemberSheet`, the Book action sheets (Add, Start, Finish, DNF, Manual, Genre, Edit read, Options, Progress, Change edition, Own edition, Readers, Ebook question), the Collections sheets (Name, Cover, Sort, Picker, Collection options), the batch-A Friends, Profile, Notes and Together sheets, and the Reader, Comics/PDF, Ebooks, Errors, Home menus, Room report, Series, Sharing, Shell and Notes-menu sheets; close-only sheets drop the Done action for the round ✕): transparent header, 24/27 left title wrapping anywhere, an optional sibling subtitle (never concatenated into the heading), and a round ✕ at the top right in a 44 px hit box; real saves/actions stay before it, while close-only Done buttons are dropped. Geometry is measured from an iOS 26 sheet (#62), with two deliberate departures:
 - `UiCover`: every cover, 2:3. No image or a broken one shows the Placeholder cover (cloth by title). `decorative` where
-  the title is written beside it, so nothing is read twice. `tilt` on the Book page's hero only (MOTION.md).
+  the title is written beside it, so nothing is read twice. `tilt` on the Book sheet's hero only (MOTION.md).
 - `UiIcon`: the shared base's set, Lucide icons through `@nuxt/icon`, bundled offline in the layer's client bundle
   (no request to the Iconify API). The base's own drawings remain only for the reader's line and margin steps
   (`leading0`–`leading3`, `margins0`–`margins3`). `ui.icons` in `app/app.config.ts` can still replace a name with an
@@ -432,7 +432,7 @@ Base components the design relies on (use them, do not restyle them):
 - `UiAvatar`: the member's initials in mono in a hairline ring; her photo (#156) drawn over them, the initials stay
   underneath so the circle never empties while the photo decodes.
 - `UiSeeAll`: section heads only, never list rows or the end card of a sideways row.
-- `UiPressLink`: every link into a book page. Touch-down preloads and emits `press`; a finger's tap navigates, since a
+- `UiPressLink`: every link into a Book (the Book sheet in the signed-in shell; public reading-page cards keep their own links). Touch-down preloads and emits `press`; a finger's tap navigates, since a
   touch-down may become a scroll.
 - `UiRatingInput`, `UiStars`: a Rating (D's finish sheet). Drag-to-quarter and tap-to-whole are the input's; a
   `slider` for the keyboard. Marked `data-no-swipe`, so a sheet never takes a drag across it.

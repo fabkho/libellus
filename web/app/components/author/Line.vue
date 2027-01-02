@@ -97,8 +97,10 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
 }
 .sheet-author-chevron {
   display: inline-flex;
+  align-items: center;
+  height: var(--text-body-large--line-height);
   margin-left: var(--spacing-xxs);
-  vertical-align: middle;
+  vertical-align: top;
   color: var(--color-ink-faint);
   text-decoration: none;
 }

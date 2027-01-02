@@ -158,7 +158,7 @@ function back() {
             class="pt-xl"
             :year="year"
             :books="shelfBooks"
-          :book-sheet="shelfBookSheet"
+            :book-sheet="shelfBookSheet"
           />
         </UiReveal>
 

@@ -726,7 +726,6 @@
   "book": {
     "title": "Buch",
     "outsideCatalogue": "Außerhalb des Katalogs",
-    "back": "Zurück",
     "previousBook": "Vorheriges Buch",
     "nextBook": "Nächstes Buch",
     "coverBack": "Rückseite zeigen",

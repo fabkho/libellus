@@ -4,8 +4,7 @@
  * her `member.json`). Not part of CI, and no Playwright flow covers it
  * any more: the system Back is checked here, on the device.
  *
- * From one book page to another inside the app, then on the second: Edit read and Back (the sheet closes, the page stays);
- * Edit read and Close; the Delete question over the sheet and Back twice; the search and Back; Back once more (the previous book: no entry was left behind).
+ * Cold `/book/` opens the Book sheet over Home; an in-app `/book/` address swaps the Book in the same sheet; then Edit read and Back (the Edit read sheet closes, the Book sheet stays); Edit read and Close; the Delete question over Edit read and Back twice (the confirm, then Edit read), then Back closes the Book sheet to Home; Search from the reopened Book sheet and Back; the avatar on Home (it opens the Profile) and Back.
  * Then the avatar on Home (it opens the Profile) and Back. Each step prints where the page is and what is open; a few take a screenshot of the whole screen.
  *
  *   pnpm tsx e2e/android/back.ts --base http://localhost:3065 --out /tmp/libellus-android --real --gesture
@@ -114,7 +113,7 @@ async function main() {
   }
 
   if (!args.menu) {
-    // The owner's case: one book page to another, Edit read on the second, Back.
+    // The owner's case: a cold `/book/` address opens the Book sheet over Home; an in-app Book address swaps the Book in the same sheet; Edit read over the sheet; Back.
     await page.goto(`${args.base}/book/${member.reading}`)
     await page.getByTestId('book.title').waitFor()
     await push(page, `/book/${member.finished}`)
@@ -123,13 +122,13 @@ async function main() {
     await tap('history.edit')
     await step('edit read open', '1-sheet')
     back()
-    await step('back: sheet closes, same book', '2-after-back')
-    // Close takes the sheet's entry off again.
+    await step('back: Edit read closes, Book sheet stays', '2-after-back')
+    // Close takes the Edit read sheet off again.
     await tap('history.edit')
     await step('edit read open again')
     await tap('editSession.close')
     await step('close')
-    // A dialog over the sheet: Back closes the dialog, then the sheet.
+    // A confirm over Edit read over the Book sheet: Back closes the confirm, then Edit read; the Book sheet stays.
     await tap('history.edit')
     await sleep(900)
     await tap('editSession.delete')
@@ -137,17 +136,18 @@ async function main() {
     back()
     await step('back: confirm closes')
     back()
-    await step('back: sheet closes')
-    // The search over the book page; the first Back puts the keyboard away, as on a phone.
+    await step('back: Edit read closes')
+    back()
+    await step('back: Book sheet closes to Home')
+    // Reopen the Book inside the app, then Search from the Book sheet: the Book closes and Search opens over Home; the first Back puts the keyboard away, as on a phone.
+    await push(page, `/book/${member.reading}`)
+    await page.getByTestId('book.title').waitFor()
     await tap('shell.tab.search')
     await sleep(600)
     adb('shell', 'input keyevent KEYCODE_BACK')
     await step('search open (keyboard down)', '4-search')
     back()
-    await step('back: search closes')
-    // Nothing left behind: one more Back is the previous book.
-    back()
-    await step('back: previous book', '5-previous-book')
+    await step('back: search closes to Home')
   }
 
   // The avatar on Home opens the Profile; Back is Home again.

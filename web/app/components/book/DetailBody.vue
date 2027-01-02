@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
     />
     <span
       v-else
-      class="line body-line mt-xs w-1/2"
+      class="line author-line mt-xs w-1/2"
       aria-hidden="true"
       data-testid="book.authorsLoading"
     ><span
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .author-space {
-  min-height: var(--text-body--line-height);
+  min-height: var(--text-body-large--line-height);
 }
 
 .placeholder {
@@ -647,6 +647,9 @@ onBeforeUnmount(() => {
 }
 .body-line {
   height: var(--text-body--line-height);
+}
+.author-line {
+  height: var(--text-body-large--line-height);
 }
 .caption-line {
   height: var(--text-caption--line-height);

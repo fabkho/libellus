@@ -162,7 +162,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   when that one is gone; none on screen: it fades with the page). The year page's Back, a link or a redirect
   to her page have no avatar to fly and navigate as before. Nothing with Reduce Motion, on a Back the browser
   animates itself, or without the API.
-- **Push to an author** (#167). Tapping an author (the Book page's author line, a list row's author)
+- **Push to an author** (#167). Tapping an author (the Book sheet's author line, a list row's author)
   moves the page as the push to the Profile does, without a ring and with its wave held still the
   same way: the author's page fades in as the
   page left fades out and rises `md` into place over `standard`; the tab bar stands and the round back
@@ -185,7 +185,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   first frame. No space is reserved for them: a Book without a series or a rating would carry a gap
   of that height (`BookGenres` reserves a row only for a Library Book, whose chips are almost
   always on the device).
-- **Hero cover** (A11, prototype in `docs/prototypes/`). The Book page's hero cover turns to the
+- **Hero cover** (A11, prototype in `docs/prototypes/`). The Book sheet's hero cover turns to the
   finger: the touched side comes up towards it, at most 8° at the cover's edge, in perspective. The
   lean comes in over `instant` (the Press duration) on the `standard` curve, then follows the finger
   frame by frame; let go, it comes back flat over `standard` (a Web Animation), and a new press
@@ -204,7 +204,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   hand-over, a View Transition) or while the sheet is hidden for a copy flying in its place. Whatever
   measures the hero next calls `stillCovers()` first: Back (`leaving`, before `heroBoxOf()` and
   `coverCopy()`; `heroBoxOf` takes out only the page's rise, so a lean would move the box the copy
-  starts from), a push from the book page, Read now and its return, Change edition. The lean is put
+  starts from), a push from the Book sheet, Read now and its return, Change edition. The lean is put
   back at once, with no animation, and the flight measures the cover's own box. **Cost.** One
   `transform` write per frame (batched in `requestAnimationFrame`), the cover's box read once at the
   press, `will-change: transform` on the sheet from the press until it is flat again and not
@@ -305,9 +305,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   opening tap (iOS raises the keyboard only for a `focus()` inside the member's gesture, and no
   iPhone has shown it raised from a deferred one yet), everywhere else after the rise. Flipping
   `ios` to true defers on iPhone too, once a device check shows the keyboard still comes up.
-- **A sheet comes back.** A sheet that leads to a Book page (Home's *Read in 2026*, the Profile's and a
+- **A sheet comes back.** A sheet that leads to a Book sheet (Home's *Read in 2026*, the Profile's and a
   year in review's rows of Books) is open again when the member returns from that Book by Back (the
-  system's or the page's own), and it comes back as if it had simply stayed open under the Book page:
+  system's or the page's own), and it comes back as if it had simply stayed open under the Book sheet:
   at its resting place, with its scrim full, its list scrolled where it was, and none of the sheet's
   own motion — nothing rises, the scrim does not fade in, and it is there from the page's first frame
   (`restore` on `UiSheet`, which turns its enter transitions off for that one opening; the page keeps
@@ -366,7 +366,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   top and cover-light surface, 16 px lower, dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond
   an end. A 390 px phone shows 12 px of each neighbour at the viewport edge; on 513–767 px the visible side
   margin grows with the centred sheet inset (about 106 px at 700 px, up to ~140 px at 767 px) while the
-  cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The larger cover frame
+  cards keep their 4 px gap (every width opens the Book sheet with its peeks; no 48rem page fallback). The larger cover frame
   narrows to fit tall artwork without cropping, both on the active Book and on its peeks. Wider art keeps
   the standard frame width. The incoming peek's measured cover ratio carries into the committed body; its
   painted peek artwork and glow are retained over the new hero until UiCover accepts and decodes its own
@@ -409,7 +409,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   rest shape over 315 ms (midway between `standard` and `sheet`). The cover and content grow together
   around the jacket, blending from the list copy to the live hero before the glass chrome fades in.
   Scrolling or swiping can take over immediately. Covers carry an explicit identity for the return:
-  `data-book-cover-key` (their Book page key, on `BookLink` anchors and `UiBookCover`, optional `bookKey`)
+  `data-book-cover-key` (their Book sheet key, on `BookLink` anchors and `UiBookCover`, optional `bookKey`)
   and a per-rendered-instance `data-book-flight-id` (`UiBookCover`'s frame); `data-cover` is unchanged, and
   snapshot, handoff, edition-copy, flight-copy and held copies scrub both identifiers so only live page
   covers count. Closing reverses to the active Book's visible origin cover or falls back to the base sheet
@@ -434,10 +434,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   and a cancelled or failed navigation clears its marked reason for the next ordinary close. With no valid target (a leaf reason, a missing cover, or the captured node still connected
   but hidden) the close falls back immediately to that leaf leave and leaves no flight layer,
   `data-book-sheet-hidden`, clip-path, will-change or handoff residue. Reduce Motion and restored sheets
-  skip the growth; Regal's measured 3D shelf flight (its 140 ms / 6 px fade fallback unchanged) and the
-  standalone Book page's `BookFlight` are unchanged; cold bodies keep the tap cover sheet and its measured
-  ratio until the hero's own cover is accepted and decoded.
-- **Reveal.** Something that was not there until it had something to say (the book page's figures,
+  skip the growth; Regal's measured 3D shelf flight (its 140 ms / 6 px fade fallback unchanged) keeps its
+  own motion; cold bodies keep the tap cover sheet and its measured ratio until the hero's own cover is
+  accepted and decoded.
+- **Reveal.** Something that was not there until it had something to say (the Book sheet's figures,
   chart and reading log before any progress was tracked, `UiReveal`) opens its room and fades in over
   `standard`, so what sits under it glides down instead of jumping; it closes over `exit`. Clipped only
   while it moves. With Reduce Motion a short fade over `quick`, no travel. The room carries
@@ -445,7 +445,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   Home's small import offer (one to three entries, `HomeImportOffer`) is one: it stands in the first frame when the
   device's Library says so (no opening, nothing moves when the lists arrive) and closes like a Reveal when
   the × is tapped, or when the one question about an import on another device says yes.
-  The Book page's sections below About (`BookSection`: More from the author, Similar books next) are
+  The Book sheet's sections below About (`BookSection`: More from the author, Similar books next) are
   one too, whole (heading and content) in one room: nothing is reserved for them and they have no
   placeholders, because they sit at the page's foot and start their data only when they near the
   viewport (one IntersectionObserver on the section's root); they open when the data is in and are
@@ -481,7 +481,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   reports it only at the end (WebKit bug 265578), and the palette follows after.
 - **Push to a book.** Tapping a book wherever it shows its cover — Home's reading card (its cover or
   its title) and Want to read, a Library row or card, a search result, a Collection's row — flies that
-  cover from where it is on screen into the book page's hero over `standard`. The book page fades in
+  cover from where it is on screen into the Book sheet's hero over `standard`. The Book sheet fades in
   as the page left fades out (one's opacity the other's complement, so the two never both read at
   full strength), and its content from the hero down rises `md` into place; its pinned top bar and
   its light (the ambient glow, the cover's own halo) only fade in, they do not fly. The cover in the
@@ -505,7 +505,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   it back into its row with the page as it was (scroll included); a card opened from a link has no page
   behind it and goes to the page without a flight. Both pages sit in the `reading` layout, which holds
   the flight's two layers, so they stay installed while one page replaces the other. The hero is marked
-  `data-flight="hero"` (the book page's too), the page `data-flight="page"`.
+  `data-flight="hero"` (the Book sheet's too), the page `data-flight="page"`.
 
   The hand-off is the same on every device, however slow: from the tap until the flight starts, a
   still copy of the page being left stands in for the live page, so the frame in which the router
@@ -514,19 +514,19 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   show the cover half way there — on `standard` the first 50 ms are half the travel).
 
   Back — the back button or the browser's — plays it the other way over `exit` (on the `standard`
-  curve, landing softly): the hero flies back into its row, the book page fades out and sinks `md`,
+  curve, landing softly): the hero flies back into its row, the Book sheet fades out and sinks `md`,
   and the list fades in exactly where it was (same scroll, same tab place: the flight never moves
   the page). The cover is as sharp on the way back as on the way out: the hero's own image flies the
   whole way, never cross-faded with the row's small one (blown up on the way it would be a blur), and
   it hands over to the row only once landed on it: it stays there, in the row's sheet, until the
-  row's own image is decoded and showing (the row was off the document while the book page was open, so a
+  row's own image is decoded and showing (the row was off the document while the Book sheet was open, so a
   browser may have dropped what it had decoded; a row opened before its image came has only its
   thumbhash), then fades out over `quick` at the same size. A cover that left without the hero's
   image on screen flies the row's, which goes to its thumbhash while the cover is larger than it
   holds sharply, as on the way out. Only into the page it came from, and only if its row is on screen: a row scrolled away,
   a book opened from search (the palette is gone), or a list still loading → the cover leaves with
   its page in a cross-fade. A Back the browser animates itself (iOS Safari's edge swipe) gets no
-  flight on top of its own. Tabs and links from the book page are new places: no flight.
+  flight on top of its own. Tabs and links from the Book sheet are new places: no flight.
 
   Interruptible like the search morph: Back tapped while the cover is still flying in turns it
   around from the point on screen, and the same book tapped again while it flies back sends it in
@@ -637,7 +637,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   colour and its title is printed on before it scrolls in (a view height ahead, further ahead in a
   fling), so a Spine is never seen changing; the low-power and Reduce Motion rules are Regal's Stack
   rules, unchanged (on-demand frames on phones, no intro or shuffle with Reduce Motion).
-- **Change edition.** The book page stays the same page (and where it was scrolled) when its entry
+- **Change edition.** The Book sheet stays the same page (and where it was scrolled) when its entry
   changes to another edition: the old cover, title, author and facts (and what the Book is about)
   lie over the new ones, and once the Change edition sheet has fallen away and the new cover's
   image is decoded (at most twice `sheet`, then the new cover shows what it has and fades its image
@@ -654,7 +654,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   screen holds still until the sheet has fallen away (`useSettled`), then the card or row that
   leaves fades over `exit` while its room closes over `standard`, so the ones after it slide up and
   the page shortens as smoothly; one that arrives opens its room and fades in over `standard`
-  (`UiListMotion`). A change made on another screen (a Start on the book page) plays when the list
+  (`UiListMotion`). A change made on another screen (a Start on the Book sheet) plays when the list
   is back on screen. Interruptible: an item reverses from the height it has. A list never moves
   items it measured off the page (a kept-alive tab in the background re-rendering): coming back to a
   tab shows its list in place (checked by eye; no flow).
@@ -833,7 +833,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the first five results rise `sm` and fade in over `standard`, 50 ms apart. With Reduce Motion
   the book rests half fanned, the hairline is not drawn and the height just changes.
 - **Caret.** The lamp caret in the code input blinks in steps over `caret`, like a text caret.
-- **Reader** (#131 phase 2, `components/reader/`). *Read now* flies the book page's cover to where
+- **Reader** (#131 phase 2, `components/reader/`). *Read now* flies the Book sheet's cover to where
   the book's own first page will be (a copy in a fixed layer, `transform` and `clip-path` only,
   `utils/readerFlight.ts`), the room fades to the reader's own over `standard` beneath it, and the
   copy hands off to the page; Back flies it home the same way. The printed page turns with a short
@@ -900,8 +900,8 @@ row's sheet, as `hold` does into the hero, until the row's image is decoded (`de
 and then fades it out over `quick`. Back-to-front keyframes keep their `offset`s turned round
 (`oriented`), or `animate` throws.
 
-Each part — the cover's travel, the book page, the list — is a channel whose value says how far
-towards the book page it shows. All of them are Web Animations (`fill: both`) cancelled once landed;
+Each part — the cover's travel, the Book sheet, the list — is a channel whose value says how far
+towards the Book sheet it shows. All of them are Web Animations (`fill: both`) cancelled once landed;
 an interruption reads each channel's value off the screen (`getComputedTiming().progress`) and starts
 the new direction's animation at the time its curve shows the same value (`startAt`, built on
 `timeAt` in the UI base's `utils/motion.ts`), exactly as the search morph turns around.
@@ -953,7 +953,7 @@ running), 5 runs of 30 round-trips each, every value the median over the runs an
 **The flight itself does not wear.** On a local stack (Home with 3 being read, 8 wanted and 12–40 finished
 Books; the Library with 51), rounds 2–11 against the last ten, in Chromium ÷4: tap to first frame
 48 ms [48–64] → 48.5 [48–56], push 300 ms, Back 250 ms both times, 0–4 frames dropped in ten flights
-both times, no long frame after round 1 (which loads the Book page's code), 0 elements left behind in
+both times, no long frame after round 1 (which loads the Book sheet's code), 0 elements left behind in
 any of the 150 rounds, `getAnimations()` 0 at rest, the document's elements constant (347; the
 Library's 309), all DOM nodes constant (886), listeners constant (215), the heap 10 → 11 MB (0.06 MB a
 round, the Book store's pages). WebKit: tap to first frame 58.5 ms → 58, push 273.5 → 273.5, Back 225 →
@@ -965,7 +965,7 @@ with it), so scoping it is not an experiment to run.
 (`onActivated`), so every Back into Home started a read of all three lists, whether or not the last one
 had come back. With 400 finished Books (the finished list ≈ 800 kB) over a phone's connection (300 ms
 round trip, 1.6 Mbit/s, `FLIGHT_NET=slow FLIGHT_FINISHED=400`) a read takes longer than a round-trip,
-so they piled up, shared the bandwidth with the Book page's own reads, and the Book page's reads sent as
+so they piled up, shared the bandwidth with the Book sheet's own reads, and the Book sheet's reads sent as
 `POST` (`rpc/book_authors_of`, `book_genres`, `book_series_info`, `my_people`, `feed`, …) were cut off
 at 8 s (`WRITE_TIMEOUT_MS`, data/network.ts), which counts the device offline until the probe answers:
 for 7–8 rounds the app asked the stack nothing, then the pile drained and it recovered. The fix
@@ -981,7 +981,7 @@ for 7–8 rounds the app asked the stack nothing, then the pile drained and it r
 | long animation frames, ms in all rounds | 72–78 | 67–129 |
 
 The pile never cost the flight a frame in Chromium ÷4 (an 800 kB answer parses in well under a long
-frame there): what it costs is the Book page's content and the app's writes, which a member sees as
+frame there): what it costs is the Book sheet's content and the app's writes, which a member sees as
 the app going wrong for a while. Not run, as there was a growing quantity to fix and the flight's
 frames do not degrade: `content-visibility` on long lists and deferring heavy sections until the flight
 has landed. Neither has a measurement behind it yet.
@@ -995,7 +995,7 @@ LoAF rows of Profile → Account → Errors (docs/OPERATIONS.md, Stutters), and 
 `Window.requestAnimationFrame` with that chunk is the flight's bookkeeping between frames (`track`,
 `land`, `keep`); a script from a store's or a
 page's chunk with `TimerHandler` or a promise is work that landed on the flight. Rows that come in
-bursts on one member after many Book pages, from the stores' chunks, are what this section describes.
+bursts on one member after many Book sheets, from the stores' chunks, are what this section describes.
 
 ### What can go wrong, and what the flight does instead
 
@@ -1015,7 +1015,7 @@ flows"); the flight's geometry is `tests/flight.test.ts`.
 | Back mid-flight, or the same Book again while it flies back | Until the turned-around flight started, the router's new page showed at the strength the other page had, with its own cover beside the one in the air (a frame or two of flicker) | The turn-around poses like any departure: the copy of the page being left at the strength the screen showed it, the live page hidden, until the new flight takes over |
 | The new page is slow to draw (its code still loading) | The new page bare before the flight | The pose holds the screen as it was, up to 1 s |
 | The hero's large image is not in yet | The row's small image blown up to the hero's size | The row's image fades to the thumbhash before it is blown up; the large one fades in when decoded (`sharpen`, `fadeSoft`) |
-| The row's image was dropped while the book page was open | A blur or the thumbhash on the row for a moment after Back | The copy stays on the row until the row's image is decoded (`handOff`) |
+| The row's image was dropped while the Book sheet was open | A blur or the thumbhash on the row for a moment after Back | The copy stays on the row until the row's image is decoded (`handOff`) |
 | Back (or Read now) while a finger holds the hero cover leaning, or while it comes back flat | The copy would start from the leaned box (`heroBoxOf` takes out only the rise) and jump onto the flat one | The lean is put back at once before anything is measured (`stillCovers`); a press while anything moves does nothing (Hero cover) |
 | iOS Safari's edge swipe, Reduce Motion, a book opened from search, a row scrolled away | — | No flight: the browser's own motion, a cross-fade, or the cover leaves with its page |
 
@@ -1026,7 +1026,7 @@ flows"); the flight's geometry is `tests/flight.test.ts`.
 place and the caret stops blinking. Nothing depends on an animation finishing. The search morph
 is one exception, as iOS does it: nothing travels or grows, the palette and the veil
 cross-fade over the tab bar in place over `standard` (Web Animations, which the CSS rule does
-not touch). The push to a book is another: no cover flies and nothing rises, the book page and the
+not touch). The push to a book is another: no cover flies and nothing rises, the Book sheet and the
 page left cross-fade in place over `standard`, both ways. Change edition is the third: the old
 edition's hero cross-fades into the new one over `standard`, and the content below takes its new
 place at once. The tab bar away does not hide at all: a bar that pops in and out in place

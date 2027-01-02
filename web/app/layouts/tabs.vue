@@ -16,6 +16,7 @@ import { notificationsAllowed } from '~/utils/notificationsFlag'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 import { provideBookDetail } from '~/composables/useBookDetail'
 import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { keepPlace, type HeldPage } from '~/utils/tabPlaces'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -74,6 +75,47 @@ onBeforeUnmount(cancelBarMinimizeFrame)
 const searchSurface = useTemplateRef<InstanceType<typeof SearchSurface>>('searchSurface')
 const deferSearchBack = shallowRef(false)
 const router = useRouter()
+
+/** The page under a Book sheet keeps its scroll place when the sheet leaves (rows may give way while it closes). */
+let sheetOriginPlace: number | null = null
+let releaseSheetPlace: (() => void) | null = null
+function releaseSheetScrollHold(): void {
+  releaseSheetPlace?.()
+  releaseSheetPlace = null
+}
+watch(bookSheetOpen, (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    releaseSheetScrollHold()
+    if (sheetOriginPlace === null) sheetOriginPlace = Math.max(0, window.scrollY)
+    return
+  }
+  if (sheetOriginPlace === null) return
+  const place = { left: 0, top: sheetOriginPlace }
+  sheetOriginPlace = null
+  releaseSheetScrollHold()
+  const page: HeldPage = {
+    top: () => window.scrollY,
+    scrollTo: (top) => window.scrollTo({ left: 0, top, behavior: 'instant' }),
+    maxTop: () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    onResize(changed) {
+      const observer = new ResizeObserver(() => changed())
+      observer.observe(document.body)
+      return () => observer.disconnect()
+    },
+    onMember(took) {
+      const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+      for (const event of events) window.addEventListener(event, took, { capture: true, passive: true })
+      return () => {
+        for (const event of events) window.removeEventListener(event, took, { capture: true })
+      }
+    },
+  }
+  releaseSheetPlace = keepPlace(place, page)
+  if (page.top() < place.top - 2 && place.top <= page.maxTop()) page.scrollTo(place.top)
+})
+watch(() => route.fullPath, releaseSheetScrollHold)
+onBeforeUnmount(releaseSheetScrollHold)
 let pendingTab: string | null = null
 function leaveBookForTab(tab: string) {
   if (!bookSheetOpen.value) return

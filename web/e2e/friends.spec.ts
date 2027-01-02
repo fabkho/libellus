@@ -147,6 +147,8 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(readers.getByTestId('book.readers.row')).toContainText('Ida')
     await expect(readers.getByTestId('book.readers.row.state')).toHaveText(en.book.readers.finished)
     await expect(readers.getByTestId('member.finishedReview')).toHaveText('A house of tides and statues.')
+    await anna.getByTestId('book.sheet.close').click()
+    await expect(anna.getByTestId('book.sheet')).toHaveCount(0)
 
     // Ida's Home: one quiet row says who liked her review, and its sheet names Anna.
     await goto(ida, '/')
@@ -228,6 +230,8 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(hide).toHaveAttribute('aria-checked', 'true')
     await ida.keyboard.press('Escape')
     await expect(ida.getByTestId('bookOptions')).toBeHidden()
+    await ida.getByTestId('book.sheet.close').click()
+    await expect(ida.getByTestId('book.sheet')).toHaveCount(0)
 
     // Gone from Anna's feed, her Home and Ida's page.
     await goto(anna, '/friends')

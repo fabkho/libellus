@@ -57,6 +57,8 @@ test('a Book whose work predates its edition shows the work’s year, and which 
   // G1: a work dated after its own edition is a wrong link, so the block keeps the edition's year, and the edition's cell
   // says the publisher alone rather than the same number twice.
   await sql('update public.works set first_year = $2 where title = $1', [`${title} (the work)`, EDITION_YEAR + 10])
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, `/book/${bookId}`)
   await expect(page.getByTestId('book.firstPublished')).toHaveText(String(EDITION_YEAR))
   await expect(page.getByTestId('book.thisEditionCell')).toHaveText('Penguin')

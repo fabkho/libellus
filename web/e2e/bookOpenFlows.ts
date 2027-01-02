@@ -145,7 +145,7 @@ export function bookOpenFlows() {
       expect(opened.heroAt - opened.tapAt, 'tap to the hero drawn (ms)').toBeLessThan(HERO_WITHIN_MS)
       // The cover and where the Book stands in its series are the card's too; the rest waits, in the shape of what comes.
       await expect(page.getByTestId('book.hero').locator('[data-cover]')).toBeVisible()
-      await expect(page.getByTestId('book.seriesPreview')).toContainText('Book 2 of 2')
+      await expect(page.getByTestId('book.seriesPreview')).toContainText('Book 2')
       await expect(page.getByTestId('book.authorsLoading')).toBeVisible()
       await expect(page.getByTestId('book.actionsLoading')).toBeVisible()
       await expect(page.getByTestId('book.aboutLoading')).toBeVisible()

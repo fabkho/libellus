@@ -32,8 +32,8 @@ function resolveTarget(to: unknown) {
 
 function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
   const memberId = overrides.memberId ?? ref<string | null>(OWNER)
-  let current = '/profile'
-  let currentFull = '/profile'
+  const current = '/profile'
+  const currentFull = '/profile'
   const restored: BookOpen[] = []
   let sequence = 0
   const load = overrides.load ?? vi.fn(async () => ({}) as unknown as Component)

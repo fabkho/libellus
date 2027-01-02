@@ -305,6 +305,8 @@ test('with Everyone paused the menu has two choices, a public note counts as Fri
     await ida.keyboard.press('Escape')
     await goto(mo, `/book/${bookId}`)
     await expect(mo.getByTestId('book.notes.public')).toBeVisible()
+    await mo.getByTestId('book.sheet.close').click()
+    await expect(mo.getByTestId('book.sheet')).toHaveCount(0)
 
     // The owner's switch goes off (the service role): Everyone leaves the control; her public note keeps its level but reads as a friends' note.
     await switchOn(false)
@@ -587,6 +589,8 @@ test('the Notes page and a chapter pass axe in the dark room, and in German at 3
     await goto(ida, `/book/${bookId}`)
     await expect(ida.getByTestId('book.notes.section')).toBeVisible()
     await expectAccessible(ida, 'the Book page with its Notes section')
+    await ida.getByTestId('book.sheet.close').click()
+    await expect(ida.getByTestId('book.sheet')).toHaveCount(0)
     await goto(ida, `/notes/${bookId}`)
     await expect(ida.getByTestId('notes.chapter.row')).toHaveCount(44)
     await expectAccessible(ida, 'the Notes page')

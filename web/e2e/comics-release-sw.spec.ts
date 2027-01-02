@@ -57,6 +57,8 @@ async function activated(page: Page) {
 
 /** Let Home put the Library on the device (so an offline reload has it), then reopen the Book online. */
 async function primeForOffline(page: Page, entry: { book: { id: string; title: string } }) {
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await goto(page, '/')
   await expect(page.getByTestId('home.entryTitle')).toContainText(entry.book.title)
   await openBook(page, entry as never)

@@ -28,12 +28,22 @@ const online = onlineRef.value
 const asksCatalogue = !!id && online && props.book?.source !== 'manual'
 const liveSeries = computed(() => (id ? series.ofBook(id) : undefined))
 const liveGenres = computed(() => (id ? genres.lookup(id) : undefined))
-const sheetSeries = computed(() => !!props.preview?.series || !!liveSeries.value?.series.length)
+// Once the row carried a series, keep its slot while the Book's own series is read: the line stays in its place.
+const seriesSeen = ref(!!props.preview?.series || !!liveSeries.value?.series.length)
+watch(
+  [() => props.preview?.series, liveSeries],
+  () => {
+    if (props.preview?.series || liveSeries.value?.series.length) seriesSeen.value = true
+  },
+  { immediate: true },
+)
+const sheetSeries = computed(() => seriesSeen.value)
 const sheetGenres = computed(() => !!props.entry || (liveGenres.value ? liveGenres.value.length > 0 : asksCatalogue))
 const sheetRating = computed(() =>
   props.book
     ? showsRating(goodreads.rating(props.book)) || (onlineRef.value && !goodreads.checked(props.book))
-    : onlineRef.value && !!(id || props.preview?.series || props.preview?.authors.length || address?.kind === 'isbn'),
+    // A Book outside her Library shows the rating chip only when it has one: no speculative slot while it loads.
+    : false,
 )
 </script>
 
