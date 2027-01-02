@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.88.0](https://github.com/fabkho/libellus/compare/v1.87.0...v1.88.0) (2027-01-02)
+
+
+### Features
+
+* **Library refinement:** the Status tabs are now left-spaced and stay pinned while scrolling, with one quiet inline-sliders Filter & sort button at the right (active ink + count when filters/sort differ). Filter and Sort now live in one Friends-style sheet with Sort-by pills, a sticky summary and a pinned Apply footer (close discards); active filter chips animate underneath. Currently reading cards are compact to match Home's height, and the old “x books” row is gone.
+* **Sheets unified:** all bottom sheets now share the same opinionated card structure as the Following/Followers sheet — left title at the top, an optional subtitle, a round ✕ at the top right, and real Save/Apply/Add actions kept as text buttons before the ✕. Close-only Done/Cancel buttons were removed, the buddy-read wizard keeps its Back step button, nested sheets close correctly (Escape closes only the top sheet and focus returns), and the Book sheet keeps its special glass header. Existing sheet behaviors, offline/error handling and app-specific copy stay intact.
+
 ## [1.87.0](https://github.com/fabkho/libellus/compare/v1.86.3...v1.87.0) (2027-01-01)
 
 
