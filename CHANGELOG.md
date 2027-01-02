@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.1](https://github.com/fabkho/libellus/compare/v1.88.0...v1.88.1) (2027-01-02)
+
+
+### Fixes
+
+* **library:** clear German 360px toolbar target and stabilize tabbar flow ([#953](https://github.com/fabkho/libellus/issues/953)) ([b7fb39a](https://github.com/fabkho/libellus/commit/b7fb39afef5140563f5e9599f6c21bec8c1687aa))
+
 ## [1.88.0](https://github.com/fabkho/libellus/compare/v1.87.0...v1.88.0) (2027-01-02)
 
 
