@@ -58,8 +58,8 @@ jobs:
     # (`playwright install-deps`, apt fetching WebKit's system libraries) has twice stalled past the
     # 30-minute mark on a healthy codebase (release v1.49.0, 2026-11-18: two runs killed at exactly
     # 30:00 with every step before "User flows" still green), and a job timeout kills the run with no
-    # blob report — the same reason `globalTimeout` sits at 30 minutes inside the suite (playwright.config.ts).
-    # The suite's own ceiling is unchanged, so a hung *test* still ends before this does.
+    # blob report — the same reason `globalTimeout` sits at 35 minutes inside the suite (playwright.config.ts).
+    # Setup (~5 min) plus that ceiling stays under 45, so a hung *test* still ends before this job does.
     timeout-minutes: 45
     strategy:
       fail-fast: false

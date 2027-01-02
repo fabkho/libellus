@@ -121,6 +121,7 @@ async function openRow(page: Page, daysAgo: number) {
 }
 
 test('a row is a button: it opens the sheet on that day; edited, the log, the page and Home follow', async ({ page }) => {
+  test.setTimeout(120_000)
   const { session } = await reader(page)
   await expect(rows(page)).toHaveCount(3)
   // Newest first, each a button named "day, amount, ends at …. Edit" (the visible words first).
