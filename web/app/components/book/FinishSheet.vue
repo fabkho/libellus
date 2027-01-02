@@ -66,6 +66,8 @@ async function confirmFinish() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('finish.title')"
     testid="finish"
   >

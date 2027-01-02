@@ -105,14 +105,14 @@ test('offline the actions that need the connection say so, search finds her own 
   await expect(page.getByTestId('bookOptions.remove')).toBeEnabled()
   await expect(page.getByTestId('bookOptions.changeEdition')).toBeDisabled()
   await expect(page.getByTestId('bookOptions.changeEdition')).toContainText(en.common.offline)
-  await page.getByTestId('bookOptions.cancel').click()
+  await page.getByTestId('bookOptions.close').click()
   await expect(page.getByTestId('bookOptions')).toBeHidden()
 
   // Back online: Change edition is back, without a reload.
   await page.context().setOffline(false)
   await page.getByTestId('book.options').click()
   await expect(page.getByTestId('bookOptions.changeEdition')).toBeEnabled()
-  await page.getByTestId('bookOptions.cancel').click()
+  await page.getByTestId('bookOptions.close').click()
   await expect(page.getByTestId('bookOptions')).toBeHidden()
   // The flow ends with nothing in flight, so the context closes on a page that has drawn.
   await page.waitForLoadState('networkidle', { timeout: 5_000 })

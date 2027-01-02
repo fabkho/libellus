@@ -110,6 +110,8 @@ const errorText = computed(() => {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     testid="ownEdition"
     :action="action"

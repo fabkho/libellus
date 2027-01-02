@@ -72,7 +72,7 @@ async function removeOnBookPage(page: Page, collectionName: string) {
   await expect(row).toHaveAttribute('aria-checked', 'true')
   await row.click()
   await expect(row).toHaveAttribute('aria-checked', 'false')
-  await page.getByTestId('picker.action').click()
+  await page.getByTestId('picker.close').click()
   await expect(page.getByTestId('picker')).toBeHidden()
   await untilStill(page)
 }

@@ -58,6 +58,8 @@ async function submit() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('manual.title')"
     testid="manual"
     :action="t('manual.action')"

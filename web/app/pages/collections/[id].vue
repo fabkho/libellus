@@ -264,6 +264,8 @@ async function confirmDelete() {
 
     <UiSheet
       v-model:open="optionsOpen"
+      header-mode="fixed"
+      header-layout="title"
       :title="collection?.name ?? ''"
       testid="collectionOptions"
     >

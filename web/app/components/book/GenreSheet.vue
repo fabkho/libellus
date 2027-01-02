@@ -52,6 +52,8 @@ const groupId = useId()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('genre.sheet.title')"
     :action="action"
     :action-disabled="!online || busy !== null"
