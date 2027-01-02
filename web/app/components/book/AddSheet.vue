@@ -36,6 +36,8 @@ async function add() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('add.title')"
     testid="add"
   >

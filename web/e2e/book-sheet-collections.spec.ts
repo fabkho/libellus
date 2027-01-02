@@ -25,7 +25,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function closePicker(page: Page) {
-  await page.getByTestId('picker.cancel').click()
+  await page.getByTestId('picker.close').click()
   await expect(page.getByTestId('picker')).toBeHidden()
   await untilStill(page)
 }

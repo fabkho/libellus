@@ -85,10 +85,10 @@ async function startCreating() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('collections.pickerTitle')"
     testid="picker"
-    :action="t('collections.done')"
-    @action="open = false"
   >
     <template v-if="picking">
       <UiBookLine

@@ -207,7 +207,7 @@ test('covers: options row, crop, save, faces everywhere, reload, replace, remove
   await expect(pickerRow).toHaveCount(1)
   await expectFace(page, 'picker.collectionCover', 'custom')
   await expectAccessible(page, 'Collection picker with a custom cover')
-  await page.getByTestId('picker.cancel').click()
+  await page.getByTestId('picker.close').click()
   await expect(page.getByTestId('picker')).toBeHidden()
 
   // Reload: the cover persists from the server/cache on the page and in the list.
@@ -251,7 +251,7 @@ test('covers: options row, crop, save, faces everywhere, reload, replace, remove
   await expect(page.getByTestId('picker')).toBeVisible()
   await untilStill(page)
   await expectFace(page, 'picker.collectionCover', 'empty')
-  await page.getByTestId('picker.cancel').click()
+  await page.getByTestId('picker.close').click()
   await expect(page.getByTestId('picker')).toBeHidden()
 
   // WebP is accepted too.
@@ -302,7 +302,7 @@ test('cover errors: invalid, empty, too large and oversized dimensions stay in t
   await page.context().setOffline(false)
   await expect(page.getByTestId('coverSheet.action')).toHaveText(en.collectionCover.save)
   await expect(page.getByTestId('coverSheet.action')).toBeEnabled()
-  await page.getByTestId('coverSheet.cancel').click()
+  await page.getByTestId('coverSheet.close').click()
   await expect(page.getByTestId('coverSheet')).toBeHidden()
 
   // Offline in the menu: Choose and (with a cover) Remove are disabled and say Offline; the sheet says why.
@@ -312,7 +312,7 @@ test('cover errors: invalid, empty, too large and oversized dimensions stay in t
   await expect(page.getByTestId('coverSheet.choose')).toHaveText(en.common.offline)
   await expect(page.getByTestId('coverSheet.choose')).toBeDisabled()
   await expect(page.getByTestId('coverSheet.offline')).toHaveText(en.collectionCover.offline)
-  await page.getByTestId('coverSheet.cancel').click()
+  await page.getByTestId('coverSheet.close').click()
   await expect(page.getByTestId('coverSheet')).toBeHidden()
   await page.context().setOffline(false)
 })

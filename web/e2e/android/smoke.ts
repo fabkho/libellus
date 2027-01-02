@@ -305,7 +305,7 @@ async function main() {
     await sleep(1200)
     await step('finish-keyboard')
     await keyboardDown()
-    await page.getByTestId('finish.cancel').click()
+    await page.getByTestId('finish.close').click()
     await sleep(600)
   }
   if (wanted('search')) {

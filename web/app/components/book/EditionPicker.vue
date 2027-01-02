@@ -94,6 +94,8 @@ function says(row: EditionRow): string {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="title"
     testid="edition"
     :action="action"
