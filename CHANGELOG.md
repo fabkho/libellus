@@ -5,11 +5,8 @@
 
 ### Features
 
-* **library:** quiet single view button, sticky tabs, compact cards, unified filter & sort sheet ([#946](https://github.com/fabkho/libellus/issues/946)) ([d723ba0](https://github.com/fabkho/libellus/commit/d723ba04fb55933146be5587aa2ea29720dc74c4))
-* **sheets:** base title headers for Book and Collections sheets ([#949](https://github.com/fabkho/libellus/issues/949)) ([38d6fa6](https://github.com/fabkho/libellus/commit/38d6fa6edff9766d96ded63f9f59935f4fdaaeea))
-* **sheets:** base title headers for Friends, Profile, Notes, Together batch A ([#951](https://github.com/fabkho/libellus/issues/951)) ([94d5002](https://github.com/fabkho/libellus/commit/94d5002e9000df866622aee069442ad71742d8ba))
-* **sheets:** canonical Friends sheet headers and unification plan ([#948](https://github.com/fabkho/libellus/issues/948)) ([13fbdc4](https://github.com/fabkho/libellus/commit/13fbdc44bdd92ed27e7f3b5cfa6f4d671eb51795))
-* **sheets:** fixed title headers for reader, comics/PDF and misc sheets (batch C) ([#950](https://github.com/fabkho/libellus/issues/950)) ([eb2ee07](https://github.com/fabkho/libellus/commit/eb2ee07a3e8c78ec23f246d5d8feb9b3a3192ba5))
+* **Library refinement:** the Status tabs are now left-spaced and stay pinned while scrolling, with one quiet inline-sliders Filter & sort button at the right (active ink + count when filters/sort differ). Filter and Sort now live in one Friends-style sheet with Sort-by pills, a sticky summary and a pinned Apply footer (close discards); active filter chips animate underneath. Currently reading cards are compact to match Home's height, and the old “x books” row is gone.
+* **Sheets unified:** all bottom sheets now share the same opinionated card structure as the Following/Followers sheet — left title at the top, an optional subtitle, a round ✕ at the top right, and real Save/Apply/Add actions kept as text buttons before the ✕. Close-only Done/Cancel buttons were removed, the buddy-read wizard keeps its Back step button, nested sheets close correctly (Escape closes only the top sheet and focus returns), and the Book sheet keeps its special glass header. Existing sheet behaviors, offline/error handling and app-specific copy stay intact.
 
 ## [1.87.0](https://github.com/fabkho/libellus/compare/v1.86.3...v1.87.0) (2027-01-01)
 
