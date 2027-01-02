@@ -100,7 +100,7 @@ export async function showControls(page: Page) {
 export async function closeComic(page: Page) {
   const panel = page.getByTestId('comic.controlsPanel')
   if (await panel.isVisible().catch(() => false)) {
-    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await page.getByTestId('comic.controlsPanel.close').click()
     await expect(panel).toBeHidden()
   }
   if (!(await page.getByTestId('comic.close').isVisible().catch(() => false))) await showChrome(page)
@@ -112,7 +112,7 @@ export async function closeComic(page: Page) {
 export async function turnPage(page: Page, direction: 'next' | 'prev' = 'next') {
   const panel = page.getByTestId('comic.controlsPanel')
   if (await panel.isVisible().catch(() => false)) {
-    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await page.getByTestId('comic.controlsPanel.close').click()
     await expect(panel).toBeHidden()
   }
   await page.getByTestId('comic.reader').focus()

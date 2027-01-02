@@ -46,6 +46,8 @@ async function submit() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t(`${prefix}.title`)"
     :action="sent ? undefined : busy ? t(`${prefix}.sending`) : t(`${prefix}.send`)"
     :action-disabled="!input || busy || !online"
@@ -70,7 +72,7 @@ async function submit() {
         tone="secondary"
         size="md"
         class="mt-ms"
-        :data-testid="`${prefix}.close`"
+        :data-testid="`${prefix}.doneClose`"
         @click="open = false"
       >
         {{ t('together.done') }}

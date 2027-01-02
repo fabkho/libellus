@@ -279,7 +279,7 @@ test('a finish made offline waits in the outbox, shows Finished at once, and syn
   await page.getByTestId('shell.sync').click()
   await expect(page.getByTestId('sync.item')).toContainText(en.sync.action.finish_reading)
   await expect(page.getByTestId('sync.itemAbout')).toHaveText(title)
-  await page.getByTestId('sync.cancel').click()
+  await page.getByTestId('sync.close').click()
   await expect(page.getByTestId('sync')).toBeHidden()
   expect(await outcomeOf(member.email)).toBeNull()
 

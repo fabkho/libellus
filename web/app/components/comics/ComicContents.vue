@@ -52,6 +52,8 @@ watch(open, async (isOpen) => {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="words.contents"
     testid="comic.contentsSheet"
   >

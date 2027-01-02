@@ -37,6 +37,8 @@ const fieldId = useId()
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('account.nameTitle')"
     testid="accountName"
     :action="online ? t('account.save') : t('common.offline')"

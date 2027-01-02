@@ -377,10 +377,9 @@ function back() {
         <UiSheet
           v-model:open="menuOpen"
           :title="t('notes.menu.title')"
-          :cancel="false"
-          :action="t('notes.done')"
+          header-mode="fixed"
+          header-layout="title"
           testid="notes.menu"
-          @action="menuOpen = false"
         >
           <div class="pt-xs pb-lg">
             <UiRowGroup>

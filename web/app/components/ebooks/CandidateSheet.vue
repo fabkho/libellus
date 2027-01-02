@@ -43,6 +43,8 @@ function pick(entry: LibraryEntry) {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('ebooks.chooseSheet.title')"
     testid="ebookCandidates"
   >

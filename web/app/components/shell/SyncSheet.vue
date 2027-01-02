@@ -27,6 +27,8 @@ function reason(failure: { domain: 'library' | 'collections'; code: string }): s
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('sync.title')"
     testid="sync"
   >

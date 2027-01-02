@@ -47,6 +47,8 @@ function toggle(section: ReadingPageSection) {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('sharing.row')"
     testid="sharing"
   >

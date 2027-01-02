@@ -40,6 +40,8 @@ watch([open, () => props.text], ([isOpen]) => isOpen && run(), { immediate: true
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('reader.define.title')"
     testid="readerDefine"
   >

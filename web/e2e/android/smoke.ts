@@ -331,7 +331,7 @@ async function main() {
     await sleep(1200)
     await step('name-keyboard')
     await keyboardDown()
-    await page.getByTestId('accountName.cancel').click()
+    await page.getByTestId('accountName.close').click()
   }
 
   writeFileSync(join(OUT, `${args.name}.json`), JSON.stringify(report, null, 2))
