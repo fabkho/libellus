@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Library (D's library-want/reading/finished): three Status segments with counts, then chosen entries. Want to read newest first; Currently reading cards with cover light, since when, Finish, newest start first; Finished grouped by finish year with Rating; abandoned latest read dimmed ("Not finished", #10); #14 Collections.
-// In the tabs row: icon-only round Filter and Sort buttons (pressed when set / not the list's order), with the active filter chips + Clear under them; filters and sort (#169: Finished/Not finished, Read as, author, rating, year read, pages; date/rating/title/author/pages) remembered per member on device. Empty Library shows lamp over shelf + search way.
+// Library (D's library-want/reading/finished): three left-spaced Status tabs and one quiet icon-only sliders button in the sticky tabs row; beneath it the active filter chips (no border, scroll with the list) and the unified Filter & sort sheet (sort pills + filter facets, remembered per member on device). Want to read newest first; Currently reading compact cards with cover light, since line, progress and Update, newest start first; Finished grouped by finish year with Rating; abandoned latest read dimmed ("Not finished", #10); #14 Collections.
+// The tabs row stays pinned under the status bar while every segment scrolls; a fixed veiled strip covers the status-bar inset above it, and Finished's year headings pin beneath it. Empty Library shows lamp over shelf + search way.
 // Kept alive: returning restores segment and scroll; lists refresh quietly in background.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
 import { activeFilters, arrange, isDefaultSort, sortFor } from '~/data/libraryView'
@@ -198,12 +198,15 @@ onMounted(() => {
   window.addEventListener('pointermove', onSwipeMove, true)
   window.addEventListener('pointerup', onSwipeUp, true)
   window.addEventListener('pointercancel', onSwipeCancel, true)
+  window.addEventListener('resize', measureToolbar)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onWindowPointerDown, true)
   window.removeEventListener('pointermove', onSwipeMove, true)
   window.removeEventListener('pointerup', onSwipeUp, true)
   window.removeEventListener('pointercancel', onSwipeCancel, true)
+  window.removeEventListener('resize', measureToolbar)
+  toolbarObserver?.disconnect()
   cancelSwipe()
 })
 onDeactivated(() => {
@@ -218,14 +221,31 @@ onDeactivated(() => {
 const views = useSettled(() => ({ ...libraryView.views }))
 const view = computed(() => views.value[segment.value])
 const genres = computed(() => libraryView.genres)
-/** Filter and sort sheets, opened by the round buttons in the tabs row. */
+/** The unified Filter & sort sheet, opened by the quiet sliders button in the tabs row. */
 const filterOpen = ref(false)
-const sortOpen = ref(false)
 const chips = computed(() => activeFilters(segment.value, view.value, { genres: genres.value !== null }))
-const sort = computed(() => sortFor(segment.value, view.value.sort))
-const sortName = computed(() => t(`library.view.sortKey.${sort.value.key === 'dateRead' && segment.value === 'reading' ? 'dateStarted' : sort.value.key}`))
 const sortChanged = computed(() => !isDefaultSort(segment.value, view.value.sort))
-const filterLabel = computed(() => (chips.value.length ? t('library.view.filterCount', { count: chips.value.length }) : t('library.view.filter')))
+const filterLabel = computed(() => (chips.value.length ? t('library.view.filterCount', { count: chips.value.length }) : t('library.view.label')))
+
+/** The sticky tabs row's measured height, so Finished's year headings pin exactly beneath it (no magic offsets). */
+const toolbar = useTemplateRef<HTMLElement>('toolbar')
+const toolbarH = ref(44)
+let toolbarObserver: ResizeObserver | null = null
+function measureToolbar() {
+  const el = toolbar.value
+  if (el) toolbarH.value = el.getBoundingClientRect().height
+}
+function observeToolbar(el: HTMLElement | null) {
+  toolbarObserver?.disconnect()
+  toolbarObserver = null
+  if (!el) return
+  measureToolbar()
+  if (typeof ResizeObserver !== 'undefined') {
+    toolbarObserver = new ResizeObserver(measureToolbar)
+    toolbarObserver.observe(el)
+  }
+}
+watch(toolbar, (el) => observeToolbar(el), { flush: 'post' })
 /** The entries of the chosen segment before the filters and the sort. */
 const base = computed<readonly LibraryEntry[]>(() => lists.value[segment.value])
 const arranged = computed(() => arrange(base.value, segment.value, view.value, { genres: genres.value }))
@@ -250,8 +270,6 @@ const years = computed(() => {
   }
   return groups
 })
-/** Whether the year headings pin under the status bar (date-read sort, grouped by year). */
-const pinnedYears = computed(() => years.value.some((group) => group.year !== null))
 
 // Collection-grade row motion for the three lists (docs/MOTION.md, Collection rows): real lists of
 // li > .track > .surface, an opening stagger once per list landing, and UiListMotion's room changes.
@@ -309,7 +327,7 @@ watch(
 </script>
 
 <template>
-  <div>
+  <div :style="{ '--library-toolbar-h': `${toolbarH}px` }">
     <CollectionsLibraryLink
       v-if="library.loaded"
       :only-if-any="empty"
@@ -326,78 +344,89 @@ watch(
     </UiEmptyState>
 
     <div v-else-if="library.loaded">
-      <div class="library-tabs flex items-center border-b-(length:--stroke-hairline) border-hairline-strong">
-        <div
-          ref="tabs"
-          role="tablist"
-          :aria-label="t('library.segmentsLabel')"
-          class="library-tablist flex min-w-0 flex-1 items-center"
-        >
-          <button
-            v-for="status in SEGMENTS"
-            :id="tabId(status)"
-            :key="status"
-            type="button"
-            role="tab"
-            :aria-selected="segment === status"
-            :aria-controls="panelId"
-            :tabindex="segment === status ? 0 : -1"
-            class="segment relative flex h-(--size-touch) items-center whitespace-nowrap"
-            :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
-            :data-testid="`library.segment.${status}`"
-            @click="segment = status"
-            @keydown="onTabsKeydown"
+      <!-- Status-bar cover for the sticky tabs row: masked blur layers over the inset, falling to the room surface,
+           always there so every segment scrolling under the clock stays legible. Glass off and reduced transparency
+           use the opaque fallback. -->
+      <div
+        class="toolbar-veil pointer-events-none"
+        data-testid="library.toolbarVeil"
+        aria-hidden="true"
+        inert
+      >
+        <div class="toolbar-veil__layer toolbar-veil__layer--1" />
+        <div class="toolbar-veil__layer toolbar-veil__layer--2" />
+        <div class="toolbar-veil__layer toolbar-veil__layer--3" />
+        <div class="toolbar-veil__layer toolbar-veil__layer--4" />
+        <div class="toolbar-veil__tint" />
+        <div class="toolbar-veil__fallback" />
+      </div>
+
+      <!-- One sticky row: the Status tabs, left-spaced, and the quiet icon-only Filter & sort button at the right. -->
+      <div
+        ref="toolbar"
+        class="library-toolbar"
+        data-testid="library.toolbar"
+      >
+        <div class="library-tabs flex items-center border-b-(length:--stroke-hairline) border-hairline-strong">
+          <div
+            ref="tabs"
+            role="tablist"
+            :aria-label="t('library.segmentsLabel')"
+            class="library-tablist flex min-w-0 flex-1 items-center"
           >
-            {{ t(`library.segment.${status}`) }}
-            <span
-              class="tab-count figures"
-              :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'"
-            >{{ counts[status] }}</span>
-          </button>
-        </div>
-        <div
-          v-if="base.length"
-          role="group"
-          :aria-label="t('library.view.label')"
-          class="flex shrink-0 items-center"
-          data-testid="library.view"
-        >
-          <UiRoundButton
-            :label="filterLabel"
-            :pressed="chips.length > 0"
-            data-testid="library.view.filter"
+            <button
+              v-for="status in SEGMENTS"
+              :id="tabId(status)"
+              :key="status"
+              type="button"
+              role="tab"
+              :aria-selected="segment === status"
+              :aria-controls="panelId"
+              :tabindex="segment === status ? 0 : -1"
+              class="segment relative flex h-(--size-touch) items-center whitespace-nowrap"
+              :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
+              :data-testid="`library.segment.${status}`"
+              @click="segment = status"
+              @keydown="onTabsKeydown"
+            >
+              {{ t(`library.segment.${status}`) }}
+              <span
+                class="tab-count figures"
+                :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'"
+              >{{ counts[status] }}</span>
+            </button>
+          </div>
+          <button
+            v-if="base.length"
+            type="button"
+            class="view-button"
+            :aria-label="filterLabel"
+            :aria-pressed="chips.length > 0 || sortChanged"
+            aria-haspopup="dialog"
+            data-testid="library.view"
             @click="filterOpen = true"
           >
-            <!-- Swap to icon="filter" once @fabkho/ui ships the filter icon: a crisp Lucide funnel, 20 px, stroke 2. -->
-            <span class="filter-face relative inline-flex items-center justify-center">
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 5h16l-6.2 7.2V19l-3.6-1.8v-5z" />
-              </svg>
-              <span
-                v-if="chips.length"
-                class="filter-count figures"
-                data-testid="library.view.filterCount"
-                aria-hidden="true"
-              >{{ chips.length }}</span>
-            </span>
-          </UiRoundButton>
-          <UiRoundButton
-            icon="sort"
-            :label="t('library.view.sortBy', { sort: sortName })"
-            :pressed="sortChanged"
-            data-testid="library.view.sort"
-            @click="sortOpen = true"
-          />
+            <!-- A crisp inline Lucide sliders icon (no filter icon in @fabkho/ui yet); no face, no border. -->
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+            </svg>
+            <span
+              v-if="chips.length"
+              class="view-count figures"
+              data-testid="library.view.filterCount"
+              aria-hidden="true"
+            >{{ chips.length }}</span>
+          </button>
         </div>
       </div>
 
@@ -406,18 +435,17 @@ watch(
         role="tabpanel"
         :aria-labelledby="tabId(segment)"
       >
-        <!-- Active filters of the chosen list (#169), directly under the tabs row, plus their two sheets. -->
+        <!-- Active filters of the chosen list (#169): under the sticky tabs row, outside it, with no border; their sheet lives with them. -->
         <LibraryViewBar
           v-if="base.length"
           v-model:filter-open="filterOpen"
-          v-model:sort-open="sortOpen"
           :status="segment"
           :view="view"
           :entries="base"
           :genres="genres"
         />
 
-        <!-- The swipe surface: everything under the tabs row and active chips, never the tabs, the round actions, fields or a sheet. -->
+        <!-- The swipe surface: everything under the tabs row and active chips, never the tabs, the view button, fields or a sheet. -->
         <div
           ref="surface"
           class="swipe-surface"
@@ -479,13 +507,14 @@ watch(
             >
               <div class="track">
                 <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
-                 its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
+                 its `since` line takes the slot the pace line held, compact matches Home's card height, and the cover keeps the Library's `md` width. -->
                 <ReadingCard
                   class="surface entry-surface"
                   :entry="entry"
                   :eager="index < 4"
                   scope="library"
                   cover="md"
+                  compact
                   :since="sinceOf(entry)"
                 />
               </div>
@@ -498,23 +527,6 @@ watch(
             class="flex flex-col"
             data-testid="library.finished"
           >
-            <!-- Edge-to-edge status bar strip above the pinned year: the year keeps its safe-area top, and this
-                 fixed veil covers the inset with the Book sheet's masked top-edge blur, falling to the solid surface
-                 so scrolling rows never show raw under the clock and there is no seam against the pinned header. -->
-            <div
-              v-if="pinnedYears"
-              class="year-veil pointer-events-none"
-              data-testid="library.yearVeil"
-              aria-hidden="true"
-              inert
-            >
-              <div class="year-veil__layer year-veil__layer--1" />
-              <div class="year-veil__layer year-veil__layer--2" />
-              <div class="year-veil__layer year-veil__layer--3" />
-              <div class="year-veil__layer year-veil__layer--4" />
-              <div class="year-veil__tint" />
-              <div class="year-veil__fallback" />
-            </div>
             <section
               v-for="(group, g) in years"
               :key="group.year ?? 'all'"
@@ -623,161 +635,172 @@ watch(
 </template>
 
 <style scoped>
-/* A pinned year sits under the status bar, not behind it; read through the inset
-   token so a screenshot run can stand in the phone's bar. */
+/* A pinned year sits under the sticky tabs row, not behind it; the height is measured into the CSS
+   variable so no offset drifts, and the safe-area top is read through the shell token. */
 .year {
-  top: var(--safe-area-top);
+  top: calc(var(--safe-area-top) + var(--library-toolbar-h, var(--size-touch)));
 }
 
-/* The edge-to-edge strip above a pinned year: the Book sheet's masked top-edge blur
-   (components/book/DetailSheet.vue) in a short band, tinted toward the surface and
-   falling to solid surface before the year header, so rows scrolling under the clock
-   never show raw and there is no seam with the pinned header. Glass off and reduced
-   transparency use the opaque surface instead. */
-.year-veil {
+/* The edge-to-edge strip above the sticky tabs row: the Book sheet's masked top-edge blur
+   (components/book/DetailSheet.vue) in a short band, tinted toward the surface and falling to
+   solid surface before the tabs, so rows scrolling under the clock never show raw and there is
+   no seam with the pinned row. Glass off and reduced transparency use the opaque surface. */
+.toolbar-veil {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 20;
+  z-index: 30;
   height: var(--safe-area-top);
   max-width: var(--size-max-content);
   margin-inline: auto;
   pointer-events: none;
 }
-.year-veil__layer,
-.year-veil__tint,
-.year-veil__fallback {
+.toolbar-veil__layer,
+.toolbar-veil__tint,
+.toolbar-veil__fallback {
   position: absolute;
   inset: 0;
 }
-.year-veil__layer--1 {
+.toolbar-veil__layer--1 {
   -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.045 * var(--glass-scale, 1)));
   backdrop-filter: blur(calc(var(--blur-chrome) * 0.045 * var(--glass-scale, 1)));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
 }
-.year-veil__layer--2 {
+.toolbar-veil__layer--2 {
   -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.13 * var(--glass-scale, 1)));
   backdrop-filter: blur(calc(var(--blur-chrome) * 0.13 * var(--glass-scale, 1)));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
 }
-.year-veil__layer--3 {
+.toolbar-veil__layer--3 {
   -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.34 * var(--glass-scale, 1)));
   backdrop-filter: blur(calc(var(--blur-chrome) * 0.34 * var(--glass-scale, 1)));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
 }
-.year-veil__layer--4 {
+.toolbar-veil__layer--4 {
   -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.9 * var(--glass-scale, 1)));
   backdrop-filter: blur(calc(var(--blur-chrome) * 0.9 * var(--glass-scale, 1)));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
 }
-.year-veil__tint {
+.toolbar-veil__tint {
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--color-surface) 72%, transparent) 0%,
     var(--color-surface) 60%
   );
 }
-html[data-glass='medium'] .year-veil__tint {
+html[data-glass='medium'] .toolbar-veil__tint {
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--color-surface) 86%, transparent) 0%,
     var(--color-surface) 55%
   );
 }
-.year-veil__fallback {
+.toolbar-veil__fallback {
   display: none;
   background: var(--color-surface);
 }
-html[data-glass='off'] .year-veil__layer,
-html[data-glass='off'] .year-veil__tint {
+html[data-glass='off'] .toolbar-veil__layer,
+html[data-glass='off'] .toolbar-veil__tint {
   display: none;
 }
-html[data-glass='off'] .year-veil__fallback {
+html[data-glass='off'] .toolbar-veil__fallback {
   display: block;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .year-veil__layer,
-  .year-veil__tint {
+  .toolbar-veil__layer,
+  .toolbar-veil__tint {
     display: none;
   }
-  .year-veil__fallback {
+  .toolbar-veil__fallback {
     display: block;
   }
 }
 
-/* The Status tabs and the two round view actions share one row: the tablist takes the
-   room that is left, the actions stay put at the right, never wrapping or scrolling
-   sideways at 320–390. The labels tighten at the narrow widths so the row fits. */
-.library-tabs {
-  gap: var(--spacing-xxs);
+/* One sticky row: the Status tabs stay left-spaced with natural gaps, and the single quiet sliders
+   button sits at the trailing edge with no face, background or border. The row fills the screen
+   width behind the status bar; the hairline belongs to the tabs row, not to the chips below it. */
+.library-toolbar {
+  position: sticky;
+  top: var(--safe-area-top);
+  z-index: 20;
+  margin-inline: calc(-1 * var(--spacing-screen));
+  padding-inline: var(--spacing-screen);
+  background: var(--color-surface);
 }
 .library-tablist {
-  justify-content: space-between;
-  gap: var(--spacing-xs);
+  justify-content: flex-start;
+  column-gap: var(--spacing-lg);
 }
 .segment {
-  gap: var(--spacing-xxs);
+  gap: var(--spacing-xs);
   padding-inline: 0;
   font-size: var(--text-caption);
   line-height: var(--text-caption--line-height);
-  letter-spacing: -0.01em;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
 }
 .tab-count {
-  font-size: var(--text-caption);
+  flex: none;
+  font-size: var(--text-meta);
+  line-height: 1;
 }
+/* The one quiet view button: a 20 px Lucide sliders glyph in a 44 px target, no background or border;
+   the visible filter count rides its upper-right corner. Its layout box ends 12 px into the screen
+   margin so the glyph lines up with the content edge while the target keeps its full width. */
+.view-button {
+  position: relative;
+  display: inline-flex;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-right: calc(-1 * var(--spacing-ms));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-faint);
+  transition: color var(--duration-quick) var(--ease-standard);
+}
+.view-button[aria-pressed='true'] {
+  color: var(--color-ink);
+}
+.view-button > svg {
+  flex: none;
+}
+.view-count {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  font-size: var(--text-eyebrow);
+  line-height: 1;
+  color: var(--color-accent-ink);
+  pointer-events: none;
+}
+
 @media (max-width: 380px) {
   .library-tablist {
-    gap: 0;
-  }
-
-  .segment {
-    gap: 1px;
-    font-size: 0.75rem;
-  }
-
-  .tab-count {
-    font-size: var(--text-footnote);
+    column-gap: var(--spacing-md);
   }
 }
 @media (max-width: 340px) {
-  .library-tabs {
-    margin-right: calc(-1 * var(--spacing-xs));
-    gap: 0;
+  .library-tablist {
+    column-gap: var(--spacing-xs);
   }
-
   .segment {
-    font-size: 0.6875rem;
+    gap: var(--spacing-xxs);
+    font-size: var(--text-footnote);
   }
-
-  .tab-count {
-    font-size: var(--text-meta);
+  /* The target keeps its 44 px width but its layout box ends 16 px into the screen margin; the glyph
+     still sits flush with the content edge, leaving the 320 px German tab row its last few pixels. */
+  .view-button {
+    margin-right: calc(-1 * var(--spacing-md));
+    justify-content: flex-start;
+    padding-left: var(--spacing-sm);
   }
-}
-
-/* The round Filter button's face is an inline Lucide funnel until @fabkho/ui ships `filter`
-   (then UiRoundButton's icon prop replaces it). The count rides the face's corner while filters set. */
-.filter-face {
-  display: inline-flex;
-}
-.filter-count {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: inline-flex;
-  min-width: 16px;
-  height: 16px;
-  padding-inline: 3px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  color: var(--color-surface);
-  font-size: 10px;
-  line-height: 1;
-  box-shadow: 0 0 0 var(--stroke-hairline) var(--color-surface);
 }
 
 /* The hairline between Library rows stays on the surface's ::before, so a row opening or
@@ -797,7 +820,6 @@ html[data-glass='off'] .year-veil__fallback {
 .swipe-surface {
   touch-action: pan-y pinch-zoom;
 }
-
 
 /* The lit segment: a lamp hairline under it, with a little of its glow. */
 .segment.on::after {

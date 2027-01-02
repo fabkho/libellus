@@ -1,13 +1,19 @@
 <script setup lang="ts">
-// Filter (issue #169): every facet the Status list can be filtered by as quiet pills in one sheet — Author, Rating, Year read, Pages, and Genre once the Catalogue has genres (#168; no section until the store has a lookup).
-// It works on a copy of the list's view: the live count at the top and the action ("Apply") show what it would leave, Cancel leaves the Library as it was; a facet with nothing to choose from (no author here, no year read) is not offered.
+// Filter and sort (issues #169, #168): one view sheet — Sort by pills, then the facets of the Status
+// list (Author, Pages, Genre; Finished adds Status, Rating, Year read). Works on a copy: live count
+// and Apply show what it would leave; ✕ leaves it as it was. Friends-style title header, pinned Apply.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
 import {
   arrange,
   authorOptions,
+  defaultSort,
   FACETS,
   genreOptions,
+  isDefaultSort,
+  naturalDir,
   RATING_MINIMUMS,
+  SORTS,
+  sortFor,
   statusOptions,
   yearOptions,
   type Facet,
@@ -15,6 +21,7 @@ import {
   type GenreLookup,
   type ListView,
   type RatingChoice,
+  type SortKey,
 } from '~/data/libraryView'
 
 const props = defineProps<{ status: EntryStatus; entries: readonly LibraryEntry[]; view: ListView; genres: GenreLookup | null }>()
@@ -28,16 +35,31 @@ const draft = ref<ListView>(clone(props.view))
 const query = ref('')
 
 function clone(view: ListView): ListView {
-  return { ...view, authors: [...view.authors], years: [...view.years], pages: { ...view.pages }, genres: [...view.genres] }
+  return { ...view, sort: { ...view.sort }, authors: [...view.authors], years: [...view.years], pages: { ...view.pages }, genres: [...view.genres] }
 }
 
 watch(open, (now) => {
   if (!now) return
-  draft.value = clone(props.view)
+  draft.value = { ...clone(props.view), sort: { ...sortFor(props.status, props.view.sort) } }
   query.value = ''
 })
 
 const left = computed(() => arrange(props.entries, props.status, draft.value, { genres: props.genres }).length)
+
+/** The sort as the sheet shows it: the list's own when none of its keys is chosen. */
+const sort = computed(() => sortFor(props.status, draft.value.sort))
+const sortChanged = computed(() => !isDefaultSort(props.status, draft.value.sort))
+
+/** What a sort key is called here: a reading list sorts by when the read started. */
+const sortName = (key: SortKey) => t(`library.view.sortKey.${key === 'dateRead' && props.status === 'reading' ? 'dateStarted' : key}`)
+const sortAria = (key: SortKey) =>
+  sort.value.key === key ? `${sortName(key)}, ${t(`library.view.sortDir.${key}.${sort.value.dir}`)}` : undefined
+
+function chooseSort(key: SortKey) {
+  const current = sort.value
+  const dir = current.key === key ? (current.dir === 'asc' ? 'desc' : 'asc') : naturalDir(key)
+  draft.value = { ...draft.value, sort: { key, dir } }
+}
 
 /** The options of a facet: those the entries have, and any already chosen that none has (so it can be turned off). */
 function withChosen(options: { value: string; count: number }[], chosen: readonly string[]) {
@@ -96,7 +118,7 @@ const maxId = useId()
 const minText = computed({ get: () => draft.value.pages.min?.toString() ?? '', set: (raw) => setPages('min', raw) })
 const maxText = computed({ get: () => draft.value.pages.max?.toString() ?? '', set: (raw) => setPages('max', raw) })
 
-const anySet = computed(
+const anyFilter = computed(
   () =>
     draft.value.status !== null ||
     draft.value.authors.length > 0 ||
@@ -106,8 +128,10 @@ const anySet = computed(
     draft.value.pages.max !== null ||
     draft.value.genres.length > 0,
 )
+/** Clear all is offered while anything in the sheet differs from the list's own view. */
+const anyChange = computed(() => anyFilter.value || sortChanged.value)
 function clearAll() {
-  draft.value = { ...draft.value, status: null, authors: [], rating: null, years: [], pages: { min: null, max: null }, genres: [] }
+  draft.value = { ...draft.value, sort: { ...defaultSort(props.status) }, status: null, authors: [], rating: null, years: [], pages: { min: null, max: null }, genres: [] }
   query.value = ''
 }
 
@@ -119,6 +143,7 @@ function apply() {
 const statusLabel = (value: string) => t(`library.view.status.${value}`)
 const yearLabel = (value: string) => value || t('library.undated')
 const genreLabel = (value: string) => (te(`genre.${value}`) ? t(`genre.${value}`) : value)
+const sortId = useId()
 const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'genre'].map((facet) => [facet, useId()]))
 </script>
 
@@ -126,15 +151,16 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
   <UiSheet
     v-model:open="open"
     :title="t('library.view.sheetTitle')"
-    :action="t('library.view.apply')"
+    header-mode="fixed"
+    header-layout="title"
+    max-height="85dvh"
     testid="libraryFilter"
-    @action="apply"
   >
     <div class="flex flex-col gap-lg pb-sm">
-      <!-- As tall as the button, which is always there: it fades in rather than pushing the sections down. -->
-      <div class="flex h-(--size-button-md) items-center justify-between">
+      <!-- A pinned summary: the live count and Clear all stay in reach while the sections scroll. -->
+      <div class="filter-summary -mx-ml flex min-h-(--size-touch) items-center justify-between gap-ms bg-surface-sheet px-ml py-sm">
         <p
-          class="figures text-caption text-ink-muted"
+          class="figures text-subhead text-ink"
           role="status"
           data-testid="libraryFilter.count"
         >
@@ -143,8 +169,8 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
         <!-- `inert` while there is nothing to clear: out of reach and out of the accessibility tree, not just invisible. -->
         <span
           class="transition-opacity duration-(--duration-quick) ease-standard"
-          :class="!anySet && 'opacity-0'"
-          :inert="!anySet"
+          :class="!anyChange && 'opacity-0'"
+          :inert="!anyChange"
         >
           <UiButton
             tone="plain"
@@ -154,6 +180,46 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
           >{{ t('library.view.clearAll') }}</UiButton>
         </span>
       </div>
+
+      <!-- Sort (its own sheet until the unified view sheet): pills; the chosen one shows its direction and flips it. -->
+      <section
+        :aria-labelledby="sortId"
+        data-testid="libraryFilter.sort"
+      >
+        <h3
+          :id="sortId"
+          class="eyebrow mb-sm text-ink-faint"
+        >
+          {{ t('library.view.sortTitle') }}
+        </h3>
+        <div class="flex flex-wrap gap-x-sm gap-y-ms">
+          <UiPill
+            v-for="key in SORTS[status]"
+            :key="key"
+            :pressed="sort.key === key"
+            :aria-label="sortAria(key)"
+            :data-testid="`libraryFilter.sort.${key}`"
+            @click="chooseSort(key)"
+          >
+            <span class="inline-flex items-center gap-xs">
+              {{ sortName(key) }}
+              <span
+                v-if="sort.key === key"
+                class="inline-flex"
+                :data-testid="`libraryFilter.sort.${key}.dir`"
+                aria-hidden="true"
+              >
+                <UiIcon
+                  name="down"
+                  :size="13"
+                  bold
+                  :class="sort.dir === 'asc' && 'rotate-180'"
+                />
+              </span>
+            </span>
+          </UiPill>
+        </div>
+      </section>
 
       <template
         v-for="facet in facets"
@@ -173,7 +239,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 
           <div
             v-if="facet === 'status'"
-            class="flex flex-wrap gap-sm"
+            class="flex flex-wrap gap-x-sm gap-y-ms"
           >
             <UiPill
               v-for="option in statuses"
@@ -188,19 +254,27 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
           </div>
 
           <div v-else-if="facet === 'author'">
-            <input
+            <div
               v-if="authors.total > 12"
-              v-model="query"
-              type="search"
-              enterkeyhint="search"
-              autocomplete="off"
-              autocapitalize="off"
-              :aria-label="t('library.view.author.search')"
-              :placeholder="t('library.view.author.search')"
-              class="mb-sm min-h-(--size-touch) w-full border-b-(length:--stroke-rule) border-hairline-strong bg-transparent pb-xs text-input text-ink caret-accent outline-none placeholder:text-ink-faint focus:border-accent"
-              data-testid="libraryFilter.authorSearch"
+              class="mb-ms flex h-(--size-touch) items-center gap-sm rounded-field bg-fill px-md text-ink-faint"
             >
-            <div class="flex flex-wrap gap-sm">
+              <UiIcon
+                name="search"
+                :size="16"
+              />
+              <input
+                v-model="query"
+                type="search"
+                enterkeyhint="search"
+                autocomplete="off"
+                autocapitalize="off"
+                :aria-label="t('library.view.author.search')"
+                :placeholder="t('library.view.author.search')"
+                class="min-w-0 flex-1 bg-transparent text-body text-ink caret-accent outline-none placeholder:text-ink-faint"
+                data-testid="libraryFilter.authorSearch"
+              >
+            </div>
+            <div class="flex flex-wrap gap-x-sm gap-y-ms">
               <UiPill
                 v-for="option in authors.shown"
                 :key="option.value"
@@ -222,7 +296,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 
           <div
             v-else-if="facet === 'rating'"
-            class="flex flex-wrap gap-sm"
+            class="flex flex-wrap gap-x-sm gap-y-ms"
           >
             <UiPill
               v-for="minimum in RATING_MINIMUMS"
@@ -244,7 +318,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 
           <div
             v-else-if="facet === 'year'"
-            class="flex flex-wrap gap-sm"
+            class="flex flex-wrap gap-x-sm gap-y-ms"
           >
             <UiPill
               v-for="option in years"
@@ -260,7 +334,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 
           <div
             v-else-if="facet === 'pages'"
-            class="grid grid-cols-2 gap-ml"
+            class="grid grid-cols-2 gap-md"
           >
             <UiField
               :id="minId"
@@ -286,7 +360,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 
           <div
             v-else-if="facet === 'genre'"
-            class="flex flex-wrap gap-sm"
+            class="flex flex-wrap gap-x-sm gap-y-ms"
           >
             <UiPill
               v-for="option in genreChoices"
@@ -302,5 +376,26 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
         </section>
       </template>
     </div>
+
+    <template #footer>
+      <div class="border-t-(length:--stroke-hairline) border-hairline px-ml pb-md pt-ms">
+        <UiButton
+          block
+          data-testid="libraryFilter.action"
+          @click="apply"
+        >
+          {{ t('library.view.apply') }}
+        </UiButton>
+      </div>
+    </template>
   </UiSheet>
 </template>
+
+<style scoped>
+.filter-summary {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 var(--stroke-hairline) 0 var(--color-hairline);
+}
+</style>
