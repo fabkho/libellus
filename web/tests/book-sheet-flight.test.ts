@@ -1228,7 +1228,7 @@ describe('M2 wiring source contracts', () => {
     expect(body).toContain('volume?: ShelfVolumeHero | null')
     expect(body).toContain("volumeFace: [face: 'front' | 'back']")
     expect(body).toContain('<BookDetailVolume')
-    expect(body).toContain("v-if=\"volume && frame === 'sheet'\"")
+    expect(body).toContain('v-if="volume"')
     expect(body).toContain(':face="volume.face"')
     expect(body).toContain('@update:face="emit(\'volumeFace\', $event)"')
     expect(squash(body)).toContain(squash('<slot name="cover" v-bind="coverSlotProps">'))

@@ -4,7 +4,9 @@
 // Before the library file comes it stands without count and with plain surface, like Profile's.
 import type { ShelfBook } from '~/data/shelf'
 
-defineProps<{ year: number; books: readonly ShelfBook[] }>()
+import type { MemberShelfBookSheet } from '~/data/memberShelf'
+
+defineProps<{ year: number; books: readonly ShelfBook[]; bookSheet?: MemberShelfBookSheet | null }>()
 const { t } = useI18n()
 const { count } = useFigures()
 </script>
@@ -37,6 +39,7 @@ const { count } = useFigures()
     <ShelfRowCard
       :year="year"
       :label="t('shelf.year.rowLabel', { year })"
+      :book-sheet="bookSheet ?? null"
       data-testid="yearInReview.shelfRow"
     />
   </section>

@@ -29,10 +29,8 @@ const props = withDefaults(
     recovering: boolean
     /** The one reading-days view of the active read, shared with the log. */
     view: ReadingDays
-    /** Page keeps its current layout; sheet draws the Cover light reading card. */
-    frame?: 'sheet' | 'page'
   }>(),
-  { ebook: null, frame: 'page' },
+  { ebook: null },
 )
 
 const emit = defineEmits<{
@@ -46,7 +44,7 @@ const { t, locale } = useI18n()
 const library = useLibraryStore()
 const reading = useReadingStore()
 const online = useOnline()
-const { formatDay, dayOfRead } = useDays()
+const { formatDay } = useDays()
 
 // Starting, finishing, DNF and reading again work offline too: they wait to
 // sync (#93). Adding does for a Book from the Catalogue; a search result (its
@@ -62,8 +60,7 @@ const since = computed(() => {
   if (!e) return ''
   if (e.status === 'reading' && latest.value?.startedOn) {
     const date = formatDay(latest.value.startedOn)
-    if (props.frame === 'sheet') return t('profile.days.since', { date })
-    return t('book.since', { date, day: dayOfRead(latest.value.startedOn) })
+    return t('profile.days.since', { date })
   }
   if (e.status === 'finished' && latest.value?.endedOn) return formatDay(latest.value.endedOn)
   return t('book.addedOn', { date: t('common.dayMonth', dateParts(new Date(e.addedAt), locale.value)) })
@@ -90,14 +87,13 @@ function updateProgress() {
   <div
     v-if="book"
     class="relative px-ml"
-    :class="[{ 'fade-in': arriving }, frame === 'sheet' && 'sheet-card sheet-reading-card']"
+    :class="[{ 'fade-in': arriving }, 'sheet-card sheet-reading-card']"
     data-testid="book.actions"
   >
     <!-- The Book's state (D's status line), then the one action it asks for. -->
     <p
       v-if="entry"
-      class="flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
-      :class="frame === 'sheet' ? 'sheet-state' : 'mt-ms mb-md'"
+      class="sheet-state flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
       data-testid="book.state"
     >
       <span
@@ -123,37 +119,28 @@ function updateProgress() {
         aria-hidden="true"
       />
       <span
-        :class="frame === 'sheet' ? 'text-caption text-ink-muted' : 'figures text-meta text-ink-faint'"
+        class="text-caption text-ink-muted"
         data-testid="book.since"
       >{{ since }}</span>
     </p>
     <p
       v-else
-      class="text-center text-caption text-ink-faint"
-      :class="frame === 'sheet' ? 'sheet-state' : 'mt-ms mb-md'"
+      class="sheet-state text-center text-caption text-ink-faint"
       data-testid="book.notInLibrary"
     >
       {{ t('book.notInLibrary') }}
     </p>
-    <template v-if="frame === 'page'">
-      <BookProgress
-        v-if="entry?.status === 'reading'"
-        :entry="entry"
-        :view="view"
-      />
-    </template>
     <BookProgress
-      v-else-if="entry?.status === 'reading'"
+      v-if="entry?.status === 'reading'"
       :entry="entry"
       :view="view"
-      :frame="frame"
     />
 
     <UiButton
       v-if="!entry"
       block
       :offline="addOffline"
-      :class="frame === 'sheet' && 'sheet-primary'"
+      :class="'sheet-primary'"
       data-testid="book.add"
       @click="add"
     >
@@ -167,7 +154,7 @@ function updateProgress() {
     <template v-else-if="ebook && (entry.status === 'want_to_read' || entry.status === 'reading')">
       <UiButton
         block
-        :class="frame === 'sheet' && 'sheet-primary'"
+        :class="'sheet-primary'"
         data-testid="book.read"
         @click="readNow"
       >
@@ -179,7 +166,7 @@ function updateProgress() {
       <UiButton
         v-if="entry.status === 'want_to_read'"
         class="mt-sm"
-        :class="frame === 'sheet' && 'sheet-quiet'"
+        :class="'sheet-quiet'"
         tone="quiet"
         block
         data-testid="book.start"
@@ -193,7 +180,7 @@ function updateProgress() {
       <UiButton
         v-else
         class="mt-sm"
-        :class="frame === 'sheet' && 'sheet-quiet'"
+        :class="'sheet-quiet'"
         tone="quiet"
         block
         data-testid="book.updateProgress"
@@ -208,7 +195,7 @@ function updateProgress() {
     <UiButton
       v-else-if="entry.status === 'want_to_read'"
       block
-      :class="frame === 'sheet' && 'sheet-primary'"
+      :class="'sheet-primary'"
       data-testid="book.start"
       @click="start"
     >
@@ -222,7 +209,7 @@ function updateProgress() {
     <UiButton
       v-else-if="entry.status === 'reading'"
       block
-      :class="frame === 'sheet' && 'sheet-primary'"
+      :class="'sheet-primary'"
       data-testid="book.updateProgress"
       @click="updateProgress"
     >
@@ -236,7 +223,7 @@ function updateProgress() {
     <UiButton
       v-else
       block
-      :class="frame === 'sheet' && 'sheet-primary'"
+      :class="'sheet-primary'"
       :data-testid="notFinished ? 'book.startAgain' : 'book.readAgain'"
       @click="start"
     >
@@ -250,7 +237,6 @@ function updateProgress() {
       v-if="entry"
       :entry="entry"
       :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'"
-      :frame="frame"
       @read="readNow"
     />
     <!-- The reader's code could not be brought in (docs/perf/bundle.md F6): say so, where a tap used to do nothing. -->
@@ -278,8 +264,7 @@ function updateProgress() {
        its line and a full-width button), so the page under them does not move when they do. -->
   <div
     v-else-if="loading"
-    class="relative px-ml"
-    :class="frame === 'sheet' && 'sheet-card sheet-reading-card'"
+    class="sheet-card sheet-reading-card relative px-ml"
     aria-hidden="true"
     data-testid="book.actionsLoading"
   >

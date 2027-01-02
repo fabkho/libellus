@@ -6,7 +6,7 @@ import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useCollectionsStore } from '~/stores/collections'
 
-const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null; bookKey: string; frame?: 'page' | 'sheet' }>()
+const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null; bookKey: string }>()
 
 const { t } = useI18n()
 const collections = useCollectionsStore()
@@ -38,7 +38,6 @@ watch(
     data-testid="book.collections"
   >
     <button
-      v-if="frame === 'sheet'"
       type="button"
       class="collections-row min-h-(--size-touch) w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong disabled:opacity-50"
       :disabled="pickOffline"
@@ -69,71 +68,6 @@ watch(
         aria-hidden="true"
       />
     </button>
-    <template v-else>
-      <span
-        class="collections-icon"
-        aria-hidden="true"
-      ><UiIcon
-        name="library"
-        :size="22"
-      /></span>
-      <div class="collections-copy">
-        <h2 class="collections-title eyebrow mb-ms">
-          {{ t('collections.title') }}
-        </h2>
-        <p class="collections-summary">
-          {{ summaryLine }}
-        </p>
-      </div>
-      <div
-        v-if="chips.length"
-        class="collections-chips flex flex-wrap gap-sm"
-      >
-        <NuxtLink
-          v-for="collection in chips"
-          :key="collection.id"
-          :to="`/collections/${collection.id}`"
-          :title="collection.name"
-          class="collection-chip chip inline-flex h-(--size-button-sm) max-w-full min-w-0 items-center rounded-pill bg-fill px-ms text-caption text-ink edge"
-          data-testid="book.collection"
-        >
-          <span class="truncate whitespace-nowrap">{{ collection.name }}</span>
-        </NuxtLink>
-      </div>
-      <button
-        type="button"
-        class="collections-add collection-chip chip inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption text-ink-muted edge disabled:opacity-50"
-        :disabled="pickOffline"
-        :aria-label="addLabel"
-        data-testid="book.addToCollection"
-        @click="collections.openPicker(book, entry, bookKey)"
-      >
-        <template v-if="!pickOffline">
-          <UiIcon
-            class="add-icon"
-            name="plus"
-            :size="14"
-            bold
-          />
-          <span class="add-label">{{ t('collections.addTo') }}</span>
-        </template>
-        <template v-else>
-          <UiIcon
-            class="add-icon"
-            name="offline"
-            :size="14"
-          />
-          <span class="add-label">{{ t('common.offline') }}</span>
-        </template>
-        <UiIcon
-          class="add-chevron"
-          name="chevron"
-          :size="15"
-          bold
-          aria-hidden="true"
-        />
-      </button>
-    </template>
     <CollectionsPickerSheet />
   </section>
 </template>

@@ -5,11 +5,10 @@ import { recordedApple, signedIn, untilStill } from './support'
 import { seedHome } from './bookOpenSeed'
 
 /**
- * A Book opens at once, and Home keeps its place on the way back (docs/MOTION.md, "A book opens at once"; docs/parity.md, Book).
- * What a member does with the Book page's slow read: she scrolls Home down, taps a Book in "Next in your series" (or the
- * Currently reading card), the page's own answer taking two seconds, and closes the page again. The files that call this
- * run it in WebKit (the default project) and in Chromium (e2e/book-open*.spec.ts), with Reduce Motion off: the cover's
- * flight is what is watched.
+ * A Book opens at once in the shell's Book sheet and Home keeps its place on the way back (docs/MOTION.md, "A book opens at once";
+ * docs/parity.md, Book). What a member does with the slow read: she scrolls Home down, taps a Book in "Next in your series" (or the
+ * Currently reading card), the page's own answer taking two seconds, and closes the sheet again. The files that call this run it
+ * in WebKit (the default project) and in Chromium (e2e/book-open*.spec.ts), with Reduce Motion off: the cover's flight is watched.
  *
  * Seeded: a Home with four Books being read, six waiting and five started series (e2e/bookOpenSeed.ts), tall enough to
  * scroll 600 px. The Book requests are what is delayed, never the app's own files.
@@ -58,7 +57,7 @@ async function watchFrames(page: Page) {
           const title = document.querySelector('[data-testid="book.title"]')?.textContent?.trim()
           if (title) [seen.heroAt, seen.hero] = [now, title]
         }
-        seen.frames.push({ at: now, y: Math.round(scrollY), flying: Boolean(document.querySelector('[data-testid="shell.flightCover"]')) })
+        seen.frames.push({ at: now, y: Math.round(scrollY), flying: Boolean(document.querySelector('[data-testid="book.sheet.coverFlight"], [data-testid="shell.flightCover"]')) })
       }
       requestAnimationFrame(step)
     }
@@ -88,8 +87,8 @@ const boxOf = (page: Page, testid: string) =>
 const leftovers = (page: Page) =>
   page.evaluate(
     () =>
-      document.querySelectorAll('.flight-cover, .flight-held, [data-flight-hidden]').length +
-      (document.documentElement.hasAttribute('data-flight-pose') ? 1 : 0) +
+      document.querySelectorAll('.flight-cover, .flight-held, [data-flight-hidden], [data-testid="book.sheet.coverFlightLayer"], [data-testid="book.sheet.coverFlight"]').length +
+      (document.documentElement.hasAttribute('data-flight-pose') || document.documentElement.hasAttribute('data-moving') ? 1 : 0) +
       document.querySelectorAll('[data-moving]').length,
   )
 
@@ -192,7 +191,7 @@ export function bookOpenFlows() {
 
       // 3. Back: the cover flies home into the row it left, and Home stands exactly where it was.
       await resetFrames(page)
-      await page.getByTestId('book.back').tap()
+      await page.getByTestId('book.sheet.close').tap()
       await expectBackOnHome(page, was, row)
       const back = await framesOf(page)
       expect(back.frames.some((frame) => frame.flying), 'the cover flew back').toBe(true)
@@ -216,7 +215,7 @@ export function bookOpenFlows() {
         await expect(page.getByTestId('book.description')).toBeVisible()
         await untilStill(page)
         await resetFrames(page)
-        await page.getByTestId('book.back').tap()
+        await page.getByTestId('book.sheet.close').tap()
         await expectBackOnHome(page, was, row)
         expect((await framesOf(page)).frames.some((frame) => frame.flying), `flight ${index + 1}`).toBe(true)
       }
@@ -235,7 +234,7 @@ export function bookOpenFlows() {
       await untilStill(page)
       await resetFrames(page)
       // The hero is a cover, not a stand-in for one: what the way back flies from.
-      await page.getByTestId('book.back').tap()
+      await page.getByTestId('book.sheet.close').tap()
       await expectBackOnHome(page, was, row)
       expect((await framesOf(page)).frames.some((frame) => frame.flying), 'the cover flew back').toBe(true)
       await undo()
@@ -263,7 +262,7 @@ export function bookOpenFlows() {
       await untilStill(page)
       await undo()
       await resetFrames(page)
-      await page.getByTestId('book.back').tap()
+      await page.getByTestId('book.sheet.close').tap()
       await expectBackOnHome(page, was, card)
       expect((await framesOf(page)).frames.some((frame) => frame.flying), 'the cover flew back').toBe(true)
     })
@@ -291,7 +290,7 @@ export function bookOpenFlows() {
           { capture: true, once: true },
         )
       })
-      await page.getByTestId('book.back').tap()
+      await page.getByTestId('book.sheet.close').tap()
       await expect(page).toHaveURL(/\/$/)
       // Wait for the squash to have come and gone, then Home is where it was.
       await page.waitForTimeout(900)

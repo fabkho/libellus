@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Size the rows once, from the card and the device, before the first paint. The answers
+// Size the chips once, from the card and the device, before the first paint. The answers
 // update the children, not these reservations. A different edition gets a new plan.
 import { parseBookKey, type Book, type BookSnapshot } from '~/data/books'
 import { showsRating } from '~/data/goodreads'
@@ -9,17 +9,12 @@ import { useGoodreadsStore } from '~/stores/goodreads'
 import { useSeriesStore } from '~/stores/series'
 import type { BookPreview } from '~/utils/bookPreview'
 
-const props = withDefaults(
-  defineProps<{
-    pageKey: string
-    book: Book | BookSnapshot | null
-    entry: LibraryEntry | null
-    preview: BookPreview | null
-    /** Page keeps its current metadata; sheet draws the Cover light chips. */
-    frame?: 'sheet' | 'page'
-  }>(),
-  { frame: 'page' },
-)
+const props = defineProps<{
+  pageKey: string
+  book: Book | BookSnapshot | null
+  entry: LibraryEntry | null
+  preview: BookPreview | null
+}>()
 
 const catalogueId = computed(() => (props.book && 'id' in props.book ? props.book.id : null))
 // A catalogue address can tell us the shape, but only the Book can enable an action.
@@ -30,19 +25,7 @@ const genres = useGenresStore()
 const goodreads = useGoodreadsStore()
 const onlineRef = useOnline()
 const online = onlineRef.value
-const knownSeries = id ? series.ofBook(id) : undefined
-const knownGenres = id ? genres.lookup(id) : undefined
 const asksCatalogue = !!id && online && props.book?.source !== 'manual'
-const reserveGenres = !!props.entry || (knownGenres ? !!knownGenres.length : asksCatalogue)
-// Without a hint of either, a non-Library Book borrows the chip row for a possible
-// series rather than keeping two empty rows. In the Library the Edit row is certain.
-const expectSeries = asksCatalogue && !!(props.entry || props.book?.isbn13 || knownGenres?.length)
-const reserveSeries = !!props.preview?.series || (knownSeries ? !!knownSeries.series.length : expectSeries)
-const reserveRating = props.book
-  ? showsRating(goodreads.rating(props.book)) || (online && !goodreads.checked(props.book))
-  : online && !!(id || props.preview?.series || props.preview?.authors.length || address?.kind === 'isbn')
-// A speculative series row used to collapse under the finger when a lookup
-// returned empty. Only make room for a known series in the sheet.
 const liveSeries = computed(() => (id ? series.ofBook(id) : undefined))
 const liveGenres = computed(() => (id ? genres.lookup(id) : undefined))
 const sheetSeries = computed(() => !!props.preview?.series || !!liveSeries.value?.series.length)
@@ -55,86 +38,34 @@ const sheetRating = computed(() =>
 </script>
 
 <template>
-  <div
-    class="metadata w-full"
-    :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }"
-  >
-    <template v-if="frame === 'sheet'">
-      <div
-        class="sheet-series"
-        :class="{ 'sheet-series-slot': sheetSeries }"
-      >
-        <div>
-          <SeriesLine
-            :book-id="catalogueId"
-            :entry="entry"
-            :preview="preview?.series ?? null"
-            :frame="frame"
-          />
-        </div>
-      </div>
-      <div :class="{ 'sheet-chips': sheetRating || sheetGenres }">
-        <BookGoodreads
-          v-if="book"
-          :book="book"
-          :frame="frame"
-        />
-        <BookGenres
-          v-if="book"
-          :book="book"
+  <div class="metadata sheet-metadata w-full">
+    <div
+      class="sheet-series"
+      :class="{ 'sheet-series-slot': sheetSeries }"
+    >
+      <div>
+        <SeriesLine
+          :book-id="catalogueId"
           :entry="entry"
-          :frame="frame"
+          :preview="preview?.series ?? null"
         />
       </div>
-    </template>
-    <template v-else>
-      <div :class="{ 'genres-slot': reserveGenres }">
-        <div class="series-slot">
-          <SeriesLine
-            :book-id="catalogueId"
-            :entry="entry"
-            :preview="preview?.series ?? null"
-            :frame="frame"
-          />
-        </div>
-        <BookGenres
-          v-if="book"
-          :book="book"
-          :entry="entry"
-          :frame="frame"
-        />
-      </div>
-      <div :class="{ 'rating-slot': reserveRating }">
-        <BookGoodreads
-          v-if="book"
-          :book="book"
-          :frame="frame"
-        />
-      </div>
-    </template>
+    </div>
+    <div :class="{ 'sheet-chips': sheetRating || sheetGenres }">
+      <BookGoodreads
+        v-if="book"
+        :book="book"
+      />
+      <BookGenres
+        v-if="book"
+        :book="book"
+        :entry="entry"
+      />
+    </div>
   </div>
 </template>
 
 <style scoped>
-/* Minimums, never clips: wrapped chips, larger type and longer translations still reflow. */
-.with-series {
-  --series-height: calc(var(--spacing-xs) + var(--text-caption--line-height));
-}
-.with-series .series-slot {
-  min-height: var(--series-height);
-}
-.genres-slot {
-  min-height: calc(var(--series-height, 0px) + var(--spacing-ms) + var(--size-button-sm));
-}
-.rating-slot {
-  min-height: calc(var(--spacing-ms) + var(--text-meta--line-height));
-}
-/* The review count and link usually wrap under the German ratings on a phone. */
-@media (width <= 26rem) {
-  .rating-slot:lang(de) {
-    min-height: calc(var(--spacing-ms) + 2 * var(--text-meta--line-height));
-  }
-}
 .metadata :deep(.book-detail-enter-active) {
   transition: opacity var(--duration-standard) var(--ease-standard);
 }

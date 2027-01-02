@@ -126,7 +126,7 @@ test('a book only Google knows is found in Search, opened and added; nothing say
   expect(need(queued).n).toBe('0')
 
   // Back in Search it is hers: the status where the + was, still without a word of its origin.
-  await page.getByTestId('book.back').click()
+  await page.getByTestId('book.sheet.close').click()
   await page.getByTestId('shell.tab.search').click()
   await page.getByTestId('search.query').fill('Leuchten der Nordsee Beispiel')
   await expect(page.getByTestId('search.resultStatus').first()).toHaveText(en.status.want_to_read)

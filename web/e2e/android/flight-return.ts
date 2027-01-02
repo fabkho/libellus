@@ -190,7 +190,7 @@ async function main() {
   await sleep(300)
   const tappedAt = Date.now() / 1000
   if (args.close === 'gesture') await page.goBack()
-  else await page.getByTestId('book.back').tap()
+  else await page.getByTestId('book.sheet.close').tap()
   await page.getByTestId('library.title').waitFor()
   // The row's cover 700 ms after the tap: landed, and what it shows (a cold one has only its thumbhash and the held large image).
   await sleep(700)
@@ -236,7 +236,7 @@ async function main() {
   await sleep(500)
   await page.evaluate(() => Object.assign(window, { __freeze: true }))
   if (args.close === 'gesture') await page.goBack()
-  else await page.getByTestId('book.back').tap()
+  else await page.getByTestId('book.sheet.close').tap()
   await page.getByTestId('shell.flightCover').waitFor()
   const stills: Buffer[] = []
   const moments = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.92]

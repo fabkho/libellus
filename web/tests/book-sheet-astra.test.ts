@@ -195,10 +195,9 @@ describe('Cover light contrast, fallback and single atmosphere layer', () => {
     expect(sheetLightOf(null, 'var(--color-cloth2)')).toMatchObject({ jacket: 'var(--color-cloth2)', light: 'var(--color-cloth2)' })
   })
 
-  it('renders UiAmbient only on the page frame so the sheet has one light layer', () => {
-    expect(body).toContain('<UiAmbient')
-    expect(body).toContain('v-if="frame === \'page\'"')
-    expect(body).toContain(':colors="sheetColors"')
+  it('has no page ambient in the shared body so the sheet keeps one light layer', () => {
+    expect(body).not.toContain('<UiAmbient')
+    expect(body).not.toContain('v-if="frame === \'page\'"')
     expect(sheet).toContain('data-cover-light')
     expect(sheet).toContain('.book-sheet-surface.has-cover-light')
   })

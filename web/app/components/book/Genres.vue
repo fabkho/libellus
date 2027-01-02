@@ -7,8 +7,6 @@ import { useGenresStore } from '~/stores/genres'
 const props = defineProps<{
   book: Book | BookSnapshot
   entry: LibraryEntry | null
-  /** Page keeps the plain genre row; sheet draws the mock's pill chips and Edit pill. */
-  frame?: 'sheet' | 'page'
 }>()
 
 const { t } = useI18n()
@@ -32,20 +30,18 @@ watch(bookId, () => (sheetOpen.value = false))
   <Transition name="book-detail">
     <div
       v-if="shown"
-      class="flex min-h-(--size-button-sm) items-center justify-center"
-      :class="frame === 'sheet' ? 'sheet-genres' : 'pt-ms box-content'"
+      class="sheet-genres flex min-h-(--size-button-sm) items-center justify-center"
       data-testid="book.genres"
     >
       <ul
-        :class="[frame === 'sheet' && 'sheet-genres-list', { 'chips-arriving': arriving }]"
+        :class="['sheet-genres-list', { 'chips-arriving': arriving }]"
         class="flex flex-wrap items-center justify-center gap-xs"
         :aria-label="t('genre.book.label')"
       >
         <li
           v-for="id in list ?? []"
           :key="id"
-          class="chip edge rounded-pill max-w-full px-md text-caption wrap-anywhere text-ink-muted"
-          :class="frame === 'sheet' && 'sheet-chip'"
+          class="chip sheet-chip edge rounded-pill max-w-full px-md text-caption wrap-anywhere text-ink-muted"
           :data-genre="id"
           data-testid="book.genre"
         >
@@ -60,7 +56,7 @@ watch(bookId, () => (sheetOpen.value = false))
         <li v-if="entry && list !== undefined">
           <button
             type="button"
-            :class="frame === 'sheet' ? 'sheet-genres-edit' : 'link text-meta text-ink-faint'"
+            class="sheet-genres-edit"
             :aria-label="list.length ? t('genre.book.editLabel') : undefined"
             data-testid="book.genresEdit"
             @click="sheetOpen = true"

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { squash } from './support/source'
-import { bookOpenHref, bookSheetAllowed, parseBookTarget, type BookOpen } from '../app/utils/bookSheet'
+import { bookOpenHref, parseBookTarget, type BookOpen } from '../app/utils/bookSheet'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import { bookPathOf, linkOf } from '../app/utils/memberProfile'
 import { bookWith } from '../app/utils/buddyPreselect'
@@ -32,7 +32,6 @@ function resolveTarget(to: unknown) {
 
 function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
   const memberId = overrides.memberId ?? ref<string | null>(OWNER)
-  const navigations: string[] = []
   let current = '/profile'
   let currentFull = '/profile'
   const restored: BookOpen[] = []
@@ -42,26 +41,17 @@ function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
     resolve: resolveTarget as BookDetailControllerOptions['resolve'],
     currentPath: () => current,
     currentFullPath: () => currentFull,
-    navigate: (to) => {
-      const resolved = resolveTarget(to)
-      navigations.push(resolved.fullPath)
-      current = resolved.path
-      currentFull = resolved.fullPath
-    },
     memberId,
-    ownerId: () => OWNER,
-    rollout: () => 'owner',
-    wide: () => false,
     load,
     id: () => `req-${++sequence}`,
     restoreFocus: (request) => restored.push(request),
     ...overrides,
   })
-  return { controller, load, navigations, restored, get current() { return current } }
+  return { controller, load, navigations: [] as string[], restored, get current() { return current } }
 }
 
 describe('N3 discovery Book target and eligibility helpers', () => {
-  it('keeps ?with= on Book addresses, rejects unsupported or ambiguous query, and falls back to the page', () => {
+  it('keeps ?with= on Book addresses and rejects unsupported or ambiguous query', () => {
     expect(bookWith(BOOK_A, FRIEND)).toBe(`/book/${BOOK_A}?with=${FRIEND}`)
     expect(parseBookTarget(`/book/${BOOK_A}`, { with: FRIEND })).toEqual({
       kind: 'sheet',
@@ -70,9 +60,19 @@ describe('N3 discovery Book target and eligibility helpers', () => {
       href: `/book/${BOOK_A}?with=${FRIEND}`,
     })
     expect(bookOpenHref(BOOK_A, FRIEND)).toBe(`/book/${BOOK_A}?with=${FRIEND}`)
-    expect(parseBookTarget(`/book/${BOOK_A}`, { with: 'not-a-member' })).toEqual({ kind: 'page', reason: 'query' })
-    expect(parseBookTarget(`/book/${BOOK_A}`, { with: [FRIEND, FRIEND] })).toEqual({ kind: 'page', reason: 'query' })
-    expect(parseBookTarget(`/book/${BOOK_A}`, { foo: '1' })).toEqual({ kind: 'page', reason: 'query' })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { with: 'not-a-member' })).toEqual({
+      kind: 'sheet',
+      key: BOOK_A,
+      withMember: undefined,
+      href: `/book/${BOOK_A}`,
+    })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { with: [FRIEND, FRIEND] })).toEqual({
+      kind: 'sheet',
+      key: BOOK_A,
+      withMember: undefined,
+      href: `/book/${BOOK_A}`,
+    })
+    expect(parseBookTarget(`/book/${BOOK_A}`, { foo: '1' })).toEqual({ kind: 'invalid', reason: 'query' })
     expect(parseBookTarget(`/book/${BOOK_A}`, {})).toEqual({
       kind: 'sheet',
       key: BOOK_A,
@@ -91,17 +91,11 @@ describe('N3 discovery Book target and eligibility helpers', () => {
     expect(bookPathOf(linkOf({ id: BOOK_A, source: 'apple', unverified: false }, true))).toBe(`/book/${BOOK_A}`)
   })
 
-  it('keeps the owner gate as owner/shelfOwnerId, off as a kill switch, and never defaults to all/public', () => {
-    expect(bookSheetAllowed(undefined, OWNER, OWNER)).toBe(true)
-    expect(bookSheetAllowed('owner', 'not-the-owner', OWNER)).toBe(false)
-    expect(bookSheetAllowed('owner', null, OWNER)).toBe(false)
-    expect(bookSheetAllowed('off', OWNER, OWNER)).toBe(false)
-    expect(bookSheetAllowed('all', OWNER, OWNER)).toBe(true)
-    expect(bookSheetAllowed('unknown-value', OWNER, OWNER)).toBe(true)
-    expect(bookSheetAllowed('unknown-value', 'not-the-owner', OWNER)).toBe(false)
+  it('has no Book sheet rollout flag and keeps the owner identity for other owner features', () => {
     const config = read('../nuxt.config.ts')
-    expect(config).toContain("bookSheet: process.env.NUXT_PUBLIC_BOOK_SHEET ?? 'owner'")
-    expect(config).toMatch(/shelfOwnerId[\s\S]*owner gate/i)
+    expect(config).not.toContain('NUXT_PUBLIC_BOOK_SHEET')
+    expect(config).not.toContain('bookSheet:')
+    expect(config).toContain('shelfOwnerId:')
   })
 })
 
@@ -162,22 +156,17 @@ describe('N3 discovery controller behavior', () => {
     expect(controller.request.value?.origin).toBe('standard')
   })
 
-  it('keeps legacy page navigation for non-owner, wide, unsupported query, standalone Book and failed lazy chunk', async () => {
+  it('opens for non-owners at every width, ignores unsupported queries and reports a failed chunk in the shell', async () => {
     const member = setup({ memberId: ref('not-the-owner') })
-    expect(member.controller.canOpen(`/book/${BOOK_A}`)).toBe(false)
-    expect(member.controller.take(`/book/${BOOK_A}`)).toBe(false)
-    expect(member.controller.preload(`/book/${BOOK_A}`)).toBe(false)
-    expect(await member.controller.openBook(`/book/${BOOK_A}`, { origin: 'standard' })).toBe('navigated')
-    expect(member.navigations).toEqual([`/book/${BOOK_A}`])
-    expect(member.load).not.toHaveBeenCalled()
-
-    const wide = setup({ wide: () => true })
-    expect(await wide.controller.openBook(`/book/${BOOK_A}`, { origin: 'standard' })).toBe('navigated')
-    expect(wide.load).not.toHaveBeenCalled()
+    expect(member.controller.canOpen(`/book/${BOOK_A}`)).toBe(true)
+    expect(member.controller.take(`/book/${BOOK_A}`)).toBe(true)
+    await vi.waitFor(() => expect(member.controller.open.value).toBe(true))
+    member.controller.requestClose('ui')
+    member.controller.afterLeave()
+    expect(member.load).toHaveBeenCalledTimes(1)
 
     const query = setup()
-    expect(await query.controller.openBook(`/book/${BOOK_A}?foo=1`, { origin: 'standard' })).toBe('navigated')
-    expect(query.navigations).toEqual([`/book/${BOOK_A}?foo=1`])
+    expect(await query.controller.openBook(`/book/${BOOK_A}?foo=1`, { origin: 'standard' })).toBe('ignored')
     expect(query.load).not.toHaveBeenCalled()
 
     const fail = setup({
@@ -185,8 +174,8 @@ describe('N3 discovery controller behavior', () => {
         throw new Error('chunk failed')
       }),
     })
-    expect(await fail.controller.openBook(`/book/${BOOK_A}`, { origin: 'standard' })).toBe('navigated')
-    expect(fail.navigations).toEqual([`/book/${BOOK_A}`])
+    expect(await fail.controller.openBook(`/book/${BOOK_A}`, { origin: 'standard' })).toBe('failed')
+    expect(fail.controller.failure.value).toMatchObject({ kind: 'chunk', href: `/book/${BOOK_A}` })
     expect(fail.load).toHaveBeenCalledTimes(1)
     expect(fail.controller.request.value).toBeNull()
   })

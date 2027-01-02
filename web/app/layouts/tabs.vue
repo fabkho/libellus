@@ -26,7 +26,7 @@ const reading = useReadingStore()
 const search = useSearchStore()
 const config = useRuntimeConfig().public as { notifications?: unknown; shelfOwnerId?: unknown }
 // Shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every Book link in shell; lazy sheet mounted outside page slot with other sheets, only when open (loaded on first open/prewarm, never with shell).
-// Owner rollout gate and layer/history live in the controller and base UiSheet.
+// Layer/history live in the controller and base UiSheet; every signed-in Book opens there.
 const bookDetail = provideBookDetail()
 const {
   component: bookSheetComponent,
@@ -35,6 +35,9 @@ const {
   updateOpen: onBookSheetOpen,
   replaceKey: onBookSheetReplaceKey,
   paginate: onBookSheetPaginate,
+  failure: bookFailure,
+  retry: onBookRetry,
+  dismissFailure: onBookDismissFailure,
 } = bookDetail
 
 // Keep one real tab bar. Page tabs wait for the Book to leave; Search takes focus in the tap.
@@ -104,7 +107,7 @@ function onBookSheetAfterLeave() {
   if (route.path !== target) void router.push(target)
 }
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
-useLaunch()
+useLaunch(bookDetail)
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
 useShelfPreload()
 // What's new sheet state (composables/useWhatsNew.ts): manual only from Settings · What's new. Its open state
@@ -305,6 +308,12 @@ const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now
       @after-leave="onBookSheetAfterLeave"
       @replace-key="onBookSheetReplaceKey"
       @paginate="onBookSheetPaginate"
+    />
+    <BookSheetFailure
+      v-if="bookFailure"
+      :failure="bookFailure"
+      @retry="onBookRetry"
+      @dismiss="onBookDismissFailure"
     />
   </div>
 </template>

@@ -273,11 +273,11 @@ describe('Cover light sheet source contracts', () => {
     expect(titleAt).toBeGreaterThan(-1)
     expect(closeAt).toBeGreaterThan(titleAt)
     expect(sentinelAt).toBeGreaterThan(closeAt)
-    expect(squash(body)).toContain(squash('<span v-if="frame === \'sheet\'" class="sheet-title-sentinel" aria-hidden="true" data-sheet-title-sentinel />'))
-    // Long title tokens and wrapping stay; the sheet hero is different only by the sheet class.
-    expect(body).toContain('frame === \'sheet\' && \'sheet-hero-title\'')
+    expect(squash(body)).toContain(squash('<span class="sheet-title-sentinel" aria-hidden="true" data-sheet-title-sentinel />'))
+    // Long title tokens and wrapping stay; the sheet hero is always the sheet class now.
+    expect(body).toContain('sheet-hero-title')
     expect(body).toContain('text-balance wrap-anywhere')
-    expect(body).toContain(':class="[!titleOpen && \'line-clamp-3\', (titleCut || titleOpen) && \'cursor-pointer\', frame === \'sheet\' && \'sheet-hero-title\']"')
+    expect(body).toContain(':class="[!titleOpen && \'line-clamp-3\', (titleCut || titleOpen) && \'cursor-pointer\', \'sheet-hero-title\']"')
     expect(body).toContain('font-size: var(--text-large-title)')
     expect(body).toContain('color: var(--color-ink)')
     expect(body).toContain('var(--book-sheet-cover')
@@ -287,35 +287,33 @@ describe('Cover light sheet source contracts', () => {
     expect(body).toContain('@load.capture="onCoverLoad"')
     expect(body).toContain(':style="coverFitStyle"')
     expect(body).toContain('--book-sheet-cover-ratio')
-    expect(body).toContain('--book-page-cover-height: calc(var(--size-cover-xl) * 1.5)')
-    expect(body).toContain('width: var(--book-page-cover);')
+    expect(body).not.toContain('--book-page-cover')
   })
 
-  it('passes the frame to the owned sections and keeps page/fallback behaviour legacy', () => {
+  it('renders sections sheet-only with no page frame variant', () => {
     for (const component of ['<BookDetailActions', '<BookDetailAbout', '<BookHeroMetadata']) {
       const at = squash(body).indexOf(component)
       expect(at, component).toBeGreaterThan(-1)
-      expect(squash(body).slice(at, at + 500), component).toContain(':frame="frame"')
+      expect(squash(body).slice(at, at + 500), component).not.toContain(':frame="frame"')
     }
-    expect(actions).toContain("frame?: 'sheet' | 'page'")
-    expect(about).toContain("frame?: 'sheet' | 'page'")
-    expect(heroMetadata).toContain("frame?: 'sheet' | 'page'")
-    expect(actions).toContain("frame === 'sheet' && 'sheet-card sheet-reading-card'")
-    expect(about).toContain("frame === 'sheet' && 'sheet-card sheet-about-card'")
-    expect(heroMetadata).toContain("'sheet-metadata': frame === 'sheet'")
-    // The standalone Book page still renders the page frame and has no sheet shell.
-    expect(page).toContain('frame="page"')
+    expect(actions).not.toContain("frame?: 'sheet' | 'page'")
+    expect(about).not.toContain("frame?: 'sheet' | 'page'")
+    expect(heroMetadata).not.toContain("frame?: 'sheet' | 'page'")
+    expect(actions).toContain('sheet-card sheet-reading-card')
+    expect(about).toContain('sheet-card sheet-about-card')
+    expect(heroMetadata).toContain('sheet-metadata')
+    expect(page).not.toContain('frame="page"')
+    expect(page).not.toContain('BookDetailBody')
     expect(page).not.toContain('book-sheet-surface')
     expect(page).not.toContain('data-sheet-body')
-    // Sheet classes are conditional, never applied in the page frame.
-    expect(actions).toMatch(/:class="\[\{ 'fade-in': arriving \}, frame === 'sheet' && 'sheet-card sheet-reading-card'\]"/)
-    expect(about).toMatch(/:class="\[\{ arrive: aboutArriving \}, frame === 'sheet' && 'sheet-card sheet-about-card'\]"/)
+    expect(actions).not.toContain("frame === 'sheet'")
+    expect(about).not.toContain("frame === 'sheet'")
   })
 
   it('lays the sheet page flat below the retained reading action card', () => {
     const template = squash(body)
-    expect(body).toContain(':class="frame === \'sheet\' ? \'book-sheet-page\' : \'contents\'"')
-    const pageAt = template.indexOf('<div :class="frame === \'sheet\' ? \'book-sheet-page\' : \'contents\'">')
+    expect(body).toContain('<div class="book-sheet-page">')
+    const pageAt = template.indexOf('<div class="book-sheet-page">')
     expect(pageAt).toBeGreaterThan(template.indexOf('<BookDetailActions'))
     for (const component of ['<BookDetailAbout', '<BookActionPair', '<BookDetailActivity']) {
       expect(template.indexOf(component), component).toBeGreaterThan(pageAt)

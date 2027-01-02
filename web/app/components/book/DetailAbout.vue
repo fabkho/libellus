@@ -1,30 +1,28 @@
 <script setup lang="ts">
-// The Book's About section (DetailBody): description with its five-line clamp and More, loading skeleton, and the
-// BookMeta grid below or alone. 48 above About, 32 above the pair. Expanded state is local, resets on a true key/edition
-// change not late metadata; the section element is exposed as `about` for edition-change capture.
+// The Book's About section (DetailBody): description with its clamp and More, loading skeleton, and the
+// BookMeta grid below or alone. Expanded state is local, resets on a true key/edition change not late metadata;
+// the section element is exposed as `about` for edition-change capture.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 
 const props = withDefaults(
   defineProps<{
-  /** The Book shown, or null while it is still loading or missing. */
-  book: Book | BookSnapshot | null
-  /** Her Library entry, or null when the Book is not in her Library. */
-  entry: LibraryEntry | null
-  /** What the Book is about, already resolved (Library, search result or source). */
-  description: string
-  /** The description is still being asked for (a Library copy without one). */
-  aboutLoading: boolean
-  /** The About block arrived after the rest: fade it in. */
-  aboutArriving: boolean
-  /** The body's active detail key: a true change resets the expansion. */
-  bookKey: string
-  /** Page keeps its current framing; sheet draws the flat About block. */
-  frame?: 'sheet' | 'page'
-  /** A returned Book sheet restores the expanded About before its scroll is applied. */
-  restoreExpanded?: boolean
+    /** The Book shown, or null while it is still loading or missing. */
+    book: Book | BookSnapshot | null
+    /** Her Library entry, or null when the Book is not in her Library. */
+    entry: LibraryEntry | null
+    /** What the Book is about, already resolved (Library, search result or source). */
+    description: string
+    /** The description is still being asked for (a Library copy without one). */
+    aboutLoading: boolean
+    /** The About block arrived after the rest: fade it in. */
+    aboutArriving: boolean
+    /** The body's active detail key: a true change resets the expansion. */
+    bookKey: string
+    /** A returned Book sheet restores the expanded About before its scroll is applied. */
+    restoreExpanded?: boolean
   }>(),
-  { frame: 'page', restoreExpanded: false },
+  { restoreExpanded: false },
 )
 const emit = defineEmits<{ expanded: [boolean] }>()
 
@@ -45,8 +43,8 @@ defineExpose({ about: aboutEl })
   <section
     v-if="description"
     ref="aboutEl"
-    class="relative px-ml pt-xxl"
-    :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']"
+    class="sheet-card sheet-about-card relative px-ml pt-xxl"
+    :class="{ arrive: aboutArriving }"
     data-testid="book.about"
   >
     <h2 class="eyebrow mb-ms">
@@ -60,7 +58,7 @@ defineExpose({ about: aboutEl })
       {{ description }}
     </p>
     <button
-      v-if="long && (!expanded || frame === 'sheet')"
+      v-if="long"
       :aria-expanded="expanded"
       type="button"
       class="-ml-sm min-h-(--size-touch) px-sm text-subhead font-medium text-ink"
@@ -70,28 +68,16 @@ defineExpose({ about: aboutEl })
       {{ expanded ? t('book.links.less') : t('book.more') }}
     </button>
     <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
-    <template v-if="frame === 'sheet'">
-      <BookMeta
-        v-if="book"
-        class="mt-md"
-        :book="book"
-        :entry="entry"
-        frame="sheet"
-      />
-    </template>
-    <template v-else>
-      <BookMeta
-        v-if="book"
-        class="mt-md"
-        :book="book"
-        :entry="entry"
-      />
-    </template>
+    <BookMeta
+      v-if="book"
+      class="mt-md"
+      :book="book"
+      :entry="entry"
+    />
   </section>
   <section
     v-else-if="aboutLoading"
-    class="relative px-ml pt-xxl"
-    :class="frame === 'sheet' && 'sheet-card sheet-about-card'"
+    class="sheet-card sheet-about-card relative px-ml pt-xxl"
     data-testid="book.aboutLoading"
   >
     <span
@@ -115,39 +101,17 @@ defineExpose({ about: aboutEl })
         :style="{ '--wave': 0.6 + i * 0.1 }"
       /></span>
     </div>
-    <template v-if="frame === 'sheet'">
-      <BookMeta
-        v-if="book"
-        class="mt-md"
-        :book="book"
-        :entry="entry"
-        frame="sheet"
-      />
-    </template>
-    <template v-else>
-      <BookMeta
-        v-if="book"
-        class="mt-md"
-        :book="book"
-        :entry="entry"
-      />
-    </template>
-  </section>
-  <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
-       edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
-       mock's panel C, `.cardmeta.alone`). In the sheet frame it is its own flat block, with no empty block when it has
-       nothing to say (BookMeta renders nothing then). -->
-  <template v-else-if="frame === 'sheet' && book">
     <BookMeta
-      class="sheet-card sheet-about-card sheet-meta-card"
+      v-if="book"
+      class="mt-md"
       :book="book"
       :entry="entry"
-      frame="sheet"
     />
-  </template>
+  </section>
+  <!-- A Book with no description yet still names its edition, with no empty block when it has nothing to say. -->
   <BookMeta
     v-else-if="book"
-    class="relative px-ml mt-ms"
+    class="sheet-card sheet-about-card sheet-meta-card px-ml"
     :book="book"
     :entry="entry"
   />
@@ -179,8 +143,8 @@ defineExpose({ about: aboutEl })
   height: var(--text-eyebrow--line-height);
 }
 
-/* Flat page (sheet frame only): below the action, About and its facts join the
-   sheet surface with no card frame; the page supplies the shared padding. */
+/* Flat page: below the action, About and its facts join the
+   sheet surface with no card frame. */
 .sheet-card.sheet-about-card {
   margin: 0;
   padding: 0;

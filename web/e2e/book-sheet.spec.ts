@@ -8,19 +8,13 @@ import { recordedShelf } from './shelfOwner'
 import { atLayer, expectAccessible, goto, recordedApple, signedIn, signedInAsOwner, untilStill } from './support'
 
 /**
- * The Book detail sheet's first opt-in path (N1): a Library entry opens the
- * shared Book detail body in the shell's plain full sheet for the owner only
- * (the rollout gate: utils/bookSheet.ts, runtimeConfig.public.bookSheet default
- * `owner`, existing shelfOwnerId), while every other member stays on the normal
- * Book page.
+ * The Book sheet is the only Book presentation for every signed-in member at every width.
  *
- * Owner flow: same Library DOM instance/segment/scroll across open/close, URL `/book/<key>` under the
- * sheet, system Back, nested Options above Book, refresh/direct load to normal page, close during slow
- * Book load, wide viewport, modified click to browser, and a failed lazy chunk falling back once.
- * A fresh non-owner member proves the sheet is off for everyone else.
- *
- * The chunk-failure route answers one build chunk 404 on purpose, hence
- * `chunksMayBeMissing` for this spec only.
+ * Covers: Library entry opens the sheet over the same Library DOM/segment/scroll, nested Options
+ * above Book, Back/close restores; direct/cold `/book/<key>[?with=]` lands Home underneath with the
+ * sheet preserving the layer URL, reload reopens and Back closes to Home; invalid keys show the
+ * missing-Book notice; wide viewport and non-owner still open the sheet; close during slow load;
+ * a failed lazy chunk shows a recoverable Retry in the shell (never the old page).
  */
 test.describe.configure({ mode: 'serial' })
 test.use({ viewport: { width: 390, height: 600 }, chunksMayBeMissing: true })
@@ -74,37 +68,15 @@ function detailSheetChunk(): string | null {
   return null
 }
 
-test('the owner opens the Book sheet over the Library, keeps the list, Back/nested pages and fallbacks, and a failed chunk falls back once', async ({ page }) => {
-  test.setTimeout(90_000)
-  const chunk = detailSheetChunk()
-  if (!chunk) test.skip(true, 'the static flows build chunk list is needed for the failed-chunk route')
+test('any member opens the Book sheet over the Library; Back, close, direct load, reload, wide viewport and slow load all stay in the sheet', async ({ page }) => {
+  test.setTimeout(120_000)
   await recordedShelf(page)
   await recordedApple(page)
-  const owner = await signedInAsOwner(page)
-  await seedLibrary(owner.client, TITLES)
-
-  // Failed lazy chunk first, before any sheet chunk is cached in this document: one page fallback, no loop.
-  const chunkReads: string[] = []
-  await page.route(`**/_nuxt/${chunk}`, (route) => {
-    chunkReads.push(route.request().url())
-    return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' })
-  })
+  const member = await signedIn(page)
+  await seedLibrary(member.client, TITLES)
   await goto(page, '/library')
   await expect(page.getByTestId('library.entry')).toHaveCount(TITLES)
-  const fallbackRow = page.getByTestId('library.entry').first()
-  const fallbackTitle = (await fallbackRow.getByTestId('library.entryTitle').textContent()) ?? ''
-  await fallbackRow.click()
-  await expect(page).toHaveURL(/\/book\/[0-9a-f-]{36}$/)
-  await expect(page.getByTestId('book.back')).toBeVisible()
-  await expect(page.getByTestId('book.title')).toHaveText(fallbackTitle)
-  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  expect(chunkReads.length).toBeGreaterThan(0)
-  await page.unroute(`**/_nuxt/${chunk}`)
-
-  await goto(page, '/library')
-  await expect(page.getByTestId('library.entry')).toHaveCount(TITLES)
-  const { row, title, scroll } = await scrolledLibraryRow(page)
-  const firstUrl = page.url()
+  await expect(page.getByTestId('library.segment.want_to_read')).toHaveAttribute('aria-selected', 'true')
 
   // Mark the Library DOM and its segment before opening the sheet.
   await page.evaluate(() => {
@@ -113,9 +85,9 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
     root.dataset.sheetInstance = 'kept'
     ;(window as unknown as { __sheetLibraryNode?: Element }).__sheetLibraryNode = root
   })
-  await expect(page.getByTestId('library.segment.want_to_read')).toHaveAttribute('aria-selected', 'true')
 
   // Tap the row: the sheet opens over the same Library page, at the Book's address.
+  const { row, title, scroll } = await scrolledLibraryRow(page)
   await row.click()
   await expect(page).toHaveURL(/\/book\/[0-9a-f-]{36}$/)
   const bookUrl = page.url()
@@ -123,9 +95,9 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   await expect(page.getByTestId('book.sheet')).toHaveClass(/sheet-full/)
   await expect(page.getByTestId('book.sheet')).toHaveAttribute('data-header-mode', 'fixed')
   await expect(page.getByTestId('book.sheet.close')).toBeVisible()
-  await expect(page.getByTestId('book.back')).toHaveCount(0)
   await expect(page.getByTestId('book.title')).toHaveText(title)
   await expect(page.getByTestId('book.actions')).toBeVisible()
+  await expect(page.getByTestId('book.back')).toHaveCount(0)
   await atLayer(page, 1)
   await expectAccessible(page, 'the Book sheet')
 
@@ -171,28 +143,42 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   expect(await page.evaluate(() => document.querySelector('[data-testid="library.swipeSurface"]') === (window as unknown as { __sheetLibraryNode?: Element }).__sheetLibraryNode)).toBe(true)
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(scroll)
 
-  // A fresh page at the Book address (refresh while open / direct load): the normal page, no sheet, page Back works.
+  // A fresh page at the Book address (refresh while open / direct cold load): Home underneath, sheet open, URL kept.
   await goto(page, bookUrl)
-  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  await expect(page.getByTestId('book.back')).toBeVisible()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
-  await page.getByTestId('book.back').click()
-  await expect(page).toHaveURL(/\/library\/?$/)
-  await expect(page.getByTestId('library.entry')).toHaveCount(TITLES)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page).toHaveURL(bookUrl)
+  await expect(page.getByTestId('book.back')).toHaveCount(0)
+  await atLayer(page, 1)
+  // Reload reopens over Home with the same layer address; Back closes to Home, no reopening loop.
+  await page.reload()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page.getByTestId('book.title')).toHaveText(title)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page).toHaveURL(bookUrl)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  expect(await page.evaluate(() => (window.history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)).toBe(0)
 
-  // Wide viewport at activation: the normal Book page, no sheet (resize reflows only; it never pushes history).
+  // Wide viewport at activation: the same Book sheet (no old wide page fallback).
   await page.setViewportSize({ width: 1024, height: 700 })
+  await goto(page, '/library')
   const wideRow = page.getByTestId('library.entry').first()
   const wideTitle = (await wideRow.getByTestId('library.entryTitle').textContent()) ?? ''
   await wideRow.click()
   await expect(page).toHaveURL(/\/book\/[0-9a-f-]{36}$/)
-  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  await expect(page.getByTestId('book.back')).toBeVisible()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(wideTitle)
+  await expect(page.getByTestId('book.back')).toHaveCount(0)
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page).toHaveURL(/\/library\/?$/)
   await page.setViewportSize({ width: 390, height: 600 })
   await goto(page, '/library')
 
-  // Modified click: the browser handles it (a new tab, or the ordinary page); the app opens no sheet.
+  // Modified click: the browser handles it in another tab; the app opens no sheet here.
   const popupPromise = page.context().waitForEvent('page', { timeout: 1500 }).catch(() => null)
   const modifiedRow = page.getByTestId('library.entry').first()
   await modifiedRow.click({ modifiers: ['Meta'] })
@@ -200,10 +186,6 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   const popup = await popupPromise
   if (popup) await popup.close()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  if (new URL(page.url()).pathname.startsWith('/book/')) {
-    await expect(page.getByTestId('book.back')).toBeVisible()
-    await page.getByTestId('book.back').click()
-  }
   await expect(page).toHaveURL(/\/library\/?$/)
 
   // Close while the Book's load is still in flight: the sheet closes at once, the late answer never reopens it.
@@ -234,24 +216,71 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   await expect(page).toHaveURL(/\/library\/?$/)
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await expect(page.getByTestId('library.entry')).toHaveCount(TITLES)
-  expect(firstUrl).toContain('/library')
-
 })
 
-test('a non-owner member stays on the normal Book page by default (rollout off)', async ({ page }) => {
+test('a failed lazy chunk shows a recoverable error with Retry and never navigates to an old page', async ({ page }) => {
+  test.setTimeout(90_000)
+  const chunk = detailSheetChunk()
+  if (!chunk) test.skip(true, 'the static flows build chunk list is needed for the failed-chunk route')
   await recordedApple(page)
   const member = await signedIn(page)
-  const entries = await seedLibrary(member.client, 2)
+  const entries = await seedLibrary(member.client, 1)
   await goto(page, '/library')
-  await expect(page.getByTestId('library.entry')).toHaveCount(entries.length)
-  const row = page.getByTestId('library.entry').first()
-  const title = (await row.getByTestId('library.entryTitle').textContent()) ?? ''
-  await row.click()
-  await expect(page).toHaveURL(/\/book\/[0-9a-f-]{36}$/)
+  await expect(page.getByTestId('library.entry')).toHaveCount(1)
+  const title = entries[0]!.book.title
+  const reads: string[] = []
+  await page.route(`**/_nuxt/${chunk}`, (route) => {
+    reads.push(route.request().url())
+    return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' })
+  })
+  await page.getByTestId('library.entry').first().click()
+  await expect(page.getByTestId('book.sheetError')).toBeVisible()
+  await expect(page.getByTestId('book.sheetError')).toHaveAttribute('data-kind', 'chunk')
+  await expect(page.getByTestId('book.sheetError.retry')).toBeVisible()
+  await expect(page.getByTestId('book.sheetError.close')).toBeVisible()
+  await expect(page).toHaveURL(/\/library\/?$/)
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
-  await expect(page.getByTestId('book.back')).toBeVisible()
+  await expect(page.getByTestId('book.back')).toHaveCount(0)
+  expect(reads.length).toBeGreaterThan(0)
+  await page.unroute(`**/_nuxt/${chunk}`)
+
+  // Retry in the shell loads the chunk and opens the sheet over the same Library page.
+  await page.getByTestId('book.sheetError.retry').click()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
-  expect(await page.evaluate(() => (window.history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)).toBe(0)
+  await expect(page.getByTestId('book.sheetError')).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/book/${entries[0]!.book.id}$`))
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page).toHaveURL(/\/library\/?$/)
+})
+
+test('direct cold /book/<key> preserves ?with=, and invalid keys show a missing notice over Home', async ({ page }) => {
+  test.setTimeout(90_000)
+  await recordedApple(page)
+  const member = await signedIn(page)
+  const entries = await seedLibrary(member.client, 1)
+  const key = entries[0]!.book.id
+  const friend = '11111111-1111-4111-8111-111111111111'
+  await page.goto(`/book/${key}?with=${friend}`)
+  await expect(page.getByTestId('book.sheet')).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(new RegExp(`/book/${key}\\?with=${friend}$`))
+  await expect(page.getByTestId('book.title')).toHaveText(entries[0]!.book.title)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+
+  // Invalid/unsupported key: Home with a graceful, dismissible notice, no old page or blank error.
+  await page.goto('/book/not-a-book')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page.getByTestId('book.sheetError')).toHaveAttribute('data-kind', 'missing')
+  await expect(page.getByTestId('book.sheetError')).toContainText('Book not found')
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await page.getByTestId('book.sheetError.close').click()
+  await expect(page.getByTestId('book.sheetError')).toHaveCount(0)
+  await expect(page.getByTestId('home.title')).toBeVisible()
 })
 
 test.describe('German, 360 px', () => {

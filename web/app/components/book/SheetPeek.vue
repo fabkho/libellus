@@ -118,7 +118,6 @@ watch(() => props.revealed, (revealed) => {
           </p>
           <AuthorLine
             class="book-sheet-peek-reveal mt-xs max-w-full"
-            frame="sheet"
             :names="hero.authors"
             :book-id="catalogueId"
             :work-key="book?.openLibraryWorkKey"
@@ -130,7 +129,6 @@ watch(() => props.revealed, (revealed) => {
             :book="book"
             :entry="entry"
             :preview="preview"
-            frame="sheet"
           />
         </template>
       </div>
@@ -148,7 +146,6 @@ watch(() => props.revealed, (revealed) => {
           :update-offered="false"
           :recovering="false"
           :view="readingDays"
-          frame="sheet"
         />
         <div class="book-sheet-page">
           <BookDetailAbout
@@ -158,7 +155,6 @@ watch(() => props.revealed, (revealed) => {
             :about-loading="!book || Boolean(!description && online && entry && !library.descriptionKnown(entry.book.id))"
             :about-arriving="false"
             :book-key="bookKey"
-            frame="sheet"
           />
           <BookActionPair v-if="book">
             <NotesBookSection :book="book" />

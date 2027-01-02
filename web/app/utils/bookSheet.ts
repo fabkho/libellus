@@ -1,10 +1,12 @@
 /**
- * The Book detail sheet's target, rollout and clipboard-free helpers: pure so Vitest drives them in plain Node (tests/book-sheet-host.test.ts) and a native port copies them. A Book target is parsed by router-resolved path, never a substring: exact `/book/<key>` whose key `parseBookKey` accepts, no query or only supported `?with=<friend id>` preselection (utils/buddyPreselect.ts); anything else is the normal Book page (kind `page`) or not a Book (kind `other`).
- * Rollout: one runtime flag `runtimeConfig.public.bookSheet` (env `NUXT_PUBLIC_BOOK_SHEET`): `owner` (default, only the member named by `shelfOwnerId` = `NUXT_PUBLIC_SHELF_OWNER_ID`), `all` (later cutover) or `off` (kill switch); unknown values stay `owner`, never `all`. Wide cutoff is 48rem at activation (a resize only reflows the current frame and never creates history). Focus returns to the connected trigger after leave, else the page's stable heading; another active layer keeps its own focus.
+ * The Book detail sheet's target and clipboard-free helpers: pure so Vitest drives them in plain Node
+ * (tests/book-sheet-host.test.ts) and a native port copies them. A Book target is parsed by router-resolved
+ * path, never a substring: exact `/book/<key>` with a valid key, no query or only `?with=<friend id>`; anything
+ * else is invalid or not a Book. Every signed-in member opens the sheet at every width; focus returns to the
+ * connected trigger after leave, else the page's stable heading; another active layer keeps its own focus.
  */
 import { parseBookKey } from '~/data/books'
 import { WITH_PARAM, withParam } from '~/utils/buddyPreselect'
-import { isShelfOwner } from '~/utils/shelfOwner'
 import type { ShelfRowBookHandle } from './shelfRowBridge'
 import type { Router } from 'vue-router'
 import type { CapturedCoverSource } from './bookSheetCover'
@@ -16,7 +18,6 @@ export type BookSheetRestore = {
   /** The About text was expanded when the member left for Notes: restore it before the scroll is applied. */
   aboutExpanded?: boolean
 }
-
 /** The ordered list a Book sheet was opened from (pager peeks, swipe and focus/close target). */
 export type BookPagerContext = {
   /** The source list's identity, so a live list that loads more keys can extend the snapshot. */
@@ -24,7 +25,6 @@ export type BookPagerContext = {
   /** Book keys in the list's display order at open time. */
   keys: string[]
 }
-
 export type BookPager = BookPagerContext & {
   /** The originally tapped trigger, the focus fallback once the active Book's own row is gone. */
   originTrigger?: HTMLElement | null
@@ -64,22 +64,24 @@ export type BookOpenContext = {
   pager?: BookPager
   cover?: CapturedCoverSource
 }
-
-export type BookOpenResult = 'opened' | 'navigated' | 'ignored'
-
+export type BookOpenResult = 'opened' | 'failed' | 'ignored'
 export type BookSheetPhase = 'idle' | 'loading' | 'opening' | 'open' | 'closing'
-
-export type BookSheetRollout = 'off' | 'owner' | 'all'
+export type BookSheetFailure = {
+  kind: 'chunk' | 'missing'
+  key?: string
+  href?: string
+  withMember?: string
+}
 
 /** The supported query parameters of a Book address. */
 const BOOK_QUERY = new Set<string>([WITH_PARAM])
 
 export type BookTarget =
   | { kind: 'sheet'; key: string; withMember?: string; href: string }
-  | { kind: 'page'; reason: 'key' | 'query' }
+  | { kind: 'invalid'; reason: 'key' | 'query' }
   | { kind: 'other' }
 
-/** The address of a Book's page (or its layer), with the supported `?with=` preselection. */
+/** The address of a Book's sheet layer, with the supported `?with=` preselection. */
 export function bookOpenHref(key: string, withMember?: string | null): string {
   const id = withParam(withMember)
   if (!id) return `/book/${key}`
@@ -89,75 +91,22 @@ export function bookOpenHref(key: string, withMember?: string | null): string {
 /**
  * Reads a router-resolved Book address. `path` is the resolved path (never a
  * substring of an href), `query` the resolved query record. A Book path with an
- * unknown key or unsupported query is `page` (fall back to the normal page); a
- * path that is not `/book/<key>` is `other`.
+ * unknown key or unsupported query is `invalid`; a path that is not
+ * `/book/<key>` is `other`.
  */
 export function parseBookTarget(path: string, query: Record<string, unknown> = {}): BookTarget {
   const match = /^\/book\/([^/]+)$/.exec(path)
   if (!match) return { kind: 'other' }
   const key = match[1] ?? ''
-  if (!parseBookKey(key)) return { kind: 'page', reason: 'key' }
-  for (const name of Object.keys(query)) if (!BOOK_QUERY.has(name)) return { kind: 'page', reason: 'query' }
+  if (!parseBookKey(key)) return { kind: 'invalid', reason: 'key' }
+  for (const name of Object.keys(query)) if (!BOOK_QUERY.has(name)) return { kind: 'invalid', reason: 'query' }
   let withMember: string | undefined
   if (Object.prototype.hasOwnProperty.call(query, WITH_PARAM)) {
+    // The friend preselection is untrusted: an invalid, repeated or empty value is ignored silently.
     const id = typeof query[WITH_PARAM] === 'string' ? withParam(query[WITH_PARAM]) : null
-    if (!id) return { kind: 'page', reason: 'query' }
-    withMember = id
+    if (id) withMember = id
   }
   return { kind: 'sheet', key, withMember, href: bookOpenHref(key, withMember) }
-}
-
-/** A standalone Book page's route (`/book/<key>`, no extra segment): opening a sheet there would make two Book bodies consume the same stores. */
-export function isStandaloneBookPath(path: string): boolean {
-  return /^\/book\/[^/]+\/?$/.test(path)
-}
-
-export const BOOK_SHEET_OWNER_VALUE = 'owner'
-export const BOOK_SHEET_ALL_VALUE = 'all'
-export const BOOK_SHEET_OFF_VALUE = 'off'
-
-/** The rollout flag's value: `off`, `owner` (default), or `all`; anything unrecognised stays `owner`. */
-export function bookSheetRolloutOf(value: unknown): BookSheetRollout {
-  if (value === BOOK_SHEET_OFF_VALUE) return 'off'
-  if (value === BOOK_SHEET_ALL_VALUE) return 'all'
-  return BOOK_SHEET_OWNER_VALUE
-}
-
-/**
- * Whether this signed-in member may open a Book sheet under the rollout flag.
- * `owner` needs the member and the build's `shelfOwnerId` (the existing owner
- * identity, utils/shelfOwner.ts); `all` needs a signed-in member; `off` nobody.
- */
-export function bookSheetAllowed(
-  rollout: unknown,
-  memberId: string | null | undefined,
-  ownerId: unknown,
-): boolean {
-  if (!memberId) return false
-  const mode = bookSheetRolloutOf(rollout)
-  if (mode === 'off') return false
-  if (mode === 'all') return true
-  return isShelfOwner(memberId, ownerId)
-}
-
-/** The minimum viewport width at which a Book opens the normal page instead of the sheet (48rem at 16px). */
-export const BOOK_SHEET_WIDE_QUERY = '(min-width: 48rem)'
-export const BOOK_SHEET_WIDE_PX = 48 * 16
-
-/**
- * Whether the activation is at the wide (page) side of the 48rem cutoff.
- * Reads the media query first (CSS rem matches the app's root), else the width.
- * Only asked when a tap activates; a resize reflows the open frame.
- */
-export function wideViewportForBookSheet(
-  viewport: {
-    matchMedia?: (query: string) => { matches: boolean }
-    innerWidth?: number
-  } = typeof window === 'undefined' ? {} : window,
-): boolean {
-  const query = viewport.matchMedia?.(BOOK_SHEET_WIDE_QUERY)
-  if (query) return query.matches
-  return (viewport.innerWidth ?? 0) >= BOOK_SHEET_WIDE_PX
 }
 
 /** A fresh session-local request id (not a Book id). */

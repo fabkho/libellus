@@ -2,7 +2,7 @@
 // A member's profile (social v1, U4; docs/proposals/social-v1.md D 21/B 7): dead/blocked quiet line,
 // private not followed lock + Ask to follow/Requested, or visible hero + Profile blocks by her
 // switches. Never her reading days/progress/account row. Read on every show online only; Manual opens nothing.
-import { memberShelfFromFinished } from '~/data/memberShelf'
+import { friendMemberShelfBookSheet, memberShelfFromFinished } from '~/data/memberShelf'
 import { memberLogView } from '~/data/memberProgress'
 import type { FollowsList, MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
@@ -190,7 +190,8 @@ const shelfLibrary = computed(() => {
   return built
 })
 
-// Her row keeps Regal's own detail view for now (the Book sheet bridge is postponed).
+/** Verified Book addresses from her visible finished records; Manual/unverified Books stay unreachable. */
+const shelfBookSheet = computed(() => friendMemberShelfBookSheet(shelfRows.value))
 
 // ------------------------------------------------------------------ sheets
 // A month's books, a star row's, an author's reads of the period, the reads without a page count or the ones
@@ -710,6 +711,7 @@ function back() {
               :limit="SHELF_ROW_LIMIT"
               :library="shelfLibrary"
               :label="t('shelf.card.rowLabel')"
+              :book-sheet="shelfBookSheet"
               data-testid="member.shelfRow"
             />
           </section>

@@ -78,7 +78,7 @@ async function removeOnBookPage(page: Page, collectionName: string) {
 }
 
 async function backToCollection(page: Page, id: string, name: string) {
-  await page.getByTestId('book.back').click()
+  await page.getByTestId('book.sheet.close').click()
   await expect(page).toHaveURL(new RegExp(`/collections/${id}$`))
   await expect(page.getByTestId('collection.title')).toHaveText(name)
   await untilStill(page)
@@ -185,7 +185,7 @@ test('the Undo toast goes by itself after 5 s and the removed Book stays off the
   await openEntry(page, must(middle))
   await removeOnBookPage(page, 'Timeout shelf')
   const startedAt = Date.now()
-  await page.getByTestId('book.back').click()
+  await page.getByTestId('book.sheet.close').click()
   const toast = page.getByTestId('collectionUndo')
   await toast.waitFor({ state: 'visible' })
   await expect(page).toHaveURL(new RegExp(`/collections/${seeded.id}$`))

@@ -50,10 +50,11 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   expect(best).toBeGreaterThan(must(second))
   await expect(page).toHaveURL(/\/library$/)
 
-  // Tapping the result opens its book page and closes the search.
+  // Tapping the result opens the Book sheet over Search; Search stays mounted underneath.
   await results.first().click()
   await expect(page).toHaveURL(/\/book\/apple-1504159680$/)
-  await expect(page.getByTestId('search.overlay')).toBeHidden()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page.getByTestId('search.overlay')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText('Piranesi')
   await expect(page.getByTestId('book.authors')).toHaveText('Susanna Clarke')
   await expect(page.getByTestId('book.firstPublished')).toHaveText('2020')
@@ -79,8 +80,11 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   expect(stored?.cover_thumbhash).toBeTruthy()
   expect(stored?.cover_dominant).toMatch(/^#[0-9a-f]{6}$/)
 
-  // Back to the Library, where it waits on Want to read.
-  await page.getByTestId('book.back').click()
+  // Close the Book sheet back to Search, then close Search to the Library, where it waits on Want to read.
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('search.overlay')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('search.overlay')).toBeHidden()
   await expect(page).toHaveURL(/\/library$/)
   await expect(page.getByTestId('library.segment.want_to_read')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('library.entryTitle')).toHaveText(['Piranesi'])
@@ -109,7 +113,7 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   expect(scrolled).toBeGreaterThan(0)
   await page.getByTestId('library.entry').last().click()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.want_to_read)
-  await page.getByTestId('book.back').click()
+  await page.getByTestId('book.sheet.close').click()
   await expect(page).toHaveURL(/\/library$/)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled)
 

@@ -36,9 +36,7 @@ export type BookDetailContentInputs = {
   pageKey: () => string
   /** The `?with=` friend preselection, reactive; passed to the Read together row. */
   withMember: () => unknown
-  /** The framing this body renders in; page content scrolls the document. */
-  frame: 'sheet' | 'page'
-  /** The scroll container for a sheet, or null for the document (a page). */
+  /** The scroll container for the sheet. */
   scrollRoot?: () => HTMLElement | null
   /** An edition change asks its host to replace the address once. */
   replaceKey: (key: string) => void
@@ -50,10 +48,7 @@ export type BookDetailContentInputs = {
   /** The ambient light and About section, owned by the body template, for an edition change. */
   ambientEl: Readonly<Ref<HTMLElement | null>>
   aboutEl: Readonly<Ref<HTMLElement | null>>
-  /**
-   * Whether a layer above this host is still shown; omitted for the standalone
-   * page, where any modal is above it (`useModalShown()`).
-   */
+  /** Whether a layer above this host is still shown. */
   layersAbove?: Readonly<Ref<boolean>>
 }
 
@@ -82,9 +77,6 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const online = useOnline()
   const edition = useEditionStore()
 
-  // Keep the explicit framing inputs for the sections and reader host that use
-  // them in the sheet; the page passes 'page' and null (the document).
-  const frame = inputs.frame
   const scrollRoot = inputs.scrollRoot ?? (() => null)
 
   const routeKey = computed(() => String(inputs.pageKey()))
@@ -483,7 +475,6 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
 
   return {
     t,
-    frame,
     scrollRoot,
     books,
     library,

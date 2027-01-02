@@ -8,7 +8,7 @@ import { comicErrorKey, comicFormatKeys, comicReadinessKey, isComicLocalFormat }
 import { pageCountOf } from '~/data/progress'
 import { useReaderStore } from '~/stores/reader'
 
-const props = defineProps<{ entry: LibraryEntry; read?: boolean; frame?: 'sheet' | 'page' }>()
+const props = defineProps<{ entry: LibraryEntry; read?: boolean }>()
 defineEmits<{ read: [] }>()
 
 const { t } = useI18n()
@@ -77,7 +77,7 @@ watch(
   <p
     v-if="adding"
     class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint"
-    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    :class="'sheet-ebook'"
     role="status"
     data-testid="book.ebookAdding"
   >
@@ -87,7 +87,7 @@ watch(
   <p
     v-else-if="failed"
     class="text-center text-caption text-error"
-    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    :class="'sheet-ebook'"
     role="alert"
     data-testid="book.ebookError"
   >
@@ -96,7 +96,7 @@ watch(
   <template v-else-if="record">
     <p
       class="flex items-center justify-center gap-xs text-caption"
-      :class="[missing ? 'text-error' : 'text-ink-faint', frame === 'sheet' ? 'sheet-ebook' : 'mt-ms']"
+      :class="[missing ? 'text-error' : 'text-ink-faint', 'sheet-ebook']"
       data-testid="book.ebook"
       :data-missing="missing || undefined"
     >
@@ -125,7 +125,7 @@ watch(
         <button
           type="button"
           class="relative font-medium after:absolute after:-inset-ms after:content-['']"
-          :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'"
+          :class="'text-accent-ink'"
           data-testid="book.ebookRead"
           @click="$emit('read')"
         >

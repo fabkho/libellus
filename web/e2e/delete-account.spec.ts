@@ -53,7 +53,7 @@ test('a member deletes her account: gone from the database and the device, the a
 
   // Settings: Delete account ends its own end group, in the danger colour (only the quiet
   // Version · What's new line sits under the groups, and it is not a row).
-  await page.getByTestId('book.back').click()
+  await page.getByTestId('book.sheet.close').click()
   await openSettings(page)
   await expect(page.getByTestId('profile.delete')).toHaveText(en.profile.account.delete)
   await expect(page.getByTestId('profile.delete')).toBeEnabled()

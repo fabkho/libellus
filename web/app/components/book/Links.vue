@@ -1,27 +1,18 @@
 <script setup lang="ts">
-// Book links (issue #116): the instance's links first, then the member's own, each list in its order (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show at once, left-aligned with the block and wrapping onto as many rows as they need (docs/plans/book-hero-metadata.md). In the page frame they
-// keep the quiet dotted row of the store's links alone.  In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every link the instance or she configured stays below them, unchanged (never replaced
-// by name, never dropped). Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
+// Book links (issue #116): the instance's links first, then the member's own, each list in its order (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every link the instance or she configured stays below them, unchanged (never replaced by name, never dropped). Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
 import type { Book, BookSnapshot } from '~/data/books'
 import { goodreadsIsbn, goodreadsUrl } from '~/data/goodreads'
 import type { BookLink } from '~/data/linkTemplates'
 import { useGoodreadsStore } from '~/stores/goodreads'
 import { useLinkTemplatesStore } from '~/stores/linkTemplates'
 
-const props = withDefaults(
-  defineProps<{
-    book: Book | BookSnapshot
-    /** Page keeps its quiet dotted row; sheet draws the Cover light external links. */
-    frame?: 'sheet' | 'page'
-  }>(),
-  { frame: 'page' },
-)
+const props = defineProps<{
+  book: Book | BookSnapshot
+}>()
 
 const { t } = useI18n()
 const templates = useLinkTemplatesStore()
 const goodreads = useGoodreadsStore()
-
-// After the page has rendered, so the block never holds the page up; the device's copy shows at once.
 
 /** Goodreads' real search: by ISBN when the Book has one, else by title and first author. */
 function goodreadsSearchHref(book: Book | BookSnapshot): string {
@@ -33,7 +24,7 @@ function goodreadsSearchHref(book: Book | BookSnapshot): string {
 
 /** The real Goodreads link: the Book's own page when the store knows it (data/goodreads), else its search. */
 const goodreadsHref = computed(() => {
-  const rating = props.frame === 'sheet' ? goodreads.rating(props.book) : null
+  const rating = goodreads.rating(props.book)
   return rating?.goodreadsId ? goodreadsUrl(rating.goodreadsId) : goodreadsSearchHref(props.book)
 })
 
@@ -46,15 +37,11 @@ function openLibraryHref(book: Book | BookSnapshot): string {
   return `https://openlibrary.org/search?q=${encodeURIComponent([book.title.trim(), author].filter(Boolean).join(' '))}`
 }
 
-const links = computed<BookLink[]>(() => {
-  const existing = templates.linksFor(props.book)
-  if (props.frame !== 'sheet') return existing
-  return [
-    { label: t('book.goodreads.name'), href: goodreadsHref.value },
-    { label: t('links.labelPlaceholder'), href: openLibraryHref(props.book) },
-    ...existing,
-  ]
-})
+const links = computed<BookLink[]>(() => [
+  { label: t('book.goodreads.name'), href: goodreadsHref.value },
+  { label: t('links.labelPlaceholder'), href: openLibraryHref(props.book) },
+  ...templates.linksFor(props.book),
+])
 
 const list = ref<HTMLElement | null>(null)
 const edges = ref({ start: false, end: false })
@@ -63,7 +50,7 @@ let resize: ResizeObserver | null = null
 /** Only the overflowing sides get a fade; a short row stays clean and unmasked. */
 function measureEdges() {
   const element = list.value
-  if (!element || props.frame !== 'sheet') {
+  if (!element) {
     edges.value = { start: false, end: false }
     return
   }
@@ -96,32 +83,23 @@ watch(links, () => void nextTick(() => {
   >
     <ul
       ref="list"
-      class="flex items-center"
-      :class="frame === 'sheet' ? 'sheet-links gap-x-lg text-caption' : 'flex-wrap gap-x-sm gap-y-xs text-meta text-ink-faint'"
-      :data-fade-start="frame === 'sheet' && edges.start ? '' : undefined"
-      :data-fade-end="frame === 'sheet' && edges.end ? '' : undefined"
+      class="sheet-links flex items-center gap-x-lg text-caption"
+      :data-fade-start="edges.start ? '' : undefined"
+      :data-fade-end="edges.end ? '' : undefined"
       @scroll.passive="measureEdges"
     >
       <li
         v-for="(link, i) in links"
         :key="`${i}-${link.href}`"
         class="flex items-center"
-        :class="frame !== 'sheet' && 'gap-x-sm'"
       >
-        <span
-          v-if="frame !== 'sheet' && i > 0"
-          class="dot text-ink-ghost"
-          aria-hidden="true"
-        />
         <a
           :href="link.href"
           target="_blank"
           rel="noopener noreferrer"
-          class="link text-ink-muted"
-          :class="frame === 'sheet' && 'sheet-link'"
+          class="link sheet-link text-ink-muted"
           data-testid="book.link"
         >{{ link.label }}<UiIcon
-          v-if="frame === 'sheet'"
           class="-rotate-45"
           name="arrow"
           :size="14"
@@ -132,13 +110,6 @@ watch(links, () => void nextTick(() => {
 </template>
 
 <style scoped>
-.dot {
-  width: var(--spacing-xxs);
-  height: var(--spacing-xxs);
-  border-radius: var(--radius-pill);
-  background: currentColor;
-}
-
 .link {
   position: relative;
   text-decoration: underline;
@@ -155,7 +126,7 @@ watch(links, () => void nextTick(() => {
   transform: translateY(-50%);
 }
 
-/* Cover light (sheet frame only): the mock's accent text links with the arrow-up-right mark;
+/* Cover light: the mock's accent text links with the arrow-up-right mark;
    each link is a 44 tall target, no underline or dot; the row scrolls sideways when long. */
 .sheet-link {
   display: inline-flex;

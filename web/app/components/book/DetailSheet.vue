@@ -106,6 +106,7 @@ onMounted(async () => {
 type SheetBodyHost = {
   bookId?: string | null
   volumeData?: ShelfVolumeData | null
+  comicOpening?: boolean
 } & BookDetailHost
 
 const body = useTemplateRef<SheetBodyHost>('body')
@@ -625,6 +626,7 @@ onBeforeUnmount(clearPagedIn)
       :class="coverLight ? 'has-cover-light' : undefined"
       :style="surfaceStyle"
       :data-cover-light="coverLight ? '' : undefined"
+      :inert="body?.comicOpening || undefined"
       @click.capture="rememberNotesLink"
     >
       <div class="book-sheet-measure relative">
@@ -633,7 +635,6 @@ onBeforeUnmount(clearPagedIn)
           :key="current.id"
           :page-key="current.key"
           :with-member="current.withMember ?? null"
-          frame="sheet"
           :scroll-root="bodyEl"
           :layers-above="layersAbove"
           :volume="volumeHero"

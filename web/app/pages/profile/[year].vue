@@ -2,9 +2,11 @@
 // A year in review (issue #78): pushed from the Profile's "<year> in review", a year's column under All or a year's card, lit by the year's favourite cover. Large year, four figures, books month by month as rows of covers with count (empty month is a dash), favourite, ratings and genres (rows open the books rated so / Library filtered by genre and year), records, authors read more than once, and neighbouring years. Figures and covers, never sentences.
 import { genreFiguresOf } from '~/data/enrich/genreFigures'
 import type { GenreId } from '~/data/enrich/genres'
+import { ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '~/data/memberShelf'
 import { figuresOf, readsInMonth, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
 import { useGenresStore } from '~/stores/genres'
+import { useLibraryStore } from '~/stores/library'
 import { useLibraryViewStore } from '~/stores/libraryView'
 import { useShelfStore } from '~/stores/shelf'
 import { useStatsStore } from '~/stores/stats'
@@ -19,6 +21,13 @@ const bookGenres = useGenresStore()
 const libraryView = useLibraryViewStore()
 // Your shelf (#23): the year's Books as Regal's 3D row under the months, everyone's own (stores/shelf.ts).
 const shelf = useShelfStore()
+const library = useLibraryStore()
+/** Verified Book addresses for the row's own Library; a published file's ids stay unverified and fail closed. */
+const shelfBookSheet = computed(() =>
+  shelf.source === 'published'
+    ? publishedMemberShelfBookSheet()
+    : ownMemberShelfBookSheet([...library.reading, ...library.finished]),
+)
 
 const year = computed(() => Number(route.params.year))
 useHead({ title: () => `${t('profile.year.eyebrow')} · ${year.value} · ${t('app.name')}` })
@@ -149,6 +158,7 @@ function back() {
             class="pt-xl"
             :year="year"
             :books="shelfBooks"
+          :book-sheet="shelfBookSheet"
           />
         </UiReveal>
 

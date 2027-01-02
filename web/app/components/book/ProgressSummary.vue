@@ -14,14 +14,12 @@ const props = withDefaults(
     entry: LibraryEntry
     /** The body's one reading-days view of this active read. */
     view: ReadingDays
-    /** Page draws the meter and figures together; sheet draws each half in its own card. */
-    frame?: 'sheet' | 'page'
-    /** Whether the bar and its words show (the sheet's reading card, or the page's summary). */
+    /** Whether the bar and its words show (the reading card's compact meter). */
     showMeter?: boolean
-    /** Whether the four figures show (the page's summary, or the sheet's lower reading log). */
+    /** Whether the four figures show (the lower reading log). */
     showFigures?: boolean
   }>(),
-  { frame: 'page', showMeter: true, showFigures: true },
+  { showMeter: true, showFigures: true },
 )
 
 const { t, n } = useI18n()
@@ -46,10 +44,7 @@ const notStarted = computed(() => {
 
 <template>
   <template v-if="showMeter">
-    <div
-      v-if="frame === 'sheet'"
-      class="sheet-meter"
-    >
+    <div class="sheet-meter">
       <UiProgress
         :fraction="progressFraction(progress, pageCount)"
         :label="t('book.progress.label')"
@@ -74,21 +69,6 @@ const notStarted = computed(() => {
         </span>
       </div>
     </div>
-    <template v-else>
-      <UiProgress
-        :fraction="progressFraction(progress, pageCount)"
-        :label="t('book.progress.label')"
-        :value-text="words.value"
-        data-testid="book.progressBar"
-      />
-      <p
-        class="figures truncate pt-sm text-meta"
-        :class="started ? 'text-ink-muted' : 'text-ink-faint'"
-        data-testid="book.progressText"
-      >
-        {{ started ? words.value : notStarted }}
-      </p>
-    </template>
   </template>
 
   <UiReveal
@@ -96,9 +76,9 @@ const notStarted = computed(() => {
     :show="shown !== 'none'"
     data-testid="book.progressStats"
   >
-    <div :class="frame === 'sheet' ? 'sheet-figures-wrap' : 'pt-md'">
+    <div class="sheet-figures-wrap">
       <dl
-        :class="frame === 'sheet' ? 'sheet-figures' : 'flex justify-between gap-sm'"
+        class="sheet-figures"
         data-testid="book.progressFigures"
       >
         <div class="flex flex-col gap-xs">

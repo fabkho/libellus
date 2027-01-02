@@ -2,7 +2,7 @@
 // The shared Book detail body: the hero cover/title/metadata, actions, About, Notes/Read together pair, Collections, reading log, History, sheets and reader host. The page supplies the chrome
 // (top bar, back, title, edition address replacement); the sheet calls the same commands from its fixed controls. It renders as a fragment so the page's direct-child coordinate box stays the
 // same.
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, useSlots, useTemplateRef, watch, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { coverImage } from '~/utils/coverRef'
 import { parseBookKey } from '~/data/books'
@@ -20,8 +20,6 @@ const props = withDefaults(
     pageKey: string
     /** The `?with=` friend preselection, passed explicitly instead of read from the route. */
     withMember?: unknown
-    /** Page content scrolls the document; a sheet will pass its own framing and scroll root. */
-    frame: 'sheet' | 'page'
     scrollRoot?: HTMLElement | null
     /** Whether a layer above this host is still shown (a sheet host passes its own above-layer predicate). */
     layersAbove?: Readonly<Ref<boolean>>
@@ -51,18 +49,15 @@ const emit = defineEmits<{
   coverReady: []
 }>()
 
-/** Page title is the page h1; in the sheet the dialog heading leads and this is subordinate. */
-const headingTag = computed(() => (props.frame === 'sheet' ? 'h2' : 'h1'))
+/** The sheet dialog heading leads; the body title is subordinate. */
+const headingTag = 'h2'
 // Template refs stay owned here (the body template), passed to the shared setup.
 const titleEl = useTemplateRef<HTMLElement>('titleEl')
 const heroEl = useTemplateRef<HTMLElement>('heroEl')
 const heroWas = useTemplateRef<HTMLElement>('heroWas')
 const pageWas = useTemplateRef<HTMLElement>('pageWas')
 
-// The ambient light and the About section are explicit refs for the edition
-// change (composables/useEditionChange.ts): no direct-sibling queries.
-const ambient = useTemplateRef<ComponentPublicInstance>('ambient')
-const ambientEl = computed(() => (ambient.value?.$el as HTMLElement | null | undefined) ?? null)
+const ambientEl = computed<HTMLElement | null>(() => null)
 const detailAbout = useTemplateRef<{ about: HTMLElement | null }>('detailAbout')
 const aboutEl = computed(() => detailAbout.value?.about ?? null)
 const aboutExpanded = ref(false)
@@ -73,7 +68,6 @@ const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopyShe
 const content = useBookDetailContent({
   pageKey: () => props.pageKey,
   withMember: () => props.withMember,
-  frame: props.frame,
   scrollRoot: () => props.scrollRoot,
   layersAbove: props.layersAbove,
   replaceKey: (key) => emit('replaceKey', key),
@@ -168,7 +162,7 @@ const slots = useSlots()
 // untransformed measurement box (`book.cover`) even when the slot is filled.
 const coverDescriptionId = useId()
 const coverLabel = computed(() => (coverFlipped.value ? t('book.coverFront') : t('book.coverBack')))
-const coverWidth = computed(() => (props.frame === 'sheet' ? 'var(--book-sheet-cover, var(--size-cover-xl))' : 'var(--book-page-cover, var(--size-cover-xl))'))
+const coverWidth = computed(() => 'var(--book-sheet-cover, var(--size-cover-xl))')
 function flipCover() {
   if (book.value) coverFlipped.value = !coverFlipped.value
 }
@@ -252,12 +246,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <UiAmbient
-    v-if="frame === 'page'"
-    ref="ambient"
-    :colors="sheetColors"
-    :cloth="coverFallback ? clothColor : null"
-  />
   <!-- What comes after the first frame is said once, politely: the Book is on its way. -->
   <p
     class="sr-only"
@@ -277,8 +265,7 @@ onBeforeUnmount(() => {
   <section
     v-if="heroBook"
     ref="heroEl"
-    class="relative flex flex-col items-center px-xl pt-sm text-center"
-    :class="frame === 'sheet' && 'sheet-hero'"
+    class="sheet-hero relative flex flex-col items-center px-xl pt-sm text-center"
     data-flight="hero"
     data-testid="book.hero"
     :data-cover-instant="handoffActive ? '' : undefined"
@@ -286,14 +273,12 @@ onBeforeUnmount(() => {
   >
     <div
       ref="heroCoverEl"
-      class="hero-cover relative"
-      :class="frame === 'sheet' && 'sheet-cover-box'"
+      class="hero-cover sheet-cover-box relative"
       :style="coverFitStyle"
       data-testid="book.cover"
       @load.capture="onCoverLoad"
     >
       <span
-        v-if="frame === 'sheet'"
         class="pointer-events-none absolute inset-0"
         aria-hidden="true"
         data-testid="book.sheet.heroAnchor"
@@ -303,7 +288,7 @@ onBeforeUnmount(() => {
         v-bind="coverSlotProps"
       >
         <BookDetailVolume
-          v-if="volume && frame === 'sheet'"
+          v-if="volume"
           :title="heroBook.title"
           :author="heroBook.authors[0] ?? null"
           :authors="heroBook.authors"
@@ -389,7 +374,7 @@ onBeforeUnmount(() => {
       :is="headingTag"
       ref="titleEl"
       class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"
-      :class="[!titleOpen && 'line-clamp-3', (titleCut || titleOpen) && 'cursor-pointer', frame === 'sheet' && 'sheet-hero-title']"
+      :class="[!titleOpen && 'line-clamp-3', (titleCut || titleOpen) && 'cursor-pointer', 'sheet-hero-title']"
       :title="heroBook.title"
       data-testid="book.title"
       v-on="titleCut || titleOpen ? { click: toggleTitle } : {}"
@@ -398,7 +383,6 @@ onBeforeUnmount(() => {
     </component>
     <!-- The end of the hero title: the sheet observes this sentinel against its body to compact the header only once the title cleared the bar. -->
     <span
-      v-if="frame === 'sheet'"
       class="sheet-title-sentinel"
       aria-hidden="true"
       data-sheet-title-sentinel
@@ -408,7 +392,6 @@ onBeforeUnmount(() => {
     <AuthorLine
       v-if="heroBook.authors.length || !loading"
       class="mt-xs max-w-full"
-      :frame="frame"
       :class="{ 'author-space': preview && !preview.authors.length, arrive: arriving && !preview?.authors.length }"
       :names="heroBook.authors"
       :book-id="catalogueId"
@@ -430,7 +413,6 @@ onBeforeUnmount(() => {
       :book="book"
       :entry="entry"
       :preview="viewed ? null : preview"
-      :frame="frame"
     />
     <!-- The old edition, over the new one while a change of edition plays. -->
     <div
@@ -446,8 +428,7 @@ onBeforeUnmount(() => {
          box at the cover's place is where a cover flying in lands and waits for the hero (composables/useBookFlight.ts). -->
   <div
     v-else-if="loading"
-    class="relative flex flex-col items-center px-xl pt-sm text-center"
-    :class="frame === 'sheet' && 'sheet-hero'"
+    class="sheet-hero relative flex flex-col items-center px-xl pt-sm text-center"
     data-testid="book.loading"
   >
     <span
@@ -516,12 +497,11 @@ onBeforeUnmount(() => {
     :update-offered="updateOffered"
     :recovering="recovering"
     :view="readingDays"
-    :frame="frame"
     @read="read"
     @update-and-retry="updateAndRetry"
   />
 
-  <div :class="frame === 'sheet' ? 'book-sheet-page' : 'contents'">
+  <div class="book-sheet-page">
     <BookDetailAbout
       ref="detailAbout"
       :book="book"
@@ -530,7 +510,6 @@ onBeforeUnmount(() => {
       :about-loading="aboutLoading"
       :about-arriving="aboutArriving"
       :book-key="key"
-      :frame="frame"
       :restore-expanded="restoreAboutExpanded"
       @expanded="aboutExpanded = $event"
     />
@@ -553,13 +532,12 @@ onBeforeUnmount(() => {
       />
     </BookActionPair>
 
-    <BookDetailActivity :frame="frame">
+    <BookDetailActivity>
       <template #log>
         <BookProgressLog
           v-if="entry?.status === 'reading'"
           :entry="entry"
           :view="readingDays"
-          :frame="frame"
         />
       </template>
       <template #collections>
@@ -568,7 +546,6 @@ onBeforeUnmount(() => {
           :book="book"
           :entry="entry"
           :book-key="key"
-          :frame="frame"
         />
       </template>
     </BookDetailActivity>
@@ -686,15 +663,7 @@ onBeforeUnmount(() => {
 
 <style>
 /* Shared by the live sheet and its inert neighbours. */
-/* Cover light hero: the sheet narrows its larger frame, the page uses the same rule at the token width. */
-/* The standalone Book page's flip cover uses the same fit rule as the sheet: keep the token slot height, take the
-   artwork's width so tall covers are whole and wider ones keep the standard width and crop. */
-.hero-cover {
-  --book-page-cover-height: calc(var(--size-cover-xl) * 1.5);
-  --book-page-cover: min(var(--size-cover-xl), calc(var(--book-page-cover-height) * var(--book-sheet-cover-ratio, 0.6666667)));
-  width: var(--book-page-cover);
-  height: var(--book-page-cover-height);
-}
+/* Cover light hero: its flip cover keeps the token slot height and takes the artwork's width so tall covers are whole and wider ones keep the standard width and crop. */
 .hero-cover .book-sheet-cover-art,
 .hero-cover .cover-handoff-art {
   width: 100%;

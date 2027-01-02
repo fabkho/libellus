@@ -89,9 +89,9 @@ describe('her shelf on her profile', () => {
     expect(section()).toMatch(/<ShelfRowCard\b[^>]*:limit="SHELF_ROW_LIMIT"/)
     // Not the signed-in member's Library (her own shelf's store), and nothing fetched for it.
     expect(source).not.toMatch(/useShelfStore/)
-    // The Book sheet bridge is postponed: the row keeps Regal's native detail view.
-    expect(section()).not.toContain(':book-sheet=')
-    expect(source).not.toContain('friendMemberShelfBookSheet')
+    // Her row opens the Book sheet through verified addresses from her visible finished records.
+    expect(section()).toContain(':book-sheet="shelfBookSheet"')
+    expect(source).toContain('friendMemberShelfBookSheet')
   })
 
   it('keeps the whole shelf one tap away, from the section head', () => {
@@ -116,19 +116,19 @@ describe('ShelfRowCard can be handed its document', () => {
     expect(card).toMatch(/if \(props\.published\) return null/)
   })
 
-  it('keeps every profile shelf row on Regal native detail for now; year in review, Tally and reading page stay legacy', () => {
+  it('wires your shelf and the year-in-review row to the Book sheet; Tally and the public reading page stay outside it', () => {
     const own = read('components/profile/Shelf.vue')
-    expect(squash(own)).toContain(squash('<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t(\'shelf.card.rowLabel\')" data-testid="profile.shelfRow" />'))
+    expect(squash(own)).toContain(squash('<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t(\'shelf.card.rowLabel\')" :book-sheet="shelfBookSheet" data-testid="profile.shelfRow" />'))
     expect(own).not.toContain(':library=')
-    expect(own).not.toContain(':book-sheet=')
-    expect(own).not.toContain('ownMemberShelfBookSheet')
-    expect(own).not.toContain('publishedMemberShelfBookSheet')
+    expect(own).toContain('ownMemberShelfBookSheet([...library.reading, ...library.finished])')
+    expect(own).toContain('publishedMemberShelfBookSheet()')
     const year = read('components/shelf/YearRow.vue')
-    expect(squash(year)).toContain(squash('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" data-testid="yearInReview.shelfRow" />'))
+    expect(squash(year)).toContain(squash('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" :book-sheet="bookSheet ?? null" data-testid="yearInReview.shelfRow" />'))
     expect(year).not.toContain(':library=')
-    expect(year).not.toContain(':book-sheet=')
+    expect(year).toContain('bookSheet?: MemberShelfBookSheet | null')
+    expect(read('pages/profile/[year].vue')).toContain(':book-sheet="shelfBookSheet"')
     expect(read('components/home/TallySheet.vue')).not.toContain(':book-sheet=')
-    // And the reading page still shows the owner's published file, never opted into the private sheet mapping.
+    // The public reading page still shows the owner's published file, outside the signed-in Book sheet mapping.
     const reading = read('pages/r/[token]/index.vue')
     expect(squash(reading)).toMatch(/<ShelfRowCard\b[\s\S]{0,200}published/)
     expect(reading).not.toContain(':book-sheet=')

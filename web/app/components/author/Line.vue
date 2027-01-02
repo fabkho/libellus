@@ -11,8 +11,6 @@ const props = defineProps<{
   workKey?: string | null
   /** Open Library author ids by credited name, as the search gave them. */
   authorKeys?: Readonly<Record<string, string>>
-  /** Page keeps its underlined links; sheet draws the mock's centred author line with a chevron when a name links. */
-  frame?: 'sheet' | 'page'
 }>()
 
 const { t } = useI18n()
@@ -42,8 +40,7 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
 
 <template>
   <p
-    class="text-body text-ink-muted wrap-anywhere"
-    :class="frame === 'sheet' && 'sheet-author'"
+    class="sheet-author text-body text-ink-muted wrap-anywhere"
     data-testid="book.authors"
   >
     <template
@@ -53,15 +50,14 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
       <NuxtLink
         v-if="part.key"
         :to="`/author/${part.key}`"
-        class="author -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
-        :class="frame === 'sheet' && 'sheet-author-link'"
+        class="author sheet-author-link -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
         data-testid="book.author"
       >{{ part.text }}</NuxtLink><template v-else>
         {{ part.text }}
       </template>
     </template>
     <NuxtLink
-      v-if="frame === 'sheet' && firstLink"
+      v-if="firstLink"
       :to="`/author/${firstLink}`"
       class="sheet-author-chevron"
       aria-hidden="true"
