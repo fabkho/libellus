@@ -6,8 +6,10 @@ const props = defineProps<{ collectionId: string }>()
 
 const { t } = useI18n()
 const collections = useCollectionsStore()
+const modalShown = useModalShown()
 const { shown, visible, error, announcement, undo } = useCollectionUndoNote(() => props.collectionId, collections, {
   restoredMessage: (pending) => t('collection.restored', { title: pending.title, name: pending.collectionName }),
+  paused: () => modalShown.value,
 })
 
 function onUndo() {

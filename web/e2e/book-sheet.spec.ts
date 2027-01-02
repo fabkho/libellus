@@ -184,12 +184,12 @@ test('any member opens the Book sheet over the Library; Back, close, direct load
   await goto(page, '/library')
 
   // Modified click: the browser handles it in another tab; the app opens no sheet here.
-  const popupPromise = page.context().waitForEvent('page', { timeout: 1500 }).catch(() => null)
+  // ControlOrMeta is Control on Linux/Windows and Meta on macOS: the modifier each platform opens links with.
+  const popupPromise = page.context().waitForEvent('page', { timeout: 3000 })
   const modifiedRow = page.getByTestId('library.entry').first()
-  await modifiedRow.click({ modifiers: ['Meta'] })
-  await page.waitForTimeout(300)
+  await modifiedRow.click({ modifiers: ['ControlOrMeta'] })
   const popup = await popupPromise
-  if (popup) await popup.close()
+  await popup.close()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   await expect(page).toHaveURL(/\/library\/?$/)
 
