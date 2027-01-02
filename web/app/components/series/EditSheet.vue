@@ -64,6 +64,8 @@ async function useSuggested() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('series.editTitle')"
     testid="seriesEdit"
     :action="online ? t('series.save') : t('common.offline')"

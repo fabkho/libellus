@@ -172,7 +172,7 @@ test('offline swipe removal waits in the outbox and syncs when back online', asy
   await expect(page.getByTestId('sync.item')).toHaveCount(1)
   await expect(page.getByTestId('sync.item')).toContainText(en.sync.action.remove_from_collection)
   await expect(page.getByTestId('sync.itemAbout')).toHaveText('Drag order')
-  await page.getByTestId('sync.cancel').click()
+  await page.getByTestId('sync.close').click()
   await expect(page.getByTestId('sync')).toBeHidden()
 
   // Back online it syncs by itself; the database no longer has the Book on the Collection.

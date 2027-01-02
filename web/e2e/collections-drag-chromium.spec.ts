@@ -95,7 +95,7 @@ test('offline a drag waits to sync, then syncs; a stale order from offline is re
     await untilStill(page)
   }
   const closeSync = async () => {
-    await page.getByTestId('sync.cancel').click()
+    await page.getByTestId('sync.close').click()
     await expect(page.getByTestId('sync')).toBeHidden()
   }
   const goHome = async () => {

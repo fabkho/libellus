@@ -37,6 +37,8 @@ function start() {
 
 <template>
   <UiSheet
+    header-mode="fixed"
+    header-layout="title"
     :open="ready && open"
     :title="shown?.book.title ?? ''"
     testid="homeTogetherMenu"

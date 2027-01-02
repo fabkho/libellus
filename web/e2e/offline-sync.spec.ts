@@ -91,7 +91,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   await expect(page.getByTestId('sync.item')).toHaveCount(1)
   await expect(page.getByTestId('sync.item')).toContainText(en.sync.action.update_progress)
   await expect(page.getByTestId('sync.itemAbout')).toHaveText(runTitle('The Tidal Clock'))
-  await page.getByTestId('sync.cancel').click()
+  await page.getByTestId('sync.close').click()
   await expect(page.getByTestId('sync')).toBeHidden()
 
   // Back online: it syncs by itself, the chip goes, the card keeps the value.

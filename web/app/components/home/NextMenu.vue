@@ -27,6 +27,8 @@ async function mute() {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="item?.series.name ?? ''"
     testid="homeSeriesMenu"
   >

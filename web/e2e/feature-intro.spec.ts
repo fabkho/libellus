@@ -500,7 +500,7 @@ test('Whatâ€™s new never auto-opens on Home, even with an old marker; Settings â
   await expect(page.getByTestId('whatsNew.version')).toContainText(/\d+\.\d+\.\d+/)
   await expect(featureIntro).toHaveCount(0)
   await expect(dialogs).toHaveCount(1)
-  await page.getByTestId('whatsNew.action').click()
+  await page.getByTestId('whatsNew.close').click()
   await expect(whatsNew).toBeHidden()
   await expect(dialogs).toHaveCount(0)
 })

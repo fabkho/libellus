@@ -22,12 +22,10 @@ const authorsOf = (record: unknown) => {
   const item = record as { metadata: { writers?: readonly string[]; creators?: readonly string[] } }
   return [...(item.metadata?.writers ?? []), ...(item.metadata?.creators ?? [])]
 }
-const open = computed({
-  get: () => ebooks.copyQuestion !== null,
-  set: (value) => {
-    if (!value) ebooks.copyQuestion = null
-  },
-})
+const open = useOpenOnMount(
+  () => ebooks.copyQuestion !== null,
+  () => (ebooks.copyQuestion = null),
+)
 // Kept while the sheet slides away.
 const asked = shallowRef(ebooks.copyQuestion)
 watch(
@@ -41,6 +39,8 @@ watch(
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="t('ebooks.copySheet.title', { title: asked?.entry.book.title ?? '' })"
     testid="ebookCopy"
   >

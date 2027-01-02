@@ -80,6 +80,8 @@ const facts = computed(() => {
 <template>
   <UiSheet
     v-model:open="open"
+    header-mode="fixed"
+    header-layout="title"
     :title="group ? t(`ownerErrors.kind.${group.kind}`) : t('ownerErrors.title')"
     testid="errorDetail"
     :action="copied ? t('ownerErrors.detail.copied') : t('ownerErrors.detail.copy')"

@@ -62,12 +62,12 @@ test.describe('a rising sheet on Android, motion on', () => {
     await page.getByTestId('profile.name').click()
     const sheet = page.getByTestId('accountName')
     await expect(sheet).toHaveAttribute('data-moving', 'true')
-    await page.getByTestId('accountName.cancel').focus()
+    await page.getByTestId('accountName.close').focus()
 
     await expect(sheet).not.toHaveAttribute('data-moving', 'true')
     // Past the fallback timer as well: neither signal takes it.
     await page.waitForTimeout(900)
-    await expect(page.getByTestId('accountName.cancel')).toBeFocused()
+    await expect(page.getByTestId('accountName.close')).toBeFocused()
     await expect(page.getByTestId('accountName.input')).not.toBeFocused()
   })
 

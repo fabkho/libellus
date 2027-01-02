@@ -85,7 +85,7 @@ their title alone: a standard header's subtitle is a sibling referenced by `aria
 of the heading): the rest of the app is `inert` while one is open, focus goes in (to `data-autofocus` if
 there is one) and back to what opened it on close; Escape, the scrim, a swipe down and the system
 Back close it. The scrim is `aria-hidden` (the close control — Cancel in the legacy header or the round ✕
-named Close in the standard one — is the named way out). A control that turns into
+named Close in the standard one — is the named way out). Standard `title` sheets (Friends, Reader/Comics/PDF, Ebooks, Errors, Home menus, Report, Series, Sharing, Shell, Notes menu) name the dialog by the title alone and close with that ✕; close-only Done buttons are dropped. A control that turns into
 another (Update → Undo → Finish on Home's card) is one element, so focus survives the change. Focus
 is always visible: `:focus-visible` draws a 2 px `accentInk` outline. The tab bar that steps away on
 scroll comes back as soon as focus enters it (#125).

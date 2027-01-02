@@ -15,9 +15,9 @@ const open = useOpenOnMount(
   <UiSheet
     v-model:open="open"
     :title="t('whatsNew.title', { version: minor })"
-    :action="t('whatsNew.done')"
+    header-mode="fixed"
+    header-layout="title"
     testid="whatsNew"
-    @action="open = false"
   >
     <!-- Plain text with nothing to press: once the release's notes outgrow the sheet, its body scrolls, and
          a scroll region a keyboard cannot reach is an axe `scrollable-region-focusable` violation. A Tab
