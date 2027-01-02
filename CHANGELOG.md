@@ -5,7 +5,7 @@
 
 ### Features
 
-* **book:** make the Book sheet the only Book presentation ([#955](https://github.com/fabkho/libellus/issues/955)) ([2177314](https://github.com/fabkho/libellus/commit/217731420e238737017518e8f6b9694f753fd69b))
+* **Every Book opens in the Book sheet:** the old standalone Book page and the owner-only “Open books” switch in Customization are gone. Every signed-in Book tap now opens the sheet on every screen width; direct links and bookmarks to `/book/<key>` (including `?with=`) open the Book sheet over Home or the safe page you came from, with working Back/reload, a friendly notice for unknown Books and a Retry if the sheet cannot load. Books opened from your shelf and friends’ shelves join the same sheet; public reading-page cards stay unchanged. ([#955](https://github.com/fabkho/libellus/issues/955)) ([2177314](https://github.com/fabkho/libellus/commit/217731420e238737017518e8f6b9694f753fd69b))
 
 ## [1.88.1](https://github.com/fabkho/libellus/compare/v1.88.0...v1.88.1) (2027-01-02)
 
